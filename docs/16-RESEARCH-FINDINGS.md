@@ -533,3 +533,47 @@ Android, iOS device, and a 720p device before launch.
 12. **(§D)** A primary-source link for **aggregation-query billing** (`count()`/`sum()`/`average()`
     billed in index-entry batches rather than per matched document). The rule is recorded in §D
     because `02` FR-280 and `AC-ADH-3` rest on it; the citation is still outstanding.
+
+---
+
+## K. Organisation identity — 🔴 WRONG THROUGHOUT, awaiting client details
+
+**Recorded 2026-08-10.** The client has confirmed that this Anjuman is **not** the organisation the
+initial research assumed. **The founding year, the city, and the history asserted across this
+repository are wrong.** The real details are coming from the client.
+
+This section exists because the false facts are not confined to prose — they are in **user-facing
+ARB strings**, so they would ship. That makes this a **release blocker**, not a documentation tidy-up.
+
+### The rule until the client supplies the details
+
+- **`1933`, `Allahabad` and `Prayagraj` are `UNVERIFIED` and must not be used** in copy, design,
+  translations, store listing, privacy notice or reviewer notes.
+- **Do not infer replacements.** No plausible-sounding substitute, no "circa", no rounding to a
+  decade. A wrong founding year on a religious organisation's own app is noticed immediately by the
+  community it serves, and per `15-AI-EXECUTION-CONTRACT.md` §3 a wrong fact that renders cleanly is
+  more expensive than an open question.
+- Where a string is structurally required before the details arrive, use a **visibly empty
+  placeholder** that cannot be mistaken for content (`{{ORG_CITY}}`, `{{ORG_FOUNDED}}`) — never a
+  guess.
+- The **timezone default `Asia/Kolkata`** and the **`asia-south1`** region are safe: they follow from
+  the organisation being in India, which is not in doubt. The **04:00 community-day boundary**
+  (ADR-0012) and the **Hijri offset** (ADR-0011) are venue-local by design and need no change.
+
+### Scope of the fix — 46 occurrences across 19 files
+
+| Area | Files |
+|---|---|
+| **User-facing strings (ship-blocking)** | `lib/l10n/app_en.arb`, `lib/l10n/app_ur_Latn.arb`, and the three generated files under `lib/l10n/generated/` (regenerated, not hand-edited) |
+| Entry points | `CLAUDE.md`, `README.md` |
+| Authority documents | `docs/00-VISION.md`, `02-SPECIFICATION.md`, `04-DATA-MODEL.md`, `05-SECURITY.md`, `06-DESIGN-SYSTEM.md`, `10-EDGE-CASES.md`, `11-RELEASE-PLAYBOOK.md`, `13-CONTENT-GUIDE.md`, `14-ADMIN-GUIDE.md` |
+| ADRs | `adr/0011-admin-entered-hijri-date-is-authoritative.md`, `adr/0012-community-day-boundary-at-0400.md` |
+| Design | `design-research/00-MASTER-DESIGN-BRIEF.md` |
+
+Re-scope before fixing — `grep -rni "1933\|allahabad\|prayagraj" docs/ lib/ *.md design-research/`
+— then land the correction in **one commit**, regenerate localisations with `flutter gen-l10n`, and
+delete this section along with the warning block at the top of `CLAUDE.md`.
+
+**Note on the identity line.** The Alam monogram, the Urdu name «انجمن گلزار قاسمی», the brand
+palette and the tagline *"Uniting hearts in the love of Ahlulbayt (a.s.)…"* come from the client's own
+supplied logo and brief and are **not** in question. Only the *place and date* are.

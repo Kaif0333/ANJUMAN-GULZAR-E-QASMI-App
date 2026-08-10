@@ -3,9 +3,23 @@
 ## What this project is
 
 The official **Phase 1 production mobile app** for **Anjuman Gulzar-e-Qasmi**, a Shia Muslim
-community organization in Allahabad, India, established 1933. This is a **real client project**
-shipping to Google Play, with the same Flutter codebase staying iOS-ready for an App Store release
-shortly after.
+community organisation in India. This is a **real client project** shipping to Google Play, with the
+same Flutter codebase staying iOS-ready for an App Store release shortly after.
+
+> ### 🔴 STOP — the organisation's identity is UNVERIFIED (2026-08-10)
+>
+> The client has confirmed that this Anjuman is **not** the one the initial research assumed. The
+> **founding year, city, and history are wrong throughout this repository** and are awaiting the real
+> details from the client.
+>
+> **Do not write, translate, or design around `1933`, `Allahabad`, or `Prayagraj`.** Do not "correct"
+> them by inference either — a wrong founding year on a religious organisation's own app is the kind
+> of error the community notices immediately.
+>
+> 46 occurrences across 19 files are listed in
+> [`docs/16-RESEARCH-FINDINGS.md` §K](docs/16-RESEARCH-FINDINGS.md). They include **user-facing ARB
+> strings**, so this is a shipping blocker, not a documentation tidy-up. Fix them in one commit when
+> the client supplies the details, and remove this block.
 
 **Stack:** Flutter (Dart) · Firebase (Auth, Cloud Firestore, Storage, Cloud Messaging, Functions) ·
 Google Maps deep links · YouTube embeds · email service for enrollment status.

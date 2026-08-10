@@ -211,10 +211,13 @@ this sits in the plan. **No release has been made. No build has been uploaded to
 
 **Cross-document consistency audit and remediation.** The freshly written documentation set was
 audited across five dimensions (access model, design/motion, code-vs-docs, data-model-vs-rules,
-build config) before any feature code was written against it. The audit found **118 contradictions,
-30 of them blocking** — the kind of defect that does not fail a build, but silently produces wrong
-code months later. All blockers are resolved; the documents, not the audit notes, now carry the
-answer.
+build config) before any feature code was written against it. The audit found **118 contradictions**
+— the kind of defect that does not fail a build, but silently produces wrong code months later.
+Deduplicated to **105 distinct conflicts (28 blocker · 48 major · 29 minor)**, each adjudicated
+against the authority order in `docs/15-AI-EXECUTION-CONTRACT.md` §1 and applied. **All 105 are
+resolved in the documents themselves**, so the documents — not a side file — carry the answer.
+
+The blockers below are the subset that would have produced working code with wrong behaviour.
 
 - **`announcements.priority` was an `int` in the data model and a `string` (`'high'`) in the rules,
   the specification and the QA plan.** The int is load-bearing: composite index #11 sorts
@@ -303,10 +306,24 @@ Recorded here rather than left as silent `TODO`s (contract §2.7). Full detail i
   new Storage bucket requires a linked billing account. On Spark there is no registration, no OTP, no
   approval, no email, no push, no photographs and no account deletion — the last of which makes the
   app Play-ineligible outright. Blaze retains the same free allowances; expected cost is ₹0.
-- **Only the 30 blocking contradictions are resolved.** Roughly 77 major/minor findings from the
-  audit remain unapplied — naming drift, duplicated prose, stale cross-references. None can produce
-  wrong code on its own, but they are real and are tracked in `docs/_audit/` (git-ignored working
-  material, kept locally). A second remediation pass should run before Day 2.
+- 🔴 **The organisation's identity is wrong throughout the repository and awaiting client details.**
+  This Anjuman is **not** the one the initial research assumed: the founding year, city and history
+  are incorrect in 46 places across 19 files — **including user-facing ARB strings**, so this is a
+  release blocker, not a documentation tidy-up. `1933`, `Allahabad` and `Prayagraj` must not be used,
+  and must not be replaced by inference. Full scope and the rule in
+  [`docs/16-RESEARCH-FINDINGS.md` §K](docs/16-RESEARCH-FINDINGS.md).
+- The three `tool/check_*.dart` CI guards specified by the audit (layer boundaries, Material imports,
+  token usage) are **not written**. The Material guard currently runs as a `grep` step in CI, which
+  catches the common case but not an aliased import.
+- `firestore.rules`, `storage.rules` and `firestore.indexes.json` **do not exist yet** — they are
+  Day 2 work. `05-SECURITY.md` §5–6 and `04-DATA-MODEL.md` §9 now specify them completely enough
+  that writing them is transcription, not design.
+- **Five genuine product and legal questions remain open** and must not be resolved by guessing
+  (contract §3): whether the 3D Alam route ships at all and who confirms the model is religiously
+  accurate; which two physical handsets are the reference budget devices that every performance
+  number is quoted against; whether the committee will commit to the 48-hour approval SLA; the
+  18-plus gate and recording minors on a parent's record (needs legal review); and a controlled
+  vocabulary for `hijri.label`, agreed **before** content entry begins rather than after.
 - The Firebase CLI is not installed, so no emulator suite and no `RT-` rules tests can run yet.
 - `lib/bootstrap.dart` carries one explicit `TODO(day-2)` — forward `FlutterError.onError` to the
   logger and Crashlytics.
