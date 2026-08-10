@@ -33,8 +33,6 @@ dependencies:
   # Preferences: language choice, onboarding seen, resolved device tier
   shared_preferences: ^2.5.3
 
-  cupertino_icons: ^1.0.8
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -50,14 +48,20 @@ flutter:
   # Generates AppLocalizations from lib/l10n/*.arb using l10n.yaml.
   generate: true
 
-  # Fonts are added on Day 1:
-  #   Gulzar            — Nastaliq body + matching Latin (SIL OFL 1.1)
-  #   NotoNaskhArabic   — UI chrome below 16sp (SIL OFL 1.1)
-  # The Nastaliq face ships via an on-demand Play Asset Pack so English-only
-  # users never download it. See docs/06-DESIGN-SYSTEM.md.
+  # Fonts are added on Day 1 (docs/06-DESIGN-SYSTEM.md §9.1 — four families):
+  #   Inter            — Latin UI chrome + all numerals, wght 100-900 + tnum (SIL OFL 1.1)  [base APK]
+  #   NotoNaskhArabic  — Urdu UI chrome below 16sp (SIL OFL 1.1)                        [base APK]
+  #   Gulzar           — Nastaliq body + matching Latin for Roman verse (SIL OFL 1.1)   [asset pack]
+  #   NotoNastaliqUrdu — fontFamilyFallback only (SIL OFL 1.1)                          [asset pack]
+  # The two Nastaliq faces ship via an on-demand Play Asset Pack so English-only
+  # users never download them. All four licences are registered at startup
+  # through LicenseRegistry.addLicense() (docs/02-SPECIFICATION.md FR-220).
   #
-  # Shaders are added on Day 1:
+  # Shaders are added on Day 1. These asset keys are canonical — they come from
+  # docs/07-MOTION-3D-SPEC.md, which names each shader's uniforms and its
+  # per-tier fallback. FragmentProgram.fromAsset() takes the key verbatim, so a
+  # rename here is a runtime "Unable to load asset", never a compile error.
   #   shaders:
-  #     - shaders/silver_sweep.frag
-  #     - shaders/grain_vignette.frag
-  #     - shaders/crimson_bloom.frag
+  #     - assets/shaders/alam_sheen.frag
+  #     - assets/shaders/grain_vignette.frag
+  #     - assets/shaders/ember_bloom.frag

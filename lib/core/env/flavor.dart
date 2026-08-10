@@ -91,7 +91,23 @@ class Env {
     defaultValue: 'localhost',
   );
 
+  /// Opt-in to the pseudo-locale (`qps`) language option.
+  ///
+  /// The pseudo-locale sweep is a named QA gate (`docs/09-QA-TEST-PLAN.md` §11,
+  /// and the pre-release checklist in `docs/11-RELEASE-PLAYBOOK.md`): it is how
+  /// a hardcoded user-facing string is found. It is **opt-in per build** rather
+  /// than permanently on in dev, because a dev flavor that is always pseudo
+  /// -localised is unusable for everything else.
+  static const bool _pseudoLocale = bool.fromEnvironment('AGQ_PSEUDO_LOCALE');
+
   /// Exposes the pseudo-locale (`qps`) language option for l10n testing.
-  /// Dev flavor only — never offered in production.
-  static bool get showPseudoLocale => flavor.isDev;
+  /// Dev flavor only — never offered in production, whatever the define says.
+  static bool get showPseudoLocale => flavor.isDev && _pseudoLocale;
+
+  /// The public account-deletion page (`docs/11-RELEASE-PLAYBOOK.md` §7).
+  ///
+  /// **Derived, never defined.** There is no `AGQ_DELETION_URL`: one define
+  /// that can drift from [webBaseUrl] is one more way to ship a dev URL in a
+  /// production build.
+  static String get deletionUrl => '$webBaseUrl/delete-account';
 }

@@ -106,3 +106,9 @@ desktop.ini
 *.bak
 /tmp/
 scratch/
+
+# Audit working notes. The findings that mattered are applied to the documents
+# themselves and summarised in CHANGELOG.md; these are the raw per-agent reports
+# and an adjudication file that is itself incomplete, so committing them would
+# publish a second, contradictory set of "answers" next to the real ones.
+docs/_audit/

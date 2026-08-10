@@ -46,6 +46,29 @@ directional only. The delivered UI must be dramatically better.
 
 ## How to work on this project
 
+0. **Read [docs/15-AI-EXECUTION-CONTRACT.md](docs/15-AI-EXECUTION-CONTRACT.md) first — every
+   session, before anything else.** It defines the authority order, the seven prohibitions, the
+   approved dependency list, the definition of done, and the cultural-care rules. Then read the
+   document that owns the area you are touching:
+
+   | Need | Document |
+   |---|---|
+   | What a screen must do | [02-SPECIFICATION.md](docs/02-SPECIFICATION.md) — numbered FR-IDs, every state |
+   | Where code goes | [03-ARCHITECTURE.md](docs/03-ARCHITECTURE.md) |
+   | A collection or field | [04-DATA-MODEL.md](docs/04-DATA-MODEL.md) — canonical; never invent a field |
+   | Rules, auth, threats | [05-SECURITY.md](docs/05-SECURITY.md) |
+   | Colour, type, spacing | [06-DESIGN-SYSTEM.md](docs/06-DESIGN-SYSTEM.md) |
+   | Motion, shaders, 3D | [07-MOTION-3D-SPEC.md](docs/07-MOTION-3D-SPEC.md) |
+   | What to build next | [08-ROADMAP.md](docs/08-ROADMAP.md) |
+   | How to test it | [09-QA-TEST-PLAN.md](docs/09-QA-TEST-PLAN.md) · [10-EDGE-CASES.md](docs/10-EDGE-CASES.md) |
+   | Shipping | [11-RELEASE-PLAYBOOK.md](docs/11-RELEASE-PLAYBOOK.md) · [12-PRIVACY-COMPLIANCE.md](docs/12-PRIVACY-COMPLIANCE.md) |
+   | An external fact | [16-RESEARCH-FINDINGS.md](docs/16-RESEARCH-FINDINGS.md) — sourced; if it is not there, verify it, do not assume it |
+   | Why a decision was made | [docs/adr/](docs/adr/) — 15 records |
+
+   **Never state an external fact from memory.** Platform rules, package versions, store policies and
+   API behaviour all change; `16-RESEARCH-FINDINGS.md` is the only trusted source, and anything it
+   marks `UNVERIFIED` must be re-checked before you rely on it.
+
 1. **Read `design-research/00-MASTER-DESIGN-BRIEF.md` before building any screen.** It holds the
    committed colour, type, spacing, and motion tokens, plus the signature moments and restraint
    rules, all derived from the research corpus in the same folder.
@@ -72,15 +95,38 @@ directional only. The delivered UI must be dramatically better.
 
 ```
 c:\Anjuman App\
+  docs/                17 numbered documents + adr/ (15 records) — the execution contract
+  lib/                 the Flutter app
+    ui/ui.dart         THE Material barrel — the only file importing material.dart
+    theme/tokens/      the only place a raw hex literal may appear
+    core/env/          Flavor + Env
+    l10n/              app_en.arb · app_ur.arb · app_ur_Latn.arb
+  android/ ios/        platform projects (flavors: dev, prod)
+  config/              *.example.json — real config is git-ignored
+  test/                widget + ARB-parity tests
+  .github/workflows/   CI: analyze, format, test, barrel guard, prod bundle
   design-research/     crawled design-intelligence corpus + 00-MASTER-DESIGN-BRIEF.md
-  design-lab/          web sandbox for motion prototyping (NOT shipped)
-  .claude/             project skills + hooks (impeccable)
-  .mcp.json            project MCP servers (shaders)
+  design-lab/          web sandbox for motion prototyping (NOT shipped, NEVER imported)
+  .claude/ .mcp.json   agent tooling (git-ignored where machine-local)
 ```
-The Flutter app itself is not scaffolded yet. Target remote:
-`https://github.com/Kaif0333/ANJUMAN-GULZAR-E-QASMI-App` (private, currently empty — the scaffold
-will be its first commit). Flutter, Dart and the Android SDK are **not yet installed** on this
-machine; that is step zero before any build.
+
+Remote: `https://github.com/Kaif0333/ANJUMAN-GULZAR-E-QASMI-App` (private).
+
+**Toolchain (installed, `flutter doctor` green):** Flutter 3.44.9 at `C:\dev\flutter`, Dart 3.12.2,
+JDK 17, Android SDK 36 at `C:\dev\Android\Sdk`.
+
+**Build commands**
+```bash
+flutter run   --flavor dev  -t lib/main_dev.dart  --dart-define-from-file=config/dev.json
+flutter build appbundle --release --flavor prod -t lib/main_prod.dart \
+  --dart-define-from-file=config/prod.json \
+  --obfuscate --split-debug-info=build/symbols/$VERSION
+```
+Verify a release build by checking the **`.aab` exists** — a Gradle failure has been seen surfacing
+as exit code 0 through the Flutter wrapper.
+
+**Size budget: ≤25 MB Play download.** Baseline today is 15 MB (arm64) with no content, fonts or
+shaders yet. Re-measure with `flutter build apk --split-per-abi` whenever assets are added.
 
 ## Installed toolkit
 
@@ -105,18 +151,28 @@ Highest-value skills for *this* project specifically:
 | Engineering | `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `security-review`, `auth-implementation-patterns`, `e2e-testing` |
 | Assets | `higgsfield-*` (imagery, brand kit, video), `canvas-design`, `brandkit` |
 
-## Open question — resolve before writing auth
+## Access model — DECIDED, do not re-open
 
-The client's stated rules and their newer mockups disagree about the access model:
+The client ruled on this on 2026-08-10. It is **settled**; the earlier "full login wall" framing is
+superseded and any surviving trace of it elsewhere is a defect to be corrected, not a question to be
+asked.
 
-- **Stated:** register → email OTP → admin approval → *only then* can the user log in or see
-  anything.
-- **Mockups:** Home is labelled "Free Access" with a "Free Resources (Phase 1)" section — Noha
-  Library, YouTube Videos, Gallery, Committee Contact and Donation QR are all marked **(Free)** —
-  while a "Restricted Feature" screen gates **Majlis & Events** behind approval. The login screen
-  also accepts "Email or Mobile Number" and offers **Google and Apple** sign-in.
+| State | Sees |
+|---|---|
+| unauthenticated | onboarding, register, login |
+| `otpPending` | the OTP verification screen only |
+| `applicationPending` **or** `rejected` | the real app shell — **Noha Library and Gallery fully usable** — plus Home, status, More, Videos, Notifications, Profile, Search, Settings, About. Everything else opens a respectful locked-feature sheet. |
+| `approved` | the full app |
+| `admin` claim | plus the admin portal |
 
-Get an explicit ruling on (a) free tier vs. full login wall, (b) exactly which features are
-approval-gated, (c) whether Google/Apple sign-in is in Phase 1 — before building the auth state
-machine, the router guards, or the Firestore security rules. Note that Apple sign-in becomes
-mandatory on iOS if any other social login is offered.
+Approval takes effect **immediately** via the `roles/{uid}` mirror plus a forced
+`getIdToken(true)` — never "up to an hour later".
+
+Auth is **email/password only** in v1. That is what keeps Sign in with Apple out of scope
+(Guideline 4.8 requires it the moment any third-party login is offered), so do not add Google
+sign-in without reopening that decision.
+
+Authority: [docs/adr/0001-tiered-access-not-full-login-wall.md](docs/adr/0001-tiered-access-not-full-login-wall.md)
+and [docs/02-SPECIFICATION.md](docs/02-SPECIFICATION.md) §1.1 (FR-003 lists the exact
+non-gated routes). The 15-screen mockups are **directional only** — where they disagree with the
+specification, the specification wins.

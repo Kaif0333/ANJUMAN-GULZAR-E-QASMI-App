@@ -37,33 +37,50 @@ jobs:
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed .
 
+      # --fatal-infos: docs/11-RELEASE-PLAYBOOK.md requires the release build and
+      # CI to analyze on the same terms. An info that CI ignores is an info that
+      # accumulates.
       - name: Static analysis
-        run: flutter analyze
+        run: flutter analyze --fatal-infos
 
       # Architectural guard: lib/ui/ui.dart is the ONLY file permitted to import
       # package:flutter/material.dart, so the coming material_ui migration stays
       # a one-file change. See docs/adr/0010.
+      #
+      # ONE exception, mechanically required: lib/theme/** may import Material
+      # directly, because the barrel deliberately hides `Theme` and
+      # AGQTokens.of(context) has to call Theme.of(context).extension<AGQTokens>().
+      #
+      # This inline grep is a stand-in. On Day 1 it is replaced by
+      # `dart run tool/check_material_imports.dart`, alongside
+      # tool/check_layers.dart and tool/check_tokens.dart — see
+      # docs/03-ARCHITECTURE.md §1. Until those files exist, no document may
+      # claim they enforce anything.
       - name: Enforce the Material barrel
         run: |
           violations=$(grep -rln "package:flutter/material.dart" lib \
-            --include='*.dart' | grep -v '^lib/ui/ui.dart$' || true)
+            --include='*.dart' | grep -v '^lib/ui/ui.dart$' | grep -v '^lib/theme/' || true)
           if [ -n "$violations" ]; then
             echo "::error::These files import material.dart directly. Import lib/ui/ui.dart instead:"
             echo "$violations"
+            echo "(lib/ui/ui.dart and lib/theme/** are the only permitted paths - ADR-0010.)"
             exit 1
           fi
-          echo "OK - material.dart is imported only by the barrel."
+          echo "OK - material.dart is imported only by the barrel and lib/theme/."
 
-      # Every user-facing string belongs in an ARB file. This catches the most
-      # common drift: a raw quoted string handed straight to Text().
+      # Every user-facing string belongs in an ARB file (execution contract §2.6).
+      # A failing gate, not a warning: a warning that nobody reads is the reason
+      # two copies of the wordmark drifted apart in the first place.
       - name: Check for hardcoded UI strings
         run: |
           violations=$(grep -rnE "Text\(\s*'[A-Za-z][^']{3,}'" lib \
             --include='*.dart' | grep -v '/l10n/' || true)
           if [ -n "$violations" ]; then
-            echo "::warning::Possible hardcoded UI strings - these must live in lib/l10n/*.arb:"
+            echo "::error::Hardcoded UI strings - these must live in lib/l10n/*.arb:"
             echo "$violations"
+            exit 1
           fi
+          echo "OK - no hardcoded user-facing strings in lib/."
 
       - name: Tests
         run: flutter test --reporter expanded
@@ -88,22 +105,32 @@ jobs:
 
       - run: flutter pub get
 
+      # Secret names are owned by docs/11-RELEASE-PLAYBOOK.md §2.2, which names
+      # the whole set consistently (PROD_CONFIG_JSON, GOOGLE_SERVICES_JSON_PROD,
+      # FIREBASE_OPTIONS_DART_PROD).
       - name: Write build config
         run: |
           mkdir -p config
-          if [ -n "${{ secrets.AGQ_PROD_CONFIG }}" ]; then
-            echo '${{ secrets.AGQ_PROD_CONFIG }}' > config/prod.json
+          if [ -n "${{ secrets.PROD_CONFIG_JSON }}" ]; then
+            echo '${{ secrets.PROD_CONFIG_JSON }}' > config/prod.json
           else
             cp config/prod.example.json config/prod.json
           fi
 
       # Unsigned here. Signing happens on the release workflow, which decodes
       # the keystore from secrets into android/key.properties.
+      #
+      # --build-number is not optional: without it every bundle carries the
+      # versionCode from pubspec.yaml (1) and Play accepts exactly one upload,
+      # ever. 1000 + run_number per docs/11-RELEASE-PLAYBOOK.md §1, so the first
+      # CI artefact is 1001. (The hand-made Day-0 AAB in build/ carries
+      # versionCode 2001 and must never be uploaded.)
       - name: Build App Bundle
         run: |
           flutter build appbundle --release \
             --flavor prod -t lib/main_prod.dart \
             --dart-define-from-file=config/prod.json \
+            --build-number=$(( 1000 + ${{ github.run_number }} )) \
             --obfuscate --split-debug-info=build/symbols/${{ github.sha }}
 
       # Trust the artifact, not the exit code. A Gradle failure has been observed

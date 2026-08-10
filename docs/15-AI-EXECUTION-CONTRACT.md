@@ -79,9 +79,28 @@ stale, must remain deletable in a day)*
 `connectivity_plus` · `package_info_plus` · `permission_handler` · `timezone` · `hijri` ·
 `flutter_image_compress` · `qr_flutter` *(only if a QR must be generated rather than displayed)*
 
+**The 3D Alam route — conditional approval.** The client approved one real 3D model screen, which
+needs a WebView-backed `<model-viewer>` (`flutter_3d_controller` **or** `model_viewer_plus`; pick one
+at implementation and record it in an ADR). It is approved **only** under all of these conditions,
+because it costs 60–150 MB of RAM while open and is an Android PlatformView:
+  - exactly **one** dedicated, full-screen, **opaque** route — never embedded in a list, a card, a
+    scrollable, or behind other content;
+  - **hard-gated off on device tier C**, which sees a static high-resolution render instead;
+  - the model and its textures are **fetched from Storage, never bundled**, so they cost nothing in
+    the download budget;
+  - disposed on route pop, verified by watching RSS return to baseline.
+If any condition cannot be met, drop the route and keep the static render. It is a bonus moment, not
+a requirement — nothing else in the app may depend on it.
+
 **Dev/test:** `flutter_test` · `integration_test` · `mocktail` · `fake_cloud_firestore` ·
 `firebase_auth_mocks` · `alchemist` · `flutter_lints` · `flutter_launcher_icons` ·
 `flutter_native_splash`
+
+**Node side (`functions/` and the rules tests) — a separate list, same discipline:**
+`firebase-admin` · `firebase-functions` (v2) · `typescript` · `vitest` (test runner) ·
+`@firebase/rules-unit-testing` v5 · `firebase-tools` (CLI, dev dependency) · the chosen email
+provider SDK (`resend` **or** `@getbrevo/brevo` — one, decided by ADR, not both).
+Node runtime is pinned to **22** in `functions/package.json`.
 
 **Explicitly forbidden** (with reasons in `docs/16-RESEARCH-FINDINGS.md`):
 `isar` / `hive` (unmaintained) · `google_fonts` runtime fetch (offline + privacy) ·

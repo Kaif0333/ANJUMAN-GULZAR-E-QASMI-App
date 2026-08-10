@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'core/env/flavor.dart';
+import 'theme/tokens/colors.dart';
 import 'ui/ui.dart';
 
 /// The single, ordered startup sequence. Both entrypoints call this and nothing
@@ -47,9 +48,9 @@ Future<void> bootstrap(Flavor flavor) async {
       ]);
       SystemChrome.setSystemUIOverlayStyle(
         const SystemUiOverlayStyle(
-          statusBarColor: Color(0x00000000),
+          statusBarColor: AGQColors.transparent,
           statusBarIconBrightness: Brightness.light,
-          systemNavigationBarColor: Color(0xFF0B0B0B),
+          systemNavigationBarColor: AGQColors.bg,
           systemNavigationBarIconBrightness: Brightness.light,
         ),
       );
@@ -59,11 +60,7 @@ Future<void> bootstrap(Flavor flavor) async {
       // TODO(day-1): precache fragment shaders and the Nastaliq metrics probe.
       // TODO(day-2): fetch the server-time offset.
 
-      runApp(
-        ProviderScope(
-          child: AgqApp(onReady: binding.allowFirstFrame),
-        ),
-      );
+      runApp(ProviderScope(child: AgqApp(onReady: binding.allowFirstFrame)));
     },
     (error, stack) {
       debugPrint('Uncaught zone error: $error\n$stack');

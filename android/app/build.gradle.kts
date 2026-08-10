@@ -39,10 +39,9 @@ android {
 
     defaultConfig {
         applicationId = "org.anjumangulzareqasmi.app"
-        // Flutter 3.44 defaults to minSdk 24, which already clears the 23 floor
-        // that firebase_auth requires. Tracking the tool's default keeps us
-        // aligned with what Flutter tests against; pin a literal here only if a
-        // dependency ever demands higher.
+        // minSdk is inherited from flutter.minSdkVersion (24 on Flutter 3.44), which clears the 23
+        // floor firebase_auth requires. Documented as 24 in docs/16 §B — do not pin a literal here
+        // unless a dependency demands higher.
         minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode

@@ -22,10 +22,22 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
 
+    <!-- STORAGE-1/2 and NETWORK-1 (docs/05-SECURITY.md §13; audited in the merged
+         manifest before every release, docs/09-QA-TEST-PLAN.md §10).
+         allowBackup="false" is not hygiene: Android Auto Backup would otherwise
+         copy the Firestore on-disk cache — which holds member PII and is not
+         encrypted by the app (threat T8) — to the user's Google Drive.
+         dataExtractionRules excludes every domain from both cloud backup and
+         device-to-device transfer, which allowBackup alone does not cover on
+         API 31+. usesCleartextTraffic="false" makes plain HTTP unavailable. -->
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
         android:enableOnBackInvokedCallback="true">
 
         <activity

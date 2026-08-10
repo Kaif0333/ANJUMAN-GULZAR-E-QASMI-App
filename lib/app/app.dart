@@ -1,5 +1,7 @@
 import '../core/env/flavor.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../theme/tokens/colors.dart';
+import '../theme/tokens/gradients.dart';
 import '../ui/ui.dart';
 
 /// Root widget.
@@ -32,6 +34,8 @@ class _AgqAppState extends State<AgqApp> {
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.dark,
       darkTheme: _provisionalDarkTheme,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: const _BootstrapScreen(),
     );
   }
@@ -49,24 +53,24 @@ final ThemeData _provisionalDarkTheme = ThemeData(
   scaffoldBackgroundColor: AGQColors.bg,
   canvasColor: AGQColors.bg,
   colorScheme: const ColorScheme.dark(
-    primary: AGQColors.crimson,
+    primary: AGQColors.red500,
     onPrimary: AGQColors.fg,
-    secondary: AGQColors.accent,
+    secondary: AGQColors.red400,
     surface: AGQColors.surface3,
     onSurface: AGQColors.fg,
-    error: AGQColors.accent,
+    error: AGQColors.errorFg,
   ),
   cardTheme: const CardThemeData(
     color: AGQColors.surface3,
     elevation: 0,
-    shadowColor: Color(0x00000000),
-    surfaceTintColor: Color(0x00000000),
+    shadowColor: AGQColors.transparent,
+    surfaceTintColor: AGQColors.transparent,
   ),
   appBarTheme: const AppBarTheme(
     backgroundColor: AGQColors.bg,
     elevation: 0,
     scrolledUnderElevation: 0,
-    surfaceTintColor: Color(0x00000000),
+    surfaceTintColor: AGQColors.transparent,
   ),
   splashFactory: InkSparkle.splashFactory,
 );
@@ -78,6 +82,7 @@ class _BootstrapScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -100,10 +105,13 @@ class _BootstrapScreen extends StatelessWidget {
                   child: const _SilverGlyph(),
                 ),
                 const SizedBox(height: 28),
-                const Text(
-                  'ANJUMAN\nGULZAR-E-QASMI',
+                // Copy comes from the ARB files, never from a literal
+                // (15 §2.6). Display casing is applied here, so the stored
+                // string stays the organisation's name in sentence case.
+                Text(
+                  l10n.appTitle.toUpperCase(),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: AGQColors.fg,
                     fontSize: 20,
                     height: 1.35,
@@ -118,12 +126,12 @@ class _BootstrapScreen extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AGQColors.crimson,
+                    color: AGQColors.red500,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Text(
-                    'ALLAHABAD  ·  EST. 1933',
-                    style: TextStyle(
+                  child: Text(
+                    l10n.establishedLine.toUpperCase(),
+                    style: const TextStyle(
                       color: AGQColors.fg,
                       fontSize: 10,
                       letterSpacing: 1.4,
@@ -135,7 +143,7 @@ class _BootstrapScreen extends StatelessWidget {
                 Text(
                   'Flavor: ${Env.flavor.name}',
                   style: const TextStyle(
-                    color: AGQColors.fgSubtle,
+                    color: AGQColors.fgTertiary,
                     fontSize: 12,
                   ),
                 ),
@@ -156,12 +164,12 @@ class _SilverGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [AGQColors.silverHigh, AGQColors.silverLow],
-      ).createShader(bounds),
-      child: const Icon(Icons.brightness_1_outlined, size: 44, color: AGQColors.fg),
+      shaderCallback: AGQGradients.alamSimple.createShader,
+      child: const Icon(
+        Icons.brightness_1_outlined,
+        size: 44,
+        color: AGQColors.fg,
+      ),
     );
   }
 }

@@ -18,6 +18,8 @@
 | **A5** | **Personal** Play developer accounts (created after 13 Nov 2023) require **12 testers × 14 continuous days** closed testing before production access. **Organization accounts are exempt.** | ~3 week lead time | [Play closed testing](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) |
 | **A6** | **Firebase Extensions shut down 31 Mar 2027.** Cannot install or edit after that date. | Do **not** build on the Trigger Email extension | [Firebase Extensions](https://firebase.google.com/docs/extensions) |
 | **A7** | **Cloud Storage for Firebase requires the Blaze plan** | Already in force | [Storage FAQ](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024) |
+| **A7b** | **Cloud Functions requires the Blaze plan — at any volume, including zero.** The pricing page lists Cloud Functions as *"Not applicable"* under Spark; the no-cost 2M invocations/month allowance exists **only on Blaze**. Verified on the pricing page 2026-08-10. | Blocks the entire server tier: `submitRegistration`, `verifyOtp`, `decideApplication`, `setAdminRole`, `deleteAccount`, every FCM trigger, the mailer. | [Firebase pricing](https://firebase.google.com/pricing) |
+| **A7c** | Since **3 Feb 2026**, creating or maintaining a Cloud Storage bucket requires a linked billing account regardless of usage — Firebase now follows standard GCS rules. Only pre-existing *legacy* buckets keep the old 5 GB Spark allowance. | Confirms A7 for any project we create now. | [Firebase pricing](https://firebase.google.com/pricing) · [functions-samples #1001](https://github.com/firebase/functions-samples/discussions/1001) |
 | **A8** | India **DPDP Act** substantive obligations commence | **14 May 2027** | [PIB DPDP Rules 2025](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251117695301.pdf) |
 
 **Our position:** personal Play account now → transfer to organization later. Therefore **A5 applies**:
@@ -36,6 +38,12 @@ upload an early build to closed testing on ~Day 3 to start the 14-day clock in p
   [Impeller docs](https://docs.flutter.dev/perf/impeller)
   - **Consequence:** budget Indian devices land on the GLES path, which **flips Y when sampling
     textures**. Every shader must guard with `#ifdef IMPELLER_TARGET_OPENGLES { uv.y = 1.0 - uv.y; }`.
+  - **Forcing the GLES backend** on a Vulkan-capable device is attempted with
+    `<meta-data android:name="io.flutter.embedding.android.ImpellerBackend" android:value="opengles" />`
+    (dev flavour manifest only, never prod). **`UNVERIFIED` against the 3.44 engine** — confirm the
+    backend actually in use, from the device log line `Using the Impeller rendering backend
+    (OpenGLES)`, before trusting the C12 shader pass. A silent fall-through to Vulkan makes the gate
+    pass while the Y-flip bug ships.
 - **Material and Cupertino are FROZEN in the SDK** (7 Apr 2026) and moving to standalone `material_ui`
   / `cupertino_ui` packages. `package:flutter/material.dart` now emits a deprecation warning.
   **→ All Material imports go behind one `lib/ui/` barrel file** so migration is a one-file change.
@@ -43,7 +51,8 @@ upload an early build to closed testing on ~Day 3 to start the 14-day clock in p
 - **Material 3 Expressive and Liquid Glass are NOT in Flutter** and the team is not accepting
   contributions for them. [#168813](https://github.com/flutter/flutter/issues/168813) · [#170310](https://github.com/flutter/flutter/issues/170310)
 - Platform minimums: **iOS deployment target 15.0** (Flutter supports 13, but FlutterFire is trending
-  up — set 15 now). **Android `minSdk` 23**, `compileSdk`/`targetSdk` **36**.
+  up — set 15 now). **Android `minSdk` 24** (inherited from `flutter.minSdkVersion`; Flutter 3.44's
+  default, and above `firebase_auth`'s 23 floor), `compileSdk`/`targetSdk` **36**.
 - `appFlavor` constant is available for flavor-aware runtime logic.
 - **Merged UI + platform thread** on iOS/Android since 3.29. Raster thread is still separate.
 
@@ -126,6 +135,10 @@ upload an early build to closed testing on ~Day 3 to start the 14-day clock in p
 ---
 
 ## C. Store policy
+
+> **Citation convention.** §C's items are cited **by subsection name** — `16 §C — Permissions`,
+> `16 §C — Donations` — never by a number. §C carries no per-item IDs; only **§A** has them (A1–A8).
+> A citation of the form "§C8" or "§C10" resolves to nothing and is a defect.
 
 ### Donations — the precise position (VERIFIED, favourable)
 - **Google Play:** the Payments policy explicitly excludes *"peer-to-peer payments, online auctions,
@@ -215,12 +228,30 @@ the privacy policy, and the app literally consistent.
   **Enforcement in Functions is NOT automatic** — set `onCall({ enforceAppCheck: true }, …)`.
   **Rollout order: integrate → monitoring mode 1–2 weeks → check metrics → then enforce.** Register
   debug tokens for CI/emulator.
+  - Three further App Check behaviours are relied on by `05-SECURITY.md` §7 and are **`UNVERIFIED`**
+    here — no primary source has been read for them, and each must be confirmed against Firebase's
+    documentation before it is trusted:
+    (a) the SDK **caches an App Check token with a TTL of roughly 1 hour**;
+    (b) `consumeAppCheckToken: true` on a callable turns its token into a **single-use replay-protected**
+    token, which couples client and server — they must ship together;
+    (c) `getLimitedUseToken()` is the client call that issues such a token.
+    Until each carries a link, do not treat it as a fact. `UNVERIFIED`.
+- **Aggregation query billing:** aggregation queries (`count()`, `sum()`, `average()`) are **not**
+  billed per matched document — they are billed in index-entry batches. This is why an admin
+  dashboard of live counts is affordable and a naive count of a 3,000-member collection (3,000
+  document reads) is not. Load-bearing for `02` FR-280 and `AC-ADH-3`.
 - **Email provider (verified Aug 2026):** **Brevo 300/day permanent free** (~9,000/mo) or **Resend
   3,000/mo permanent free**. **SendGrid's permanent free plan was retired 27 May 2025** (now $19.95/mo
   after a 60-day trial). Amazon SES is cheapest at scale and has **ap-south-1 (Mumbai)**.
   → **Write our own mailer Cloud Function** (A6). Set up **SPF, DKIM, DMARC**; send from a
   **subdomain**. Do not rely on Firebase Auth's default `firebaseapp.com` sender — it lands in spam in
   India far more often. **Avoid SMS entirely** (India DLT/TRAI registration required).
+- **Blaze is not "the paid plan" — it is the free plan plus a card on file.** Blaze *includes* the
+  same no-cost allowances (2M function invocations/month, 50K Firestore reads + 20K writes/day, 5 GB
+  Storage, FCM entirely free on both plans); you are billed only beyond them. Spark is therefore not
+  a cheaper Blaze — for this app it is a **non-functional** Blaze, because Cloud Functions and a new
+  Storage bucket are unavailable on it at any volume (A7, A7b, A7c). The card is a liability
+  requirement, not a prediction of charges.
 - **Realistic cost at 1,000–5,000 users: ₹0–₹400/month, realistically ₹0.** Bill-shock sources:
   a runaway `snapshots()` without `limit()`, uncompressed image uploads (12 MP ≈ 5 MB each),
   full-resolution gallery serving, Cloud Build minutes (120/day free).
@@ -239,10 +270,16 @@ the privacy policy, and the app literally consistent.
 | Font | Licence | Use |
 |---|---|---|
 | **Gulzar** | SIL OFL 1.1 | ✅ **Primary.** Nastaliq **with an original matching Latin** — one family sets both Urdu and Roman Urdu coherently |
-| **Noto Naskh Arabic** | SIL OFL 1.1 | ✅ **UI chrome** (buttons, tabs, nav labels, form labels) |
+| **Noto Naskh Arabic** | SIL OFL 1.1 | ✅ **Urdu UI chrome** (buttons, tabs, nav labels, form labels) |
 | **Noto Nastaliq Urdu** | SIL OFL 1.1 | ✅ `fontFamilyFallback` |
+| **Inter Variable** | SIL OFL 1.1 | ✅ **Latin UI chrome and all numerals.** The only bundled face with a `wght` axis (100–900) and tabular figures (`tnum`); the Latin scale in `06 §9.2` is specified in off-grid variable weights and requires it. Base APK. |
 | Mehr Nastaliq Web | CC BY-SA 4.0 | ⚠️ CC is not recommended for fonts; ShareAlike ambiguity. Get written licence first. |
 | **Jameel Noori Nastaleeq** | **No published licence** | ❌ **Never bundle.** Unquantified legal risk. |
+
+> The other rows of this table concern **Urdu/Nastaliq** faces only; the **Latin UI face** is specified
+> here too, so the table is the complete bundled set — **four families** (`06 §9.1`, ADR-0014).
+> Delivery: **base APK** = Inter Variable + Noto Naskh Arabic; **on-demand asset pack** = Gulzar +
+> Noto Nastaliq Urdu.
 
 - **Do not use `google_fonts` runtime fetch** — breaks offline use in an imambargah, and is a
   third-party data transfer (a German court found serving Google Fonts from Google's servers without
@@ -287,6 +324,20 @@ the privacy policy, and the app literally consistent.
 - **No device reports `ur-Latn`** → Roman Urdu can only ever be an in-app preference. Put `en` first
   in `supportedLocales` so Hindi-speaking users get English, not Urdu script.
 - In the `ur_Latn` ARB use explicit **`=0` / `=1` / `other`** plural cases only — never `one`/`few`/`many`.
+- **VERIFIED BY RUNNING `flutter gen-l10n` on this project (2026-08-10):** script variants are
+  generated into the *language* file, not a file of their own. `app_ur_Latn.arb` produces
+  `class AppLocalizationsUrLatn extends AppLocalizationsUr` inside
+  `lib/l10n/generated/app_localizations_ur.dart`; there is no `app_localizations_ur_Latn.dart`, and
+  its absence is **not** a bug. `lookupAppLocalizations` correctly branches on
+  `locale.scriptCode == 'Latn'`, and `isSupported` matches on `languageCode` alone, so `ur_Latn`
+  resolves.
+  ⚠️ **The consequence is a trap:** because `AppLocalizationsUrLatn` *extends* `AppLocalizationsUr`,
+  any key missing from `app_ur_Latn.arb` silently falls back to the **Urdu Arabic script**, not to
+  English. A Roman-Urdu reader who cannot read the Arabic script would get an unreadable string.
+  Note this differs from our *content* fallback chain (`urLatn → en → ur`, see
+  `docs/04-DATA-MODEL.md`), which is deliberate and correct.
+  **Mitigation: `app_ur_Latn.arb` must stay 100% complete**, enforced by the ARB key-parity test in
+  `docs/09-QA-TEST-PLAN.md`. Treat a missing Roman Urdu key as a build failure, not a warning.
 - **Latin digits (0-9) everywhere.** Urdu uses Extended Arabic-Indic U+06F0–06F9 (not U+0660–0669),
   but Indian Urdu speakers are universally schooled in Latin digits, and phone/UPI/OTP require ASCII.
   Eastern digits are bidi class AN (not EN), adding reordering bugs for zero benefit.
@@ -463,3 +514,22 @@ Android, iOS device, and a 720p device before launch.
 5. Google Cloud Translation **`romanizeText`** support for `ur` (for admin Roman-Urdu drafting).
 6. Legal review of the **year-of-birth + 18-plus gate** against DPDP s.9 for a religious body.
 7. Exact **natural line-height ratio** of the shipped Gulzar/Noto Nastaliq faces — must be measured.
+8. **(§G)** The **DPDP statutory section map and penalty bands** as used in `12-PRIVACY-COMPLIANCE.md`
+   — the section numbers (s.2(f), s.2(i), s.6(4), s.7, s.8(7), s.9, s.10–s.14, Rule 9) and the
+   ₹250/200/200/50 crore bands are the author's reading, **`UNVERIFIED`**, pending the legal review
+   in `02` OQ-7. Only the §G items above are verified against a primary source; none of `12`'s
+   citations may be quoted in a published notice until this is closed.
+9. **(§D)** Whether **Firebase Auth and FCM are operated by Google outside India** — asserted in
+   `12 §2` and in `12`'s sub-processor table, **`UNVERIFIED`**. Confirm the current sub-processor
+   list with Google before publication. The conservative wording stands either way: never claim that
+   all data stays in India.
+10. **(§B)** Whether the `io.flutter.embedding.android.ImpellerBackend` = `opengles` meta-data key
+    actually forces the GLES backend on the **3.44** engine — **`UNVERIFIED`**. The forced-GLES
+    shader pass (C12) is only meaningful once the device log confirms the backend in use.
+11. **(§D)** The three **App Check** behaviours relied on by `05 §7` — the ~1 h token cache TTL,
+    `consumeAppCheckToken: true` replay protection, and `getLimitedUseToken()` — **`UNVERIFIED`**;
+    each needs a documentation link before it is trusted, because (b) couples client and server
+    releases.
+12. **(§D)** A primary-source link for **aggregation-query billing** (`count()`/`sum()`/`average()`
+    billed in index-entry batches rather than per matched document). The rule is recorded in §D
+    because `02` FR-280 and `AC-ADH-3` rest on it; the citation is still outstanding.
