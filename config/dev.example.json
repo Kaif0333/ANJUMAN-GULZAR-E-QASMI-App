@@ -1,0 +1,20 @@
+{
+  "_comment": [
+    "Copy to config/dev.json and fill in. config/*.json is git-ignored;",
+    "only these .example.json templates are committed.",
+    "",
+    "Consumed via: flutter run --flavor dev -t lib/main_dev.dart",
+    "                --dart-define-from-file=config/dev.json",
+    "",
+    "WARNING: --dart-define is NOT a secret store. Values are recoverable from",
+    "the compiled binary. Put ONLY non-secret configuration here. Never an API",
+    "key with server privileges, never a service-account credential.",
+    "Firebase client config (google-services.json / GoogleService-Info.plist) is",
+    "public by design - its security comes from Security Rules and App Check."
+  ],
+
+  "AGQ_WEB_BASE_URL": "https://anjuman-gulzar-e-qasmi-dev.web.app",
+
+  "AGQ_USE_EMULATORS": false,
+  "AGQ_EMULATOR_HOST": "10.0.2.2"
+}

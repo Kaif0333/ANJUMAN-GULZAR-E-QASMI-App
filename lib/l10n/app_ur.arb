@@ -1,0 +1,25 @@
+{
+  "@@locale": "ur",
+
+  "appTitle": "انجمن گلزارِ قاسمی",
+  "establishedLine": "الٰہ آباد · قائم شدہ ۱۹۳۳",
+  "welcomeTitle": "انجمن گلزارِ قاسمی میں خوش آمدید",
+  "welcomeTagline": "۱۹۳۳ سے اہلِ بیت علیہم السلام کی محبت میں دلوں کو جوڑنا اور انسانیت کی خدمت۔",
+  "chooseLanguageTitle": "اپنی زبان منتخب کیجیے",
+  "chooseLanguageSubtitle": "آپ اسے کسی بھی وقت تبدیل کر سکتے ہیں۔",
+  "actionContinue": "جاری رکھیں",
+  "actionNext": "آگے",
+  "actionSkip": "چھوڑ دیں",
+  "actionRetry": "دوبارہ کوشش کریں",
+  "greeting": "السلام علیکم",
+  "offlineNotice": "آپ آف لائن ہیں۔ محفوظ شدہ مواد دکھایا جا رہا ہے۔",
+  "applicationUnderReviewTitle": "آپ کی درخواست زیرِ غور ہے",
+  "applicationUnderReviewBody": "کمیٹی آپ کی درخواست کا جائزہ لے گی۔ اس دوران آپ نوحوں کا مجموعہ پڑھ سکتے ہیں اور گیلری دیکھ سکتے ہیں۔",
+  "lockedFeatureTitle": "منظوری کے بعد دستیاب",
+  "lockedFeatureBody": "یہ حصہ کمیٹی کی منظوری کے بعد کھل جائے گا۔ منظوری ملتے ہی ہم آپ کو اطلاع دیں گے۔",
+  "navHome": "ہوم",
+  "navMajalis": "مجالس",
+  "navNohas": "نوحے",
+  "navGallery": "گیلری",
+  "navMore": "مزید"
+}

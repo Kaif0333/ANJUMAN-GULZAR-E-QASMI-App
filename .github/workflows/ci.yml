@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned deliberately. Flutter is a quarterly-release product and a silent
+  # minor bump is a real source of "works on my machine".
+  # See docs/16-RESEARCH-FINDINGS.md §B.
+  FLUTTER_VERSION: '3.44.9'
+  JAVA_VERSION: '17'
+
+jobs:
+  analyze-and-test:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Static analysis
+        run: flutter analyze
+
+      # Architectural guard: lib/ui/ui.dart is the ONLY file permitted to import
+      # package:flutter/material.dart, so the coming material_ui migration stays
+      # a one-file change. See docs/adr/0010.
+      - name: Enforce the Material barrel
+        run: |
+          violations=$(grep -rln "package:flutter/material.dart" lib \
+            --include='*.dart' | grep -v '^lib/ui/ui.dart$' || true)
+          if [ -n "$violations" ]; then
+            echo "::error::These files import material.dart directly. Import lib/ui/ui.dart instead:"
+            echo "$violations"
+            exit 1
+          fi
+          echo "OK - material.dart is imported only by the barrel."
+
+      # Every user-facing string belongs in an ARB file. This catches the most
+      # common drift: a raw quoted string handed straight to Text().
+      - name: Check for hardcoded UI strings
+        run: |
+          violations=$(grep -rnE "Text\(\s*'[A-Za-z][^']{3,}'" lib \
+            --include='*.dart' | grep -v '/l10n/' || true)
+          if [ -n "$violations" ]; then
+            echo "::warning::Possible hardcoded UI strings - these must live in lib/l10n/*.arb:"
+            echo "$violations"
+          fi
+
+      - name: Tests
+        run: flutter test --reporter expanded
+
+  build-android:
+    name: Build Android (prod release)
+    runs-on: ubuntu-latest
+    needs: analyze-and-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Write build config
+        run: |
+          mkdir -p config
+          if [ -n "${{ secrets.AGQ_PROD_CONFIG }}" ]; then
+            echo '${{ secrets.AGQ_PROD_CONFIG }}' > config/prod.json
+          else
+            cp config/prod.example.json config/prod.json
+          fi
+
+      # Unsigned here. Signing happens on the release workflow, which decodes
+      # the keystore from secrets into android/key.properties.
+      - name: Build App Bundle
+        run: |
+          flutter build appbundle --release \
+            --flavor prod -t lib/main_prod.dart \
+            --dart-define-from-file=config/prod.json \
+            --obfuscate --split-debug-info=build/symbols/${{ github.sha }}
+
+      # Trust the artifact, not the exit code. A Gradle failure has been observed
+      # surfacing as exit 0 through the Flutter wrapper.
+      - name: Verify the bundle actually exists
+        run: |
+          aab=$(find build/app/outputs/bundle -name '*.aab' | head -1)
+          if [ -z "$aab" ]; then
+            echo "::error::No .aab produced - the build did not succeed."
+            exit 1
+          fi
+          echo "Built $aab ($(du -h "$aab" | cut -f1))"
+
+      # Without these, obfuscated crash reports are unreadable forever.
+      - name: Upload debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-${{ github.sha }}
+          path: build/symbols/
+          retention-days: 90
+
+      - name: Upload App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-prod-release-${{ github.sha }}
+          path: build/app/outputs/bundle/prodRelease/*.aab
+          retention-days: 30

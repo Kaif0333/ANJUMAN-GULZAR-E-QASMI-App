@@ -1,0 +1,25 @@
+{
+  "@@locale": "ur_Latn",
+
+  "appTitle": "Anjuman Gulzar-e-Qasmi",
+  "establishedLine": "Allahabad · Qaim shuda 1933",
+  "welcomeTitle": "Anjuman Gulzar-e-Qasmi mein khush aamdeed",
+  "welcomeTagline": "1933 se Ahlulbayt (a.s.) ki mohabbat mein dilon ko jorna aur insaniyat ki khidmat.",
+  "chooseLanguageTitle": "Apni zabaan muntakhab kijiye",
+  "chooseLanguageSubtitle": "Aap ise kisi bhi waqt tabdeel kar sakte hain.",
+  "actionContinue": "Jari rakhein",
+  "actionNext": "Aage",
+  "actionSkip": "Chhod dein",
+  "actionRetry": "Dobara koshish karein",
+  "greeting": "Assalamu Alaikum",
+  "offlineNotice": "Aap offline hain. Mehfooz shuda content dikhaya ja raha hai.",
+  "applicationUnderReviewTitle": "Aap ki darkhwast zer-e-ghaur hai",
+  "applicationUnderReviewBody": "Committee aap ki darkhwast ka jaiza legi. Is dauran aap Nohon ka majmua parh sakte hain aur gallery dekh sakte hain.",
+  "lockedFeatureTitle": "Manzoori ke baad dastyab",
+  "lockedFeatureBody": "Yeh hissa committee ki manzoori ke baad khul jayega. Manzoori miltay hi hum aap ko ittila denge.",
+  "navHome": "Home",
+  "navMajalis": "Majalis",
+  "navNohas": "Nohay",
+  "navGallery": "Gallery",
+  "navMore": "Mazeed"
+}

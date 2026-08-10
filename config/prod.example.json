@@ -1,0 +1,24 @@
+{
+  "_comment": [
+    "Copy to config/prod.json and fill in. config/*.json is git-ignored;",
+    "in CI this file is written from a repository secret before the build.",
+    "",
+    "Consumed via: flutter build appbundle --release --flavor prod",
+    "                -t lib/main_prod.dart",
+    "                --dart-define-from-file=config/prod.json",
+    "                --obfuscate --split-debug-info=build/symbols/$VERSION",
+    "",
+    "WARNING: --dart-define is NOT a secret store. Non-secret configuration only.",
+    "",
+    "AGQ_WEB_BASE_URL must be the live Firebase Hosting site, because it serves",
+    "three things Play requires or the app depends on:",
+    "  /privacy            privacy policy (required by Play Console)",
+    "  /delete-account     account-deletion request page (required by Play)",
+    "  /.well-known/assetlinks.json   Android App Links verification"
+  ],
+
+  "AGQ_WEB_BASE_URL": "https://anjuman-gulzar-e-qasmi.web.app",
+
+  "AGQ_USE_EMULATORS": false,
+  "AGQ_EMULATOR_HOST": "localhost"
+}

@@ -1,0 +1,23 @@
+# Localisation generation. See docs/03-ARCHITECTURE.md §10.
+#
+# Three shipped locales:
+#   en       English
+#   ur       Urdu, Arabic script, RTL, Nastaliq
+#   ur_Latn  Roman Urdu, Latin script, **LTR**
+#
+# ur_Latn is correct BCP-47: `ur` carries Suppress-Script: Arab in the IANA
+# registry, so `ur-Latn` is meaningful rather than redundant. CLDR has no
+# ur_Latn data, so intl/Material/Cupertino are remapped to en_IN and the text
+# direction is forced LTR by our own WidgetsLocalizations delegate — Flutter
+# would otherwise treat any `ur` locale as RTL.
+#
+# app_qps.arb is a pseudo-locale used only to find hardcoded strings. It is
+# offered in the dev flavor and never shipped.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+output-dir: lib/l10n/generated
+nullable-getter: false
+required-resource-attributes: true
+use-escaping: true
