@@ -240,11 +240,7 @@ class _StandardMarkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    final paint = Paint()..style = PaintingStyle.fill;
 
     final s = shader;
     if (s != null) {
@@ -252,14 +248,14 @@ class _StandardMarkPainter extends CustomPainter {
         ..setFloat(0, size.width)
         ..setFloat(1, size.height)
         ..setFloat(2, sweep)
-        ..setFloat(3, rtl ? 1.2217 : 1.9199) // 70° RTL / 110° LTR
+        ..setFloat(3, rtl ? 1.2217 : 1.9199) // 70 deg RTL / 110 deg LTR
         ..setFloat(4, 1.0) // uMetalMix
-        ..setFloat(5, 0.0) // uMinLum — graphics, not text
+        ..setFloat(5, 0.0) // uMinLum - graphics, not text
         ..setFloat(6, 1.0); // uOpacity
       paint.shader = s;
     } else {
       // Physical, not Directional, deliberately: the mark itself is never
-      // mirrored (spec §3.1 RTL), so its light always falls the same way —
+      // mirrored (spec 3.1 RTL), so its light always falls the same way -
       // and a raw Canvas has no Directionality to resolve against.
       paint.shader = const LinearGradient(
         begin: Alignment.topLeft,
@@ -268,22 +264,19 @@ class _StandardMarkPainter extends CustomPainter {
       ).createShader(Offset.zero & size);
     }
 
-    if (progress >= 1) {
-      canvas.drawPath(_mark(size), paint);
-      return;
+    // The standard RISES: a wipe reveal from the base upward, in step with
+    // the old draw-on timing. A filled silhouette cannot trim-path, and a
+    // half-drawn sacred mark must never look broken - the wipe keeps every
+    // revealed part whole.
+    final t = progress.clamp(0.0, 1.0);
+    canvas.save();
+    if (t < 1) {
+      canvas.clipRect(
+        Rect.fromLTWH(0, size.height * (1 - t), size.width, size.height * t),
+      );
     }
-    // Trim-path: walk the metrics and draw the first `progress` of the total
-    // length, so the mark draws itself along its own path.
-    final full = _mark(size);
-    final metrics = full.computeMetrics().toList();
-    final total = metrics.fold<double>(0, (sum, m) => sum + m.length);
-    var remaining = total * progress.clamp(0.0, 1.0);
-    for (final m in metrics) {
-      if (remaining <= 0) break;
-      final len = remaining >= m.length ? m.length : remaining;
-      canvas.drawPath(m.extractPath(0, len), paint);
-      remaining -= len;
-    }
+    canvas.drawPath(_mark(size), paint);
+    canvas.restore();
   }
 
   @override

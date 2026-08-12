@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/brand/alam_mark.dart';
+import '../../../core/widgets/agq_button.dart';
+import '../../../core/widgets/atmosphere.dart';
+import '../../../core/widgets/sanad_frame.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../theme/tokens/gradients.dart';
 
 import '../../../core/l10n/app_language.dart';
 import '../../../core/prefs/prefs.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../theme/agq_tokens.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/curves.dart';
 import '../../../theme/tokens/durations.dart';
@@ -22,10 +26,14 @@ import '../../../ui/ui.dart';
 /// Android 13+ never re-prompts after a refusal, so it is asked later at a
 /// moment of value.
 class OnboardingFlow extends ConsumerStatefulWidget {
-  const OnboardingFlow({super.key, required this.onDone});
+  const OnboardingFlow({super.key, required this.onDone, this.onDevSkip});
 
   /// Called with the exit intent: `true` = register, `false` = login.
   final void Function(bool register) onDone;
+
+  /// Dev builds only: jump straight into the approved shell - no forms, no
+  /// OTP, no gates. Null in prod, so the button never exists there.
+  final VoidCallback? onDevSkip;
 
   @override
   ConsumerState<OnboardingFlow> createState() => _OnboardingFlowState();
@@ -61,65 +69,73 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AGQColors.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView(
-                controller: _page,
-                onPageChanged: (i) => setState(() => _index = i),
-                // The chooser must be visited; free swiping past it is fine,
-                // skipping the whole flow is not.
-                children: [
-                  for (final (i, page) in [
-                    _WelcomePage(
-                      onLogin: () {
-                        _seen();
-                        widget.onDone(false);
-                      },
-                    ),
-                    const _LanguagePage(),
-                    _SlidePage(
-                      icon: Icons.event_note_outlined,
-                      title: l10n.obSlide1Title,
-                      body: l10n.obSlide1Body,
-                    ),
-                    _SlidePage(
-                      icon: Icons.menu_book_outlined,
-                      title: l10n.obSlide2Title,
-                      body: l10n.obSlide2Body,
-                    ),
-                    _SlidePage(
-                      icon: Icons.photo_library_outlined,
-                      title: l10n.obSlide3Title,
-                      body: l10n.obSlide3Body,
-                    ),
-                  ].indexed)
-                    _ParallaxPage(controller: _page, index: i, child: page),
-                ],
+      body: Atmosphere(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: PageView(
+                  controller: _page,
+                  onPageChanged: (i) => setState(() => _index = i),
+                  // The chooser must be visited; free swiping past it is fine,
+                  // skipping the whole flow is not.
+                  children: [
+                    for (final (i, page) in [
+                      _WelcomePage(
+                        onLogin: () {
+                          _seen();
+                          widget.onDone(false);
+                        },
+                        onDevSkip: widget.onDevSkip == null
+                            ? null
+                            : () {
+                                _seen();
+                                widget.onDevSkip!();
+                              },
+                      ),
+                      const _LanguagePage(),
+                      _SlidePage(
+                        icon: Icons.event_note_outlined,
+                        title: l10n.obSlide1Title,
+                        body: l10n.obSlide1Body,
+                      ),
+                      _SlidePage(
+                        icon: Icons.menu_book_outlined,
+                        title: l10n.obSlide2Title,
+                        body: l10n.obSlide2Body,
+                      ),
+                      _SlidePage(
+                        icon: Icons.photo_library_outlined,
+                        title: l10n.obSlide3Title,
+                        body: l10n.obSlide3Body,
+                      ),
+                    ].indexed)
+                      _ParallaxPage(controller: _page, index: i, child: page),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: AGQSpacing.gutter,
-                end: AGQSpacing.gutter,
-                bottom: AGQSpacing.xl,
-                top: AGQSpacing.md,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AGQSpacing.gutter,
+                  end: AGQSpacing.gutter,
+                  bottom: AGQSpacing.xl,
+                  top: AGQSpacing.md,
+                ),
+                child: Column(
+                  children: [
+                    _Dots(index: _index, count: _pages),
+                    const SizedBox(height: AGQSpacing.lg),
+                    AgqButton.primary(
+                      label: _index >= _pages - 1
+                          ? l10n.actionGetStarted
+                          : l10n.actionContinue,
+                      onTap: _next,
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                children: [
-                  _Dots(index: _index, count: _pages),
-                  const SizedBox(height: AGQSpacing.lg),
-                  _PrimaryButton(
-                    label: _index >= _pages - 1
-                        ? l10n.actionGetStarted
-                        : l10n.actionContinue,
-                    onTap: _next,
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -168,62 +184,110 @@ class _ParallaxPage extends StatelessWidget {
 }
 
 class _WelcomePage extends StatelessWidget {
-  const _WelcomePage({required this.onLogin});
+  const _WelcomePage({required this.onLogin, this.onDevSkip});
 
   final VoidCallback onLogin;
+  final VoidCallback? onDevSkip;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: AGQInsets.screen,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // The splash's Alam flies here (FR-063) and stays, quietly, above
-          // the welcome copy.
-          const Hero(
-            tag: 'alam',
-            child: SizedBox(
-              width: 96,
-              height: 112,
-              child: CustomPaint(painter: _StaticMarkPainter()),
-            ),
-          ),
-          const SizedBox(height: AGQSpacing.section),
-          StaggerIn(
-            index: 1,
-            child: Text(
-              l10n.welcomeTitle,
-              textAlign: TextAlign.center,
-              style: AGQTypography.h1.copyWith(color: AGQColors.fg),
-            ),
-          ),
-          const SizedBox(height: AGQSpacing.lg),
-          StaggerIn(
-            index: 3,
-            child: Text(
-              l10n.welcomeTagline,
-              textAlign: TextAlign.center,
-              style: AGQTypography.bodyLg.copyWith(
-                color: AGQColors.fgSecondary,
-              ),
-            ),
-          ),
-          const SizedBox(height: AGQSpacing.section),
-          StaggerIn(
-            index: 5,
-            child: TextButton(
-              onPressed: onLogin,
-              child: Text(
-                l10n.alreadyHaveAccount,
-                style: AGQTypography.body.copyWith(
-                  color: AGQColors.accentOn(AGQColors.bg),
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Padding(
+            padding: AGQInsets.screen,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // The splash's Alam flies here (FR-063) and stays, quietly, above
+                // the name it stands for.
+                const Hero(
+                  tag: 'alam',
+                  child: SizedBox(
+                    width: 88,
+                    height: 100,
+                    child: CustomPaint(painter: _StaticMarkPainter()),
+                  ),
                 ),
-              ),
+                const SizedBox(height: AGQSpacing.xl),
+                // The organisation's own Urdu name, set large in Nastaliq — the
+                // most beautiful asset this brand owns, treated as the hero.
+                StaggerIn(
+                  index: 1,
+                  child: Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      l10n.brandNameUrdu,
+                      textAlign: TextAlign.center,
+                      style: AGQTokens.of(context).typography.urTitle.copyWith(
+                        fontSize: 34,
+                        color: AGQColors.fg,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AGQSpacing.md),
+                StaggerIn(
+                  index: 3,
+                  child: Text(
+                    l10n.appTitle.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: AGQTypography.overline.copyWith(
+                      color: AGQColors.fgTertiary,
+                      letterSpacing: 3.2,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AGQSpacing.section),
+                StaggerIn(
+                  index: 5,
+                  child: Container(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AGQSpacing.lg,
+                      vertical: AGQSpacing.md,
+                    ),
+                    child: Text(
+                      l10n.welcomeTagline,
+                      textAlign: TextAlign.center,
+                      style: AGQTypography.bodyLg.copyWith(
+                        color: AGQColors.fgSecondary,
+                        height: 1.8,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AGQSpacing.xl),
+                StaggerIn(
+                  index: 7,
+                  child: TextButton(
+                    onPressed: onLogin,
+                    child: Text(
+                      l10n.alreadyHaveAccount,
+                      style: AGQTypography.body.copyWith(
+                        color: AGQColors.accentOn(AGQColors.bg),
+                      ),
+                    ),
+                  ),
+                ),
+                if (onDevSkip != null)
+                  StaggerIn(
+                    index: 9,
+                    child: TextButton(
+                      onPressed: onDevSkip,
+                      child: Text(
+                        'Developer: skip everything →', // dev builds only
+                        style: AGQTypography.bodySm.copyWith(
+                          color: AGQColors.fgQuaternary,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -328,6 +392,14 @@ class _LanguageOption extends StatelessWidget {
     ),
   ];
 
+  /// A large ghost of the option's own first letter, set in its own script —
+  /// the card wears its identity as a watermark.
+  String get _watermark => switch (option.language) {
+    AppLanguage.en => 'A',
+    AppLanguage.ur => 'ا',
+    AppLanguage.urLatn => 'R',
+  };
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -340,37 +412,75 @@ class _LanguageOption extends StatelessWidget {
         child: AnimatedContainer(
           duration: AGQDur.quick,
           curve: AGQCurve.micro,
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: AGQInsets.card,
+          constraints: const BoxConstraints(minHeight: 76),
           decoration: BoxDecoration(
             color: selected ? AGQColors.surface4 : AGQColors.surface2,
             borderRadius: BorderRadius.circular(AGQRadii.card),
             border: Border.all(
               color: selected ? AGQColors.red500 : AGQColors.hairline,
             ),
+            gradient: selected
+                ? const LinearGradient(
+                    begin: AlignmentDirectional.topStart,
+                    end: AlignmentDirectional.bottomEnd,
+                    colors: [AGQColors.redA08, AGQColors.transparent],
+                  )
+                : null,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Directionality(
-                  textDirection: option.direction,
-                  child: Text(
-                    option.label,
-                    textAlign: TextAlign.start,
-                    style: option.style,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AGQRadii.card),
+            child: Stack(
+              children: [
+                PositionedDirectional(
+                  end: AGQSpacing.sm,
+                  top: AGQSpacing.xs,
+                  bottom: AGQSpacing.xs,
+                  child: IgnorePointer(
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: Text(
+                        _watermark,
+                        style: TextStyle(
+                          fontFamily: option.language == AppLanguage.ur
+                              ? AGQFonts.gulzar
+                              : AGQFonts.inter,
+                          fontSize: 40,
+                          color: selected
+                              ? AGQColors.redA18
+                              : AGQColors.hairlineStrong,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              AnimatedOpacity(
-                duration: AGQDur.quick,
-                opacity: selected ? 1 : 0,
-                child: const Icon(
-                  Icons.check_circle,
-                  color: AGQColors.red400,
-                  size: 24,
+                Padding(
+                  padding: AGQInsets.card,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Directionality(
+                          textDirection: option.direction,
+                          child: Text(
+                            option.label,
+                            textAlign: TextAlign.start,
+                            style: option.style,
+                          ),
+                        ),
+                      ),
+                      AnimatedOpacity(
+                        duration: AGQDur.quick,
+                        opacity: selected ? 1 : 0,
+                        child: const Icon(
+                          Icons.check_circle,
+                          color: AGQColors.red400,
+                          size: 24,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -391,35 +501,89 @@ class _SlidePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: AGQInsets.screen,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: AGQColors.surface3,
-              borderRadius: BorderRadius.circular(AGQRadii.cardLg),
-              border: Border.all(color: AGQColors.hairline),
+    // The slide's subject in large Urdu Nastaliq as watermark art — always
+    // the Urdu word regardless of app language: it is composition, not copy,
+    // and it makes each slide unmistakably THIS community's.
+    final ur = lookupAppLocalizations(const Locale('ur'));
+    final l10nHere = AppLocalizations.of(context);
+    final watermark = title == l10nHere.obSlide1Title
+        ? ur.navMajalis
+        : title == l10nHere.obSlide2Title
+        ? ur.navNohas
+        : ur.navGallery;
+
+    return Stack(
+      children: [
+        // The ghost word: the slide's subject in Nastaliq, scaled to fit a
+        // fixed band so the calligraphy is always WHOLE - cropped script
+        // reads as broken, not artistic. Line height is the font's own,
+        // never forced below its natural ratio (06 §9.3).
+        PositionedDirectional(
+          top: AGQSpacing.xl,
+          end: AGQSpacing.md,
+          start: AGQSpacing.section,
+          child: IgnorePointer(
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: SizedBox(
+                height: 150,
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  alignment: AlignmentDirectional.topEnd,
+                  child: Text(
+                    watermark,
+                    style: const TextStyle(
+                      fontFamily: AGQFonts.gulzar,
+                      fontFamilyFallback: [
+                        AGQFonts.nastaliqFallback,
+                        AGQFonts.naskh,
+                      ],
+                      fontSize: 64,
+                      color: AGQColors.hairlineStrong,
+                    ),
+                  ),
+                ),
+              ),
             ),
-            child: Icon(icon, size: 40, color: AGQColors.silver),
           ),
-          const SizedBox(height: AGQSpacing.section),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AGQTypography.h2.copyWith(color: AGQColors.fg),
+        ),
+        Padding(
+          padding: AGQInsets.screen,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SanadFrame(
+                inset: 0,
+                arm: 18,
+                emphasised: true,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.all(AGQSpacing.gutter),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(icon, size: 32, color: AGQColors.silver),
+                      const SizedBox(height: AGQSpacing.xl),
+                      Text(
+                        title,
+                        style: AGQTypography.h1.copyWith(color: AGQColors.fg),
+                      ),
+                      const SizedBox(height: AGQSpacing.lg),
+                      Text(
+                        body,
+                        style: AGQTypography.bodyLg.copyWith(
+                          color: AGQColors.fgSecondary,
+                          height: 1.7,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AGQSpacing.md),
-          Text(
-            body,
-            textAlign: TextAlign.center,
-            style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -452,41 +616,6 @@ class _Dots extends StatelessWidget {
   }
 }
 
-class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(AGQRadii.button),
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 52),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AGQColors.red500,
-            borderRadius: BorderRadius.circular(AGQRadii.button),
-          ),
-          child: Text(
-            label,
-            style: AGQTypography.h3.copyWith(color: AGQColors.fg),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The settled Alam for Hero destinations: fully drawn, flat silver — the
 /// sheen belongs to the splash alone.
 class _StaticMarkPainter extends CustomPainter {
@@ -495,10 +624,7 @@ class _StaticMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.fill
       ..shader = AGQGradients.alamSimple.createShader(Offset.zero & size);
     canvas.drawPath(AlamMark.path(size), paint);
   }

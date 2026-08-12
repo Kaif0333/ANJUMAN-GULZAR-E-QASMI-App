@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/app_restart.dart';
+import '../core/auth/auth_state.dart';
 import '../core/env/flavor.dart';
 import '../core/l10n/app_language.dart';
 import '../core/prefs/prefs.dart';
@@ -90,7 +91,13 @@ class _AgqAppState extends ConsumerState<AgqApp> {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) {
-        final reduced = MediaQuery.disableAnimationsOf(context);
+        // Production honours the OS reduce-motion setting (accessibility,
+        // non-negotiable). Dev builds force motion ON: many Windows/OEM
+        // machines ship with animation effects off, which silently turns a
+        // design review into a review of the accessibility fallback.
+        final reduced = Env.flavor == Flavor.dev
+            ? false
+            : MediaQuery.disableAnimationsOf(context);
         final tierListenable = widget.perf?.tier;
         if (tierListenable == null) {
           return MotionScope(
@@ -119,6 +126,14 @@ class _AgqAppState extends ConsumerState<AgqApp> {
                     : LoginScreen(onSubmitted: _toShell),
               ),
             ),
+            onDevSkip: Env.flavor != Flavor.dev
+                ? null
+                : () {
+                    ref
+                        .read(authStateProvider.notifier)
+                        .set(AppAuthState.approved);
+                    _toShell('');
+                  },
           );
         },
       ),

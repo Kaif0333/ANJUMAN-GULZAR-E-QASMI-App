@@ -277,5 +277,9 @@
   "nohaScriptRoman": "Roman",
   "@nohaScriptRoman": {
     "description": "Noha reader script toggle: Roman Urdu"
+  },
+  "brandNameUrdu": "انجمن گلزار قاسمی",
+  "@brandNameUrdu": {
+    "description": "The organisation's name in Urdu script, exactly as on the logo. Brand mark — identical in every locale, never translated."
   }
 }

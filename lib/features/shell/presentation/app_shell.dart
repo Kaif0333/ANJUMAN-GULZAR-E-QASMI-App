@@ -12,7 +12,10 @@ import '../../../core/prefs/prefs.dart';
 import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/shaders/shader_cache.dart';
+import '../../../core/widgets/atmosphere.dart';
+import '../../../core/widgets/sanad_frame.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../theme/agq_tokens.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/durations.dart';
 import '../../../theme/tokens/radii.dart';
@@ -124,58 +127,102 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
 
     return Scaffold(
+      extendBody: true, // content breathes beneath the floating nav
       // Fade-through between destinations (07 §5 interaction map). The
       // switcher rebuilds the incoming tab, which also replays its entrance
       // choreography — arriving somewhere should feel like arriving.
-      body: PageTransitionSwitcher(
-        duration: AGQDur.standard,
-        transitionBuilder: (child, primary, secondary) => FadeThroughTransition(
-          animation: primary,
-          secondaryAnimation: secondary,
-          fillColor: AGQColors.bg,
-          child: child,
+      body: Atmosphere(
+        dim: true,
+        child: PageTransitionSwitcher(
+          duration: AGQDur.standard,
+          transitionBuilder: (child, primary, secondary) =>
+              FadeThroughTransition(
+                animation: primary,
+                secondaryAnimation: secondary,
+                fillColor: AGQColors.transparent,
+                child: child,
+              ),
+          child: KeyedSubtree(key: ValueKey(_index), child: pages[_index]),
         ),
-        child: KeyedSubtree(key: ValueKey(_index), child: pages[_index]),
       ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: AGQColors.navScrimFlat,
-          indicatorColor: AGQColors.redA18,
-          iconTheme: WidgetStateProperty.resolveWith(
-            (states) => IconThemeData(
-              color: states.contains(WidgetState.selected)
-                  ? AGQColors.red400
-                  : AGQColors.fgTertiary,
+      bottomNavigationBar: _FloatingNav(
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor: AGQColors.transparent,
+            height: 64,
+            indicatorColor: AGQColors.redA18,
+            iconTheme: WidgetStateProperty.resolveWith(
+              (states) => IconThemeData(
+                color: states.contains(WidgetState.selected)
+                    ? AGQColors.red400
+                    : AGQColors.fgTertiary,
+              ),
+            ),
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => AGQTypography.micro.copyWith(
+                color: states.contains(WidgetState.selected)
+                    ? AGQColors.fg
+                    : AGQColors.fgTertiary,
+              ),
             ),
           ),
-          labelTextStyle: WidgetStateProperty.resolveWith(
-            (states) => AGQTypography.micro.copyWith(
-              color: states.contains(WidgetState.selected)
-                  ? AGQColors.fg
-                  : AGQColors.fgTertiary,
-            ),
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: _onDestination,
+            destinations: [
+              dest(Icons.home_outlined, Icons.home, l10n.navHome),
+              dest(
+                Icons.event_note_outlined,
+                Icons.event_note,
+                l10n.navMajalis,
+                locked: !approved,
+              ),
+              dest(Icons.menu_book_outlined, Icons.menu_book, l10n.navNohas),
+              dest(
+                Icons.photo_library_outlined,
+                Icons.photo_library,
+                l10n.navGallery,
+              ),
+              dest(Icons.more_horiz, Icons.more_horiz, l10n.navMore),
+            ],
           ),
         ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _onDestination,
-          destinations: [
-            dest(Icons.home_outlined, Icons.home, l10n.navHome),
-            dest(
-              Icons.event_note_outlined,
-              Icons.event_note,
-              l10n.navMajalis,
-              locked: !approved,
-            ),
-            dest(Icons.menu_book_outlined, Icons.menu_book, l10n.navNohas),
-            dest(
-              Icons.photo_library_outlined,
-              Icons.photo_library,
-              l10n.navGallery,
-            ),
-            dest(Icons.more_horiz, Icons.more_horiz, l10n.navMore),
-          ],
+      ),
+    );
+  }
+}
+
+/// The nav as a floating jewel: a pill lifted off the bottom edge, hairline
+/// ring, lit top edge — elevation by light (06 §2), not by shadow.
+class _FloatingNav extends StatelessWidget {
+  const _FloatingNav({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      // Symmetric — direction-agnostic, so plain EdgeInsets is correct here
+      // (SafeArea.minimum takes EdgeInsets).
+      minimum: const EdgeInsets.only(
+        left: AGQSpacing.md,
+        right: AGQSpacing.md,
+        bottom: AGQSpacing.md,
+      ),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AGQColors.navScrimFlat,
+          borderRadius: BorderRadius.circular(AGQRadii.sheet),
+          border: Border.all(color: AGQColors.hairline),
         ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AGQRadii.sheet),
+          border: const Border(
+            top: BorderSide(color: AGQColors.hairlineStrong),
+          ),
+        ),
+        child: child,
       ),
     );
   }
@@ -192,19 +239,53 @@ class _HomeTab extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final approved = ref.watch(authStateProvider).isApproved;
     return SafeArea(
+      bottom: false,
       child: ListView(
-        padding: AGQInsets.screen,
+        padding: AGQInsets.screen.add(
+          EdgeInsetsDirectional.only(
+            bottom:
+                MediaQuery.paddingOf(context).bottom +
+                AGQSpacing.bottomClearance,
+          ),
+        ),
         children: [
-          const SizedBox(height: AGQSpacing.lg),
+          const SizedBox(height: AGQSpacing.xl),
+          // Editorial header: overline eyebrow, then the greeting large,
+          // then the Urdu name as a quiet signature under it.
           StaggerIn(
             child: Text(
-              l10n.greeting,
-              style: AGQTypography.h1.copyWith(color: AGQColors.fg),
+              l10n.appTitle.toUpperCase(),
+              style: AGQTypography.overline.copyWith(
+                color: AGQColors.accentOn(AGQColors.bg),
+                letterSpacing: 3.0,
+              ),
             ),
           ),
-          const SizedBox(height: AGQSpacing.xl),
+          const SizedBox(height: AGQSpacing.md),
           StaggerIn(
-            index: 3,
+            index: 1,
+            child: Text(
+              l10n.greeting,
+              style: AGQTypography.display.copyWith(color: AGQColors.fg),
+            ),
+          ),
+          const SizedBox(height: AGQSpacing.sm),
+          StaggerIn(
+            index: 2,
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Text(
+                l10n.brandNameUrdu,
+                textAlign: TextAlign.end,
+                style: AGQTokens.of(
+                  context,
+                ).typography.urLabel.copyWith(color: AGQColors.fgTertiary),
+              ),
+            ),
+          ),
+          const SizedBox(height: AGQSpacing.section),
+          StaggerIn(
+            index: 4,
             rise: 24,
             duration: AGQDur.emphasised,
             child: approved
@@ -310,27 +391,40 @@ class _EmberStatusCardState extends State<_EmberStatusCard>
     final controller = _c;
 
     final card = Container(
-      padding: AGQInsets.cardHero,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AGQColors.surface2,
         borderRadius: BorderRadius.circular(AGQRadii.cardLg),
         border: Border.all(color: AGQColors.hairline),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _PendingChip(label: l10n.statusPending),
-          const SizedBox(height: AGQSpacing.lg),
-          Text(
-            l10n.applicationUnderReviewTitle,
-            style: AGQTypography.h2.copyWith(color: AGQColors.fg),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+        border: const Border(top: BorderSide(color: AGQColors.hairlineStrong)),
+      ),
+      child: SanadFrame(
+        emphasised: true,
+        child: Padding(
+          padding: AGQInsets.cardHero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _PendingChip(label: l10n.statusPending),
+              const SizedBox(height: AGQSpacing.xl),
+              Text(
+                l10n.applicationUnderReviewTitle,
+                style: AGQTypography.h2.copyWith(color: AGQColors.fg),
+              ),
+              const SizedBox(height: AGQSpacing.md),
+              Text(
+                l10n.applicationUnderReviewBody,
+                style: AGQTypography.body.copyWith(
+                  color: AGQColors.fgSecondary,
+                  height: 1.7,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: AGQSpacing.md),
-          Text(
-            l10n.applicationUnderReviewBody,
-            style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
-          ),
-        ],
+        ),
       ),
     );
 
@@ -411,22 +505,28 @@ class _PendingChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AGQSpacing.md,
-        vertical: AGQSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: AGQColors.redA08,
-        borderRadius: BorderRadius.circular(AGQRadii.pill),
-        border: Border.all(color: AGQColors.redA18),
-      ),
-      child: Text(
-        label,
-        style: AGQTypography.micro.copyWith(
-          color: AGQColors.accentOn(AGQColors.surface2),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: AGQColors.red400,
+          ),
         ),
-      ),
+        const SizedBox(width: AGQSpacing.sm),
+        Flexible(
+          child: Text(
+            label.toUpperCase(),
+            style: AGQTypography.overline.copyWith(
+              color: AGQColors.accentOn(AGQColors.surface2),
+              letterSpacing: 2.0,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

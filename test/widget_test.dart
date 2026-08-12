@@ -39,9 +39,10 @@ void main() {
       findsOneWidget,
     );
 
-    // Splash completes → onboardingSeen is false → the welcome page.
+    // Splash completes → onboardingSeen is false → the welcome page, whose
+    // hero is the organisation's Urdu name with the app title as an eyebrow.
     await tester.pumpAndSettle();
-    expect(find.text(l10n.welcomeTitle), findsOneWidget);
+    expect(find.text(l10n.brandNameUrdu), findsOneWidget);
     expect(find.text(l10n.alreadyHaveAccount), findsOneWidget);
   });
 
