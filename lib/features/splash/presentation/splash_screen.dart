@@ -2,6 +2,7 @@ import 'dart:ui' show FragmentShader;
 
 import '../../../core/brand/alam_mark.dart';
 import '../../../core/motion/motion_scope.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../core/perf/perf.dart';
 import '../../../core/shaders/shader_cache.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -9,6 +10,8 @@ import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/curves.dart';
 import '../../../theme/tokens/durations.dart';
 import '../../../theme/tokens/gradients.dart';
+import '../../../theme/tokens/radii.dart';
+import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 
@@ -189,22 +192,51 @@ class _SplashScreenState extends State<SplashScreen>
                       offset: Offset(0, 14 * (1 - _text.value)),
                       child: ExcludeSemantics(
                         // Animated copy is excluded; the static Semantics
-                        // sibling below speaks (06 §9.4 rule 9).
+                        // sibling below speaks (06 §9.4 rule 9). The lockup
+                        // mirrors the logo plate: the red badge carrying the
+                        // white Urdu name, the identity line beneath.
                         child: Column(
                           children: [
-                            Text(
-                              l10n.appTitle.toUpperCase(),
-                              textAlign: TextAlign.center,
-                              style: AGQTypography.h2.copyWith(
-                                color: AGQColors.fg,
+                            Container(
+                              padding: const EdgeInsetsDirectional.symmetric(
+                                horizontal: AGQSpacing.gutter,
+                                vertical: AGQSpacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(
+                                  AGQRadii.chip,
+                                ),
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [AGQColors.red500, AGQColors.red600],
+                                ),
+                                border: const Border(
+                                  top: BorderSide(
+                                    color: AGQColors.hairlineEmphasis,
+                                  ),
+                                ),
+                              ),
+                              child: Directionality(
+                                textDirection: TextDirection.rtl,
+                                child: Text(
+                                  l10n.brandNameUrdu,
+                                  style: TextStyle(
+                                    fontFamily: AGQFonts.naskh,
+                                    fontVariations: const [
+                                      FontVariation('wght', 700),
+                                    ],
+                                    fontSize: 19,
+                                    height: 1.6,
+                                    color: AGQColors.fg,
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            Text(
-                              l10n.establishedLine.toUpperCase(),
-                              style: AGQTypography.overline.copyWith(
-                                color: AGQColors.fgTertiary,
-                              ),
+                            const SizedBox(height: AGQSpacing.md),
+                            Eyebrow(
+                              text: l10n.establishedLine,
+                              align: TextAlign.center,
                             ),
                           ],
                         ),

@@ -31,9 +31,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1000));
 
     // Assert against the ARB strings, never a hardcoded copy of them — the
-    // identity line is client-supplied fact and must have exactly one source.
+    // identity is client-supplied fact and must have exactly one source. The
+    // splash lockup mirrors the logo plate: the Urdu name badge over the
+    // identity line.
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    expect(find.textContaining(l10n.appTitle.toUpperCase()), findsOneWidget);
+    expect(find.text(l10n.brandNameUrdu), findsOneWidget);
     expect(
       find.textContaining(l10n.establishedLine.toUpperCase()),
       findsOneWidget,
