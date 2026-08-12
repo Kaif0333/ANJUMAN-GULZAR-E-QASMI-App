@@ -3,23 +3,15 @@
 ## What this project is
 
 The official **Phase 1 production mobile app** for **Anjuman Gulzar-e-Qasmi**, a Shia Muslim
-community organisation in India. This is a **real client project** shipping to Google Play, with the
-same Flutter codebase staying iOS-ready for an App Store release shortly after.
+community organisation in **Allahabad (Prayagraj), India, established 2024**. This is a **real
+client project** shipping to Google Play, with the same Flutter codebase staying iOS-ready for an
+App Store release shortly after.
 
-> ### 🔴 STOP — the organisation's identity is UNVERIFIED (2026-08-10)
->
-> The client has confirmed that this Anjuman is **not** the one the initial research assumed. The
-> **founding year, city, and history are wrong throughout this repository** and are awaiting the real
-> details from the client.
->
-> **Do not write, translate, or design around `1933`, `Allahabad`, or `Prayagraj`.** Do not "correct"
-> them by inference either — a wrong founding year on a religious organisation's own app is the kind
-> of error the community notices immediately.
->
-> 46 occurrences across 19 files are listed in
-> [`docs/16-RESEARCH-FINDINGS.md` §K](docs/16-RESEARCH-FINDINGS.md). They include **user-facing ARB
-> strings**, so this is a shipping blocker, not a documentation tidy-up. Fix them in one commit when
-> the client supplies the details, and remove this block.
+> **Identity facts — client-confirmed 2026-08-12** (`docs/16-RESEARCH-FINDINGS.md` §K):
+> name **Anjuman Gulzar-e-Qasmi** (that romanisation, confirmed), city **Allahabad / Prayagraj**
+> (both accepted; brand copy uses Allahabad), established **2024** — *not* 1933, which earlier
+> research wrongly assumed. If a `1933` survives anywhere, it is a bug; fix it, do not propagate it.
+> The organisation is new; never imply decades of institutional history in copy.
 
 **Stack:** Flutter (Dart) · Firebase (Auth, Cloud Firestore, Storage, Cloud Messaging, Functions) ·
 Google Maps deep links · YouTube embeds · email service for enrollment status.
@@ -47,8 +39,8 @@ with it, **Phase 1 wins**. In particular:
 | `fg` / `fg-muted` | `#ffffff` / `#bfbfbf` | text |
 
 Logo: a silver metallic **Alam** (battle standard) monogram on black, with the Urdu name
-«انجمن گلزار قاسمی» on a red badge. Identity line: *Allahabad, Est. 1933*.
-Tagline: *"Uniting hearts in the love of Ahlulbayt (a.s.) and serving humanity since 1933."*
+«انجمن گلزار قاسمی» on a red badge. Identity line: *Allahabad, Est. 2024*.
+Tagline: *"Uniting hearts in the love of Ahlulbayt (a.s.) and serving humanity since 2024."*
 
 **Tone is non-negotiable.** This is a religious and mourning context. The app must feel reverent,
 dignified, and cinematic — never playful, never celebratory, never gimmicky. Motion should feel

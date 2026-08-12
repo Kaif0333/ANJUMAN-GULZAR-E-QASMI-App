@@ -250,7 +250,7 @@ Agreed to their number being shown?  :  Yes / No
 ```
 DONATION DETAILS
 UPI ID · exact name on the account  :   anjumangulzarqasmi@examplebank · Anjuman Gulzar-e-Qasmi
-Society / trust registration number :   e.g. UP/SOC/1933/00742
+Society / trust registration number :   e.g. UP/SOC/2024/00742
 QR code image                       :   PNG, at least 800 x 800, plain white background
 How the funds are used (En/Ur/Rom)  :  /  /
 ```
@@ -274,7 +274,7 @@ About the Anjuman (En / Ur / Roman) :  /  /    3–6 short paragraphs
 Phone / WhatsApp / email / address  :  /  /  /
 ```
 
-The About text says when the Anjuman was founded (1933), what it does, and where it is based. **The
+The About text says when the Anjuman was founded (2024), what it does, and where it is based. **The
 contact number here is the one a waiting or rejected applicant will ring**, so it must be a number
 somebody actually answers.
 

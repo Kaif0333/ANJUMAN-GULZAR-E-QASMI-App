@@ -293,6 +293,20 @@ The blockers below are the subset that would have produced working code with wro
 yet; they are written on Day 2 and must be byte-identical to `05-SECURITY.md` §5–6, with the `RT-`
 rules-unit tests in the same commit (contract §2.5).
 
+### Fixed (2026-08-12) — organisation identity corrected across the repository
+
+The client supplied the verified identity on 2026-08-12: **Anjuman Gulzar-e-Qasmi** (romanisation
+explicitly confirmed), **Allahabad / Prayagraj**, established **2024** — not 1933, which the initial
+research had wrongly assumed from a different organisation. The city was already correct; the year
+was wrong in 33 places across 13 files, all corrected in one commit: the three ARB files (with
+localisations regenerated), the splash/welcome/about copy in the specification, the store listing
+text in the release playbook, the vision document's heritage framing (a 2024 organisation must never
+imply decades of institutional history), and both example society-registration numbers (still
+placeholders). The two Urdu strings that carried Urdu-script digits (۱۹۳۳) now use Latin digits per
+the committed l10n policy. `16-RESEARCH-FINDINGS.md` §K records the confirmed facts and one open
+copy recommendation for the client: drop the year from the tagline (*"…serving humanity since
+2024"* reads thinner than no year; the identity line already carries "Est. 2024" honestly).
+
 ### Known gaps at the end of this session
 
 Recorded here rather than left as silent `TODO`s (contract §2.7). Full detail in
@@ -306,12 +320,8 @@ Recorded here rather than left as silent `TODO`s (contract §2.7). Full detail i
   new Storage bucket requires a linked billing account. On Spark there is no registration, no OTP, no
   approval, no email, no push, no photographs and no account deletion — the last of which makes the
   app Play-ineligible outright. Blaze retains the same free allowances; expected cost is ₹0.
-- 🔴 **The organisation's identity is wrong throughout the repository and awaiting client details.**
-  This Anjuman is **not** the one the initial research assumed: the founding year, city and history
-  are incorrect in 46 places across 19 files — **including user-facing ARB strings**, so this is a
-  release blocker, not a documentation tidy-up. `1933`, `Allahabad` and `Prayagraj` must not be used,
-  and must not be replaced by inference. Full scope and the rule in
-  [`docs/16-RESEARCH-FINDINGS.md` §K](docs/16-RESEARCH-FINDINGS.md).
+- ~~The organisation's identity is wrong throughout the repository~~ — **resolved 2026-08-12**; see
+  the Fixed entry above. Established **2024**, Allahabad/Prayagraj, romanisation "Qasmi" confirmed.
 - The three `tool/check_*.dart` CI guards specified by the audit (layer boundaries, Material imports,
   token usage) are **not written**. The Material guard currently runs as a `grep` step in CI, which
   catches the common case but not an aliased import.

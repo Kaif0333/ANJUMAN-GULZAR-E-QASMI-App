@@ -6,7 +6,7 @@
     "description": "The organisation's name. Used as the app title and on the splash screen. Never translated - it is a proper noun; the Urdu file carries the Urdu-script rendering of the same name."
   },
 
-  "establishedLine": "Allahabad · Est. 1933",
+  "establishedLine": "Allahabad · Est. 2024",
   "@establishedLine": {
     "description": "Identity line shown under the wordmark on the splash and about screens."
   },
@@ -16,7 +16,7 @@
     "description": "Heading on the welcome screen, shown after the splash."
   },
 
-  "welcomeTagline": "Uniting hearts in the love of Ahlulbayt (a.s.) and serving humanity since 1933.",
+  "welcomeTagline": "Uniting hearts in the love of Ahlulbayt (a.s.) and serving humanity since 2024.",
   "@welcomeTagline": {
     "description": "The organisation's tagline. The honorific (a.s.) is part of the name and must never be dropped or truncated."
   },

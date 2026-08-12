@@ -209,7 +209,7 @@ axes (light-on-dark text visually gains weight, so medium goes *up* to 510 and b
 | `micro` | 12 | 510 | 1.40 | 0 | chips, badges |
 | `overline` | 10 | 600 | 1.50 | **+2.2** | uppercase eyebrows ("MAJLIS · 1447") |
 | `numeralHero` | 44 | 600 | 0.90 | −1.00 | countdown — `tabularFigures()` mandatory |
-| `numeralOrnament` | 11 | 510 | 1.40 | +0.9 | Hijri dates, index numbers, "1933" — `fgQuaternary` |
+| `numeralOrnament` | 11 | 510 | 1.40 | +0.9 | Hijri dates, index numbers, "2024" — `fgQuaternary` |
 
 Tracking scales with size (−0.011 em at 15 px → −0.022 em at 32 px+) and reaches **0 at ≤ 12 px**; small uppercase
 labels take **+0.22 em positive**. Body 1.6 against display 1.0–1.14 *is* the editorial contrast.

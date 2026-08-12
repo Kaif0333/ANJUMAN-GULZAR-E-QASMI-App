@@ -564,7 +564,7 @@ half-fails. Denormalised at all because the album grid would otherwise need one 
 { "qrAssetPath": "assets/donation/upi_qr.png", "qrRemoteUrl": null,
   "upiId": "anjumangulzarqasmi@examplebank", "payeeName": "Anjuman Gulzar-e-Qasmi",
   "instructions": { "en": "Contributions support majlis arrangements, sabeel and community relief.",
-                    "ur": "…", "urLatn": "…" }, "registrationNumber": "UP/SOC/1933/00742" }
+                    "ur": "…", "urLatn": "…" }, "registrationNumber": "UP/SOC/2024/00742" }
 // config/calendar
 { "hijriOffsetDays": 0, "seasonStart": "2026-06-16", "seasonEnd": "2026-08-24" }
 ```

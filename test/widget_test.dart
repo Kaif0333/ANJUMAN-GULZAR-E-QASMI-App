@@ -1,5 +1,7 @@
 import 'package:anjuman_gulzar_e_qasmi/app/app.dart';
 import 'package:anjuman_gulzar_e_qasmi/core/env/flavor.dart';
+import 'package:anjuman_gulzar_e_qasmi/l10n/generated/app_localizations.dart';
+import 'package:anjuman_gulzar_e_qasmi/ui/ui.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,8 +17,14 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: AgqApp()));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('ANJUMAN'), findsOneWidget);
-    expect(find.textContaining('EST. 1933'), findsOneWidget);
+    // Assert against the ARB strings, never a hardcoded copy of them — the
+    // identity line is client-supplied fact and must have exactly one source.
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(find.textContaining(l10n.appTitle.toUpperCase()), findsOneWidget);
+    expect(
+      find.textContaining(l10n.establishedLine.toUpperCase()),
+      findsOneWidget,
+    );
   });
 
   testWidgets('releases the deferred first frame via onReady', (tester) async {

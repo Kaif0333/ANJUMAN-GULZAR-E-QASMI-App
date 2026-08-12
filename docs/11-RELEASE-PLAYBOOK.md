@@ -372,11 +372,11 @@ paragraph inside the en-IN description instead. Roman Urdu has no store locale a
 stays an in-app preference.
 
 **App name** (30 max): `Anjuman Gulzar-e-Qasmi` *(22)* · **Short description** (80 max) *(78)*:
-`Majlis timings, noha library and notices for the Anjuman, Allahabad — est. 1933`
+`Majlis timings, noha library and notices for the Anjuman, Allahabad — est. 2024`
 
 **Full description (en-IN)**
 ```
-The official app of Anjuman Gulzar-e-Qasmi, Allahabad (Prayagraj) — serving the community since 1933.
+The official app of Anjuman Gulzar-e-Qasmi, Allahabad (Prayagraj) — serving the community since 2024.
 
 MAJALIS AND EVENTS — Timings, venues and Hijri dates for every majlis, with the day's programme at the
 top of the home screen throughout the azadari season. Directions open in your maps app.
@@ -400,13 +400,13 @@ While your application is under review you can use the Noha Library and the Gall
 The app is free, carries no advertising and asks for no payment. Donations, if you choose to make one,
 are made outside the app using the UPI details shown on the Donate screen.
 
-Anjuman Gulzar-e-Qasmi · Allahabad (Prayagraj), Uttar Pradesh, India · Established 1933
+Anjuman Gulzar-e-Qasmi · Allahabad (Prayagraj), Uttar Pradesh, India · Established 2024
 ```
 
 **Urdu (ur)** — name `انجمن گلزارِ قاسمی`, short description
-`مجالس کے اوقات، نوحہ لائبریری اور انجمن کی اطلاعات — الہ آباد، قیام 1933`
+`مجالس کے اوقات، نوحہ لائبریری اور انجمن کی اطلاعات — الہ آباد، قیام 2024`
 ```
-انجمن گلزارِ قاسمی، الہ آباد (پریاگ راج) کی سرکاری ایپ — قیام 1933۔
+انجمن گلزارِ قاسمی، الہ آباد (پریاگ راج) کی سرکاری ایپ — قیام 2024۔
 
 مجالس اور پروگرام — ہر مجلس کے اوقات، مقام اور ہجری تاریخ۔ ایامِ عزا میں دن کا پروگرام ہمیشہ ہوم
 اسکرین پر سرِفہرست۔
@@ -454,7 +454,7 @@ Urdu paragraph to the English description**)**
 with Hijri labels and the "approx." marker visible · (3) Event detail · (4) Noha Library search ·
 (5) Noha reader mid-way through the Urdu ⇄ Roman control · (6) Gallery grid · (7) the language
 chooser with all three scripts on screen — this one frame explains the product · (8) About, with the
-Alam and `Allahabad · Est. 1933`. Captured for **en** and **ur** on Play, en only on the App Store.
+Alam and `Allahabad · Est. 2024`. Captured for **en** and **ur** on Play, en only on the App Store.
 
 **Rules.** Real seeded content only — no lorem, no placeholder names, no "coming soon". The Donate
 screen is **not** in the set; it is described in the reviewer notes instead. No device frames implying
@@ -500,7 +500,7 @@ Username: agq.review.member@gmail.com   Password: <password>
 ```
 Username: agq.review.pending@gmail.com   Password: <password>
 This account demonstrates intended behaviour, not a fault. Anjuman Gulzar-e-Qasmi is a membership
-organisation established in 1933. Registering in the app IS the membership application, and a
+organisation established in 2024. Registering in the app IS the membership application, and a
 committee administrator approves or rejects it.
 
 While an application is under review the member enters the real app and can use the Noha Library and
@@ -523,7 +523,7 @@ Put the approved member in the demo-account fields and the other two in the note
 
 ```
 Anjuman Gulzar-e-Qasmi is a religious community organisation in Allahabad (Prayagraj), India,
-established 1933. The app serves its members.
+established 2024. The app serves its members.
 
 WHY THE APP REQUIRES AN ACCOUNT — The app publishes the organisation's programme, member directory
 and photographs of community gatherings. That material concerns identifiable members of a religious

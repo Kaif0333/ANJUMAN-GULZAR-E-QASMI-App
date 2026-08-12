@@ -11,13 +11,13 @@
 
 ## 1. The institution
 
-**Anjuman Gulzar-e-Qasmi** was established in **1933** in Allahabad (Prayagraj), Uttar Pradesh. It
+**Anjuman Gulzar-e-Qasmi** was established in **2024** in Allahabad (Prayagraj), Uttar Pradesh. It
 is a Shia Muslim community organisation whose central work is **azadari** — the organised mourning
 of Imam Husain (a.s.) and the Ahlulbayt (a.s.). Its identity mark is the silver **Alam**, the battle
 standard. Its stated purpose, in its own words: *"Uniting hearts in the love of Ahlulbayt (a.s.) and
-serving humanity since 1933."*
+serving humanity since 2024."*
 
-Ninety-plus years of majalis, juloos, nohas, committee service and community record currently exist
+The community's majalis, juloos, nohas, committee service and record currently exist
 in three places: in people's memories, in paper registers, and in WhatsApp. None of those three is
 searchable, none is durable, and none of them reaches a member who moved to Dubai in 2011.
 
@@ -111,7 +111,7 @@ By **August 2027**, if this worked:
 6. **The Anjuman never had a policy incident** — no Play removal, no data breach, no complaint about
    a photograph published without consent.
 7. **Cost is still effectively zero** (`16-RESEARCH-FINDINGS.md` §D: ₹0–₹400/month at this scale).
-   An institution that survived ninety years should not acquire a monthly bill it cannot predict.
+   A community institution should not acquire a monthly bill it cannot predict.
 
 ## 6. What "good" looks like in five years
 

@@ -435,7 +435,7 @@ the auth-state decision, with the app's identity rather than a loading bar.
 
 **Layout.** Full-bleed `bgMarketing #050506` with the *Azadari* vertical gradient. Centred: the Alam
 draws itself along its own path over 1100 ms with a single silver sheen at t = 0.75, then settles
-scale 1.04 → 1.00. Wordmark and `Allahabad · Est. 1933` fade up at +900 ms. No progress indicator, no
+scale 1.04 → 1.00. Wordmark and `Allahabad · Est. 2024` fade up at +900 ms. No progress indicator, no
 percentage, no text other than the wordmark.
 
 **Work performed.** `Firebase.initializeApp` → App Check activate → Firestore persistence settings →
@@ -471,8 +471,8 @@ Alam is never mirrored; only the wordmark and tagline swap script.
 **Visible to.** `unauthenticated`, first run only (`onboardingSeen == false`).
 
 **Layout.** Alam at 120 dp (arrived via Hero). Wordmark. Tagline: *"Uniting hearts in the love of
-Ahlulbayt (a.s.) and serving humanity since 1933."* Below: primary filled button **Continue**, and a
-bare text button **I already have an account** → `LOG`. Bottom: the year `1933` in
+Ahlulbayt (a.s.) and serving humanity since 2024."* Below: primary filled button **Continue**, and a
+bare text button **I already have an account** → `LOG`. Bottom: the year `2024` in
 `numeralOrnament`, `fgQuaternary`.
 
 **Interactive elements.** Continue → `LNG`. I already have an account → `LOG`. Language switch
@@ -1362,12 +1362,12 @@ phone numbers stay LTR-isolated with an LRM before the leading `+`.
 
 ### 5.11 `ABT` — About
 
-**Purpose.** Who the Anjuman is, since 1933.
+**Purpose.** Who the Anjuman is, since 2024.
 
 **Visible to.** **Every authenticated state, including `otpPending`**, because it reads `config/app`
 (§12.2). Also reachable from `WEL` in Phase 1.5 if the client asks; not linked pre-auth today.
 
-**Layout.** Alam at 96 dp, wordmark, `Allahabad · Est. 1933`, then `config/app.aboutUs` (localised,
+**Layout.** Alam at 96 dp, wordmark, `Allahabad · Est. 2024`, then `config/app.aboutUs` (localised,
 `bodyLg`), then a contact block from `config/app.contact` (phone, WhatsApp, email, address), then
 links: **Privacy policy** (`privacyPolicyUrl`), **Delete my account** (`deletionUrl`, the public web
 URL required by Play), **Open-source licences** (`showLicensePage`, which lists the OFL fonts

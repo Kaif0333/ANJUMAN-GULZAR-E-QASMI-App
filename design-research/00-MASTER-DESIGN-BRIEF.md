@@ -258,7 +258,7 @@ blooming. `FontWeight.w500` snaps to 500 — you must use
 | `micro` | 12 | 510 | 1.40 | 0 | chips, badges |
 | `overline` | 10 | 600 | 1.50 | **+2.2** | uppercase eyebrows ("MAJLIS · 1447") |
 | `numeralHero` | 44 | 600 | 0.90 | −1.00 | countdown, `tabularFigures()` |
-| `numeralOrnament` | 11 | 510 | 1.40 | +0.9 | Hijri dates, index numbers, "1933" — `fgQuaternary` |
+| `numeralOrnament` | 11 | 510 | 1.40 | +0.9 | Hijri dates, index numbers, "2024" — `fgQuaternary` |
 
 Tracking scales with size (−0.011 em at 15 px → −0.022 em at 32 px+) and goes to **0 at ≤ 12 px**.
 Small uppercase labels take **+0.22 em positive** tracking. Body line-height 1.6, display 1.0–1.14 —
@@ -483,7 +483,7 @@ guidance). The ambient loop stops. Shaders fall back to static gradients.
 | 2 | Alam draws itself | 1100 ms, `AGQCurve.reversible`, stroke 1.6→2.2 | `PathMetric.extractPath(0, len*t)` in `CustomPainter` |
 | 3 | Alam sheen catches light | starts at t=0.75, 700 ms, gradient stops −0.3→1.3 | `ShaderMask` + `LinearGradient` translate |
 | 4 | Alam settles | scale 1.04→1.00, spring k135/c19.8 | `animateWith(SpringSimulation(...))` |
-| 5 | Wordmark + "est. 1933" | +900 ms, 620 ms, `entrance`, rise 14 px | `flutter_animate .fadeIn().moveY(14→0)` |
+| 5 | Wordmark + "est. 2024" | +900 ms, 620 ms, `entrance`, rise 14 px | `flutter_animate .fadeIn().moveY(14→0)` |
 | 6 | Splash → Home | 420 ms `arrive`, Alam 1.0→0.34 into app bar | `Hero(tag:'alam')` + `flightShuttleBuilder` |
 | 7 | Route push (default) | 380 ms `arrive` in / `depart` out | `FadeForwardsPageTransitionsBuilder` (Android), `CupertinoPageTransitionsBuilder` (iOS) |
 | 8 | Majlis card → detail | 450 ms, container transform | `animations` `OpenContainer` — **override `closedColor:#171717`, `openColor:#0B0B0B`, `middleColor:#121212`, elevations 0** |

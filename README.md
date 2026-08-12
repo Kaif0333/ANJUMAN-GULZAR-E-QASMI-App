@@ -18,7 +18,7 @@
 ## What this is
 
 The **Phase 1 production mobile app** for **Anjuman Gulzar-e-Qasmi**, a Shia Muslim community
-organisation in Allahabad / Prayagraj, India, established **1933**. A real client project, shipping to
+organisation in Allahabad / Prayagraj, India, established **2024**. A real client project, shipping to
 **Google Play first**, with the same codebase kept **iOS-ready**.
 
 The app carries the institution's schedule, its noha corpus, its archive, its committee, its
