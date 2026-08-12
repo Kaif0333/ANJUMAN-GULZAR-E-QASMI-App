@@ -55,5 +55,16 @@
   "errYear": "Durust saal darj karein.",
   "errPasswordShort": "Kam az kam 8 huroof istemal karein.",
   "errAdultRequired": "Rukniyat ke liye umar 18 saal ya zyada hona zaroori hai.",
-  "backendPending": "Bas thori dair — account jald khulenge. Aap ki tafseelat dobara darj karna mehfooz rahega."
+  "backendPending": "Bas thori dair — account jald khulenge. Aap ki tafseelat dobara darj karna mehfooz rahega.",
+  "statusPending": "Darkhwast zair-e-ghaur hai",
+  "settingsLanguage": "Zubaan",
+  "moreProfile": "Profile",
+  "moreSettings": "Tarteebat",
+  "moreAbout": "Taaruf",
+  "moreVideos": "Videos",
+  "moreCommittee": "Committee",
+  "moreDonation": "Atiyaat",
+  "emptyContentSoon": "Mawad jald aa raha hai. Committee yeh hissa tayyar kar rahi hai.",
+  "nohaScriptUrdu": "اردو",
+  "nohaScriptRoman": "Roman"
 }

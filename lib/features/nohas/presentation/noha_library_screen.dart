@@ -1,0 +1,240 @@
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../theme/agq_tokens.dart';
+import '../../../theme/tokens/colors.dart';
+import '../../../theme/tokens/curves.dart';
+import '../../../theme/tokens/durations.dart';
+import '../../../theme/tokens/radii.dart';
+import '../../../theme/tokens/spacing.dart';
+import '../../../theme/tokens/type.dart';
+import '../../../ui/ui.dart';
+import '../data/seed_nohas.dart';
+
+/// `NHL` — the Noha Library, one of the two tier-1 destinations a pending
+/// member can always use (ADR-0001).
+class NohaLibraryScreen extends StatelessWidget {
+  const NohaLibraryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final nohas = seedNohas();
+
+    return SafeArea(
+      child: nohas.isEmpty
+          ? _EmptyState(message: l10n.emptyContentSoon)
+          : ListView.separated(
+              padding: AGQInsets.screen.add(
+                const EdgeInsetsDirectional.only(
+                  top: AGQSpacing.lg,
+                  bottom: AGQSpacing.section,
+                ),
+              ),
+              itemCount: nohas.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AGQSpacing.md),
+              itemBuilder: (context, i) => _NohaCard(noha: nohas[i]),
+            ),
+    );
+  }
+}
+
+class _NohaCard extends StatelessWidget {
+  const _NohaCard({required this.noha});
+
+  final Noha noha;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AGQTokens.of(context);
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => NohaReaderScreen(noha: noha)),
+      ),
+      borderRadius: BorderRadius.circular(AGQRadii.card),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AGQSpacing.rowTwoLine),
+        padding: AGQInsets.card,
+        decoration: BoxDecoration(
+          color: AGQColors.surface2,
+          borderRadius: BorderRadius.circular(AGQRadii.card),
+          border: Border.all(color: AGQColors.hairline),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Urdu title in its own direction, never ellipsised (RTL
+                  // fade rule, 06 §9.3).
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      noha.titleUr,
+                      maxLines: 1,
+                      overflow: TextOverflow.fade,
+                      softWrap: false,
+                      style: tokens.typography.urTitle.copyWith(
+                        color: AGQColors.fg,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AGQSpacing.xs),
+                  Text(
+                    noha.titleUrLatn,
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: AGQTypography.bodySm.copyWith(
+                      color: AGQColors.fgTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AGQSpacing.md),
+            const Icon(Icons.chevron_right, color: AGQColors.fgQuaternary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `NHR` — the reader. The Urdu ⇄ Roman switch cross-fades IN PLACE, never a
+/// page swap, so the reader keeps their line (spec §2b signature moments).
+class NohaReaderScreen extends StatefulWidget {
+  const NohaReaderScreen({super.key, required this.noha});
+
+  final Noha noha;
+
+  @override
+  State<NohaReaderScreen> createState() => _NohaReaderScreenState();
+}
+
+class _NohaReaderScreenState extends State<NohaReaderScreen> {
+  bool _roman = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tokens = AGQTokens.of(context);
+    final hasRoman = widget.noha.lyricsRoman != null;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Text(
+            widget.noha.titleUr,
+            style: tokens.typography.urLabel.copyWith(
+              color: AGQColors.fg,
+              fontSize: 16,
+            ),
+          ),
+        ),
+        actions: [
+          if (hasRoman)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: AGQSpacing.md),
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                style: ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  side: const WidgetStatePropertyAll(
+                    BorderSide(color: AGQColors.hairlineStrong),
+                  ),
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                    (s) => s.contains(WidgetState.selected)
+                        ? AGQColors.fg
+                        : AGQColors.fgTertiary,
+                  ),
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (s) => s.contains(WidgetState.selected)
+                        ? AGQColors.redA18
+                        : AGQColors.transparent,
+                  ),
+                ),
+                segments: [
+                  ButtonSegment(value: false, label: Text(l10n.nohaScriptUrdu)),
+                  ButtonSegment(value: true, label: Text(l10n.nohaScriptRoman)),
+                ],
+                selected: {_roman},
+                onSelectionChanged: (s) => setState(() => _roman = s.first),
+              ),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        // Cross-fade in place: same scroll position, same beat (07 §5).
+        child: AnimatedSwitcher(
+          duration: AGQDur.standard,
+          switchInCurve: AGQCurve.sheet,
+          switchOutCurve: AGQCurve.sheet,
+          child: SingleChildScrollView(
+            key: ValueKey(_roman),
+            padding: AGQInsets.screen.add(
+              const EdgeInsetsDirectional.only(
+                top: AGQSpacing.xl,
+                bottom: AGQSpacing.huge,
+              ),
+            ),
+            child: _roman
+                ? Text(
+                    widget.noha.lyricsRoman!,
+                    textAlign: TextAlign.center,
+                    style: AGQTypography.bodyLg.copyWith(
+                      color: AGQColors.fg,
+                      height: 2.0,
+                      fontFamily: AGQFonts.gulzar,
+                    ),
+                  )
+                : Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      // Sacred text: never animated per glyph, never
+                      // ellipsised, never letter-spaced (contract §7).
+                      widget.noha.lyricsUrdu,
+                      textAlign: TextAlign.center,
+                      style: tokens.typography.urVerse.copyWith(
+                        color: AGQColors.fg,
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: AGQInsets.cardHero,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.menu_book_outlined,
+              size: 40,
+              color: AGQColors.fgQuaternary,
+            ),
+            const SizedBox(height: AGQSpacing.lg),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

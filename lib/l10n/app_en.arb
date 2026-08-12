@@ -233,5 +233,49 @@
   "backendPending": "Almost there — accounts open shortly. Your details are safe to enter again soon.",
   "@backendPending": {
     "description": "Shown while the backend is not yet connected (pre-launch builds only)"
+  },
+  "statusPending": "Application under review",
+  "@statusPending": {
+    "description": "Chip/label for the pending membership state"
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "More tab: language setting row"
+  },
+  "moreProfile": "Profile",
+  "@moreProfile": {
+    "description": "More tab row"
+  },
+  "moreSettings": "Settings",
+  "@moreSettings": {
+    "description": "More tab row"
+  },
+  "moreAbout": "About",
+  "@moreAbout": {
+    "description": "More tab row"
+  },
+  "moreVideos": "Videos",
+  "@moreVideos": {
+    "description": "More tab row (locked until approved)"
+  },
+  "moreCommittee": "Committee",
+  "@moreCommittee": {
+    "description": "More tab row (locked until approved)"
+  },
+  "moreDonation": "Donations",
+  "@moreDonation": {
+    "description": "More tab row (locked until approved)"
+  },
+  "emptyContentSoon": "Content is on its way. The committee is preparing this section.",
+  "@emptyContentSoon": {
+    "description": "Empty state before admins have entered content"
+  },
+  "nohaScriptUrdu": "اردو",
+  "@nohaScriptUrdu": {
+    "description": "Noha reader script toggle: Urdu — always in Urdu script"
+  },
+  "nohaScriptRoman": "Roman",
+  "@nohaScriptRoman": {
+    "description": "Noha reader script toggle: Roman Urdu"
   }
 }

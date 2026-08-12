@@ -7,13 +7,11 @@ import '../core/motion/motion_scope.dart';
 import '../core/perf/perf.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/onboarding/presentation/onboarding_flow.dart';
+import '../features/shell/presentation/app_shell.dart';
 import '../features/splash/presentation/splash_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/nastaliq_metrics.dart';
-import '../theme/tokens/colors.dart';
-import '../theme/tokens/gradients.dart';
-import '../theme/tokens/type.dart';
 import '../ui/ui.dart';
 
 /// Root widget.
@@ -62,7 +60,7 @@ class _AgqAppState extends ConsumerState<AgqApp> {
 
   void _toShell(String email) {
     _navigator.currentState!.pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const _BootstrapScreen()),
+      MaterialPageRoute<void>(builder: (_) => const AppShell()),
       (route) => false,
     );
   }
@@ -108,7 +106,7 @@ class _AgqAppState extends ConsumerState<AgqApp> {
           final seen =
               ref.read(sharedPreferencesProvider).getBool('onboardingSeen') ??
               false;
-          if (seen) return const _BootstrapScreen();
+          if (seen) return const AppShell();
           return OnboardingFlow(
             onDone: (register) => Navigator.of(context).pushReplacement(
               MaterialPageRoute<void>(
@@ -124,94 +122,5 @@ class _AgqAppState extends ConsumerState<AgqApp> {
 
     final perf = widget.perf;
     return perf == null ? app : PerfScope(perf: perf, child: app);
-  }
-}
-
-/// Temporary landing screen. Confirms the flavor, palette and typography
-/// render correctly on device before the real splash lands.
-class _BootstrapScreen extends StatelessWidget {
-  const _BootstrapScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    // The barrel hides Theme (ADR-0010): type resolves through AGQTypography
-    // and colour through AGQColors — the compiler now enforces prohibition #6.
-    final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Stand-in for the Alam mark until the CustomPainter + sheen
-                // shader land with the real splash.
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: AGQColors.surface3,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AGQColors.hairline),
-                  ),
-                  alignment: Alignment.center,
-                  child: const _SilverGlyph(),
-                ),
-                const SizedBox(height: 28),
-                // Copy comes from the ARB files, never from a literal
-                // (15 §2.6). Display casing is applied here, so the stored
-                // string stays the organisation's name in sentence case.
-                Text(
-                  l10n.appTitle.toUpperCase(),
-                  textAlign: TextAlign.center,
-                  style: AGQTypography.h2.copyWith(color: AGQColors.fg),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AGQColors.red500,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    l10n.establishedLine.toUpperCase(),
-                    style: AGQTypography.overline.copyWith(color: AGQColors.fg),
-                  ),
-                ),
-                const SizedBox(height: 40),
-                Text(
-                  'Flavor: ${Env.flavor.name}',
-                  style: AGQTypography.bodySm.copyWith(
-                    color: AGQColors.fgTertiary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Placeholder for the metallic Alam. The real mark is a CustomPainter
-/// trim-path draw-on with a GLSL sheen — see docs/07-MOTION-3D-SPEC.md.
-class _SilverGlyph extends StatelessWidget {
-  const _SilverGlyph();
-
-  @override
-  Widget build(BuildContext context) {
-    return ShaderMask(
-      shaderCallback: AGQGradients.alamSimple.createShader,
-      child: const Icon(
-        Icons.brightness_1_outlined,
-        size: 44,
-        color: AGQColors.fg,
-      ),
-    );
   }
 }

@@ -55,5 +55,16 @@
   "errYear": "درست سال درج کریں۔",
   "errPasswordShort": "کم از کم 8 حروف استعمال کریں۔",
   "errAdultRequired": "رکنیت کے لیے عمر 18 سال یا زیادہ ہونا ضروری ہے۔",
-  "backendPending": "بس تھوڑی دیر — اکاؤنٹ جلد کھلیں گے۔ آپ کی تفصیلات دوبارہ درج کرنا محفوظ رہے گا۔"
+  "backendPending": "بس تھوڑی دیر — اکاؤنٹ جلد کھلیں گے۔ آپ کی تفصیلات دوبارہ درج کرنا محفوظ رہے گا۔",
+  "statusPending": "درخواست زیرِ غور ہے",
+  "settingsLanguage": "زبان",
+  "moreProfile": "پروفائل",
+  "moreSettings": "ترتیبات",
+  "moreAbout": "تعارف",
+  "moreVideos": "ویڈیوز",
+  "moreCommittee": "کمیٹی",
+  "moreDonation": "عطیات",
+  "emptyContentSoon": "مواد جلد آ رہا ہے۔ کمیٹی یہ حصہ تیار کر رہی ہے۔",
+  "nohaScriptUrdu": "اردو",
+  "nohaScriptRoman": "Roman"
 }
