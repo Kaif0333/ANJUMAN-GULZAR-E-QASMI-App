@@ -1,9 +1,16 @@
 import 'dart:ui' show FragmentShader;
 
+import 'package:animations/animations.dart'
+    show FadeThroughTransition, PageTransitionSwitcher;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/app_restart.dart';
 import '../../../core/auth/auth_state.dart';
+import '../../../core/env/flavor.dart';
+import '../../../core/l10n/app_language.dart';
+import '../../../core/prefs/prefs.dart';
 import '../../../core/motion/motion_scope.dart';
+import '../../../core/motion/stagger_in.dart';
 import '../../../core/shaders/shader_cache.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
@@ -87,7 +94,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     final pages = [
       const _HomeTab(),
-      const SizedBox.shrink(), // Majalis — unreachable while gated
+      const _MajalisTab(),
       const NohaLibraryScreen(),
       const GalleryScreen(),
       const _MoreTab(),
@@ -117,7 +124,19 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
 
     return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
+      // Fade-through between destinations (07 §5 interaction map). The
+      // switcher rebuilds the incoming tab, which also replays its entrance
+      // choreography — arriving somewhere should feel like arriving.
+      body: PageTransitionSwitcher(
+        duration: AGQDur.standard,
+        transitionBuilder: (child, primary, secondary) => FadeThroughTransition(
+          animation: primary,
+          secondaryAnimation: secondary,
+          fillColor: AGQColors.bg,
+          child: child,
+        ),
+        child: KeyedSubtree(key: ValueKey(_index), child: pages[_index]),
+      ),
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
           backgroundColor: AGQColors.navScrimFlat,
@@ -171,18 +190,85 @@ class _HomeTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final approved = ref.watch(authStateProvider).isApproved;
     return SafeArea(
       child: ListView(
         padding: AGQInsets.screen,
         children: [
           const SizedBox(height: AGQSpacing.lg),
-          Text(
-            l10n.greeting,
-            style: AGQTypography.h1.copyWith(color: AGQColors.fg),
+          StaggerIn(
+            child: Text(
+              l10n.greeting,
+              style: AGQTypography.h1.copyWith(color: AGQColors.fg),
+            ),
           ),
           const SizedBox(height: AGQSpacing.xl),
-          const _EmberStatusCard(),
+          StaggerIn(
+            index: 3,
+            rise: 24,
+            duration: AGQDur.emphasised,
+            child: approved
+                ? const _ContentSoonCard()
+                : const _EmberStatusCard(),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Approved home before real content exists: same card anatomy, no ember —
+/// an approved member's app has ZERO infinite animations (07 §1).
+class _ContentSoonCard extends StatelessWidget {
+  const _ContentSoonCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      padding: AGQInsets.cardHero,
+      decoration: BoxDecoration(
+        color: AGQColors.surface2,
+        borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+        border: Border.all(color: AGQColors.hairline),
+      ),
+      child: Text(
+        l10n.emptyContentSoon,
+        style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
+      ),
+    );
+  }
+}
+
+class _MajalisTab extends StatelessWidget {
+  const _MajalisTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: AGQInsets.cardHero,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.event_note_outlined,
+                size: 40,
+                color: AGQColors.fgQuaternary,
+              ),
+              const SizedBox(height: AGQSpacing.lg),
+              Text(
+                l10n.emptyContentSoon,
+                textAlign: TextAlign.center,
+                style: AGQTypography.body.copyWith(
+                  color: AGQColors.fgSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -402,7 +488,11 @@ class _MoreTab extends ConsumerWidget {
         padding: const EdgeInsetsDirectional.only(top: AGQSpacing.lg),
         children: [
           row(Icons.person_outline, l10n.moreProfile, onTap: () {}),
-          row(Icons.settings_outlined, l10n.moreSettings, onTap: () {}),
+          row(
+            Icons.language,
+            l10n.settingsLanguage,
+            onTap: () => _showLanguageSheet(context, ref),
+          ),
           row(Icons.play_circle_outline, l10n.moreVideos, locked: !approved),
           row(Icons.groups_outlined, l10n.moreCommittee, locked: !approved),
           row(
@@ -417,8 +507,138 @@ class _MoreTab extends ConsumerWidget {
               showLicensePage(context: context, applicationName: l10n.appTitle);
             },
           ),
+          if (Env.flavor == Flavor.dev)
+            row(
+              Icons.science_outlined,
+              'Demo controls', // dev-only tooling, never compiled into prod UI
+              onTap: () => _showDemoSheet(context, ref),
+            ),
         ],
       ),
     );
   }
+}
+
+/// Real feature: one-tap language switch, reachable from More (FR: switch
+/// anywhere). Options render in their own script and direction, as at
+/// onboarding.
+void _showLanguageSheet(BuildContext context, WidgetRef ref) {
+  final l10n = AppLocalizations.of(context);
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: AGQInsets.card,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.chooseLanguageTitle,
+              style: AGQTypography.h3.copyWith(color: AGQColors.fg),
+            ),
+            const SizedBox(height: AGQSpacing.lg),
+            for (final (lang, label, rtl) in [
+              (AppLanguage.en, l10n.languageEnglish, false),
+              (AppLanguage.ur, l10n.languageUrdu, true),
+              (AppLanguage.urLatn, l10n.languageRomanUrdu, false),
+            ])
+              InkWell(
+                onTap: () {
+                  ref.read(localeControllerProvider.notifier).set(lang);
+                  Navigator.of(sheet).pop();
+                },
+                child: Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(minHeight: 52),
+                  padding: AGQInsets.card,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Directionality(
+                    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                    child: Text(
+                      label,
+                      style: rtl
+                          ? TextStyle(
+                              fontFamily: AGQFonts.gulzar,
+                              fontFamilyFallback: AGQFonts.fallback,
+                              fontSize: 17,
+                              height: 2.0,
+                              color: AGQColors.fg,
+                            )
+                          : AGQTypography.body.copyWith(color: AGQColors.fg),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// DEV-ONLY demo panel: simulate the membership states and replay
+/// onboarding. Guarded at the call site by the dev flavor; the backend's
+/// real auth stream replaces the state writes at the Day-3 gate.
+void _showDemoSheet(BuildContext context, WidgetRef ref) {
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        padding: AGQInsets.card,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Demo controls (dev build only)',
+              style: AGQTypography.h3.copyWith(color: AGQColors.fg),
+            ),
+            const SizedBox(height: AGQSpacing.lg),
+            for (final (state, label) in [
+              (AppAuthState.applicationPending, 'Simulate: pending'),
+              (AppAuthState.approved, 'Simulate: approved'),
+              (AppAuthState.rejected, 'Simulate: rejected'),
+            ])
+              InkWell(
+                onTap: () {
+                  ref.read(authStateProvider.notifier).set(state);
+                  Navigator.of(sheet).pop();
+                },
+                child: Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: AGQInsets.card,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    label,
+                    style: AGQTypography.body.copyWith(color: AGQColors.fg),
+                  ),
+                ),
+              ),
+            Container(height: 1, color: AGQColors.hairline),
+            InkWell(
+              onTap: () {
+                ref
+                    .read(sharedPreferencesProvider)
+                    .setBool('onboardingSeen', false);
+                Navigator.of(sheet).pop();
+                ref.read(appRestartProvider.notifier).bump();
+              },
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: AGQInsets.card,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  'Replay onboarding (from splash)',
+                  style: AGQTypography.body.copyWith(
+                    color: AGQColors.accentOn(AGQColors.surface4),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

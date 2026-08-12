@@ -1,6 +1,4 @@
-import 'dart:ui' show Color;
-
-import 'package:flutter/painting.dart' show Alignment, LinearGradient;
+import 'package:flutter/painting.dart' show Alignment, Color, LinearGradient;
 
 /// AGQ gradient recipes — transcribed from `docs/06-DESIGN-SYSTEM.md` §7.
 ///
@@ -16,6 +14,16 @@ import 'package:flutter/painting.dart' show Alignment, LinearGradient;
 abstract final class AGQGradients {
   /// The flat two-stop fallback for the Alam mark — used where the full
   /// `alamMetal` five-stop ramp and the `alamSheen` sweep are not affordable.
+  /// The Azadari ground — a vertical fall from near-void into warm black
+  /// with the faintest crimson ember at the base. The splash and marketing
+  /// surfaces sit on this, never on a flat fill (00-MASTER-DESIGN-BRIEF).
+  static const azadari = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0.0, 0.55, 1.0],
+    colors: [Color(0xFF030304), Color(0xFF0B0B0B), Color(0xFF170A0D)],
+  );
+
   static const alamSimple = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight, // 135°

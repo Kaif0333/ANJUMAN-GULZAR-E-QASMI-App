@@ -1,5 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/brand/alam_mark.dart';
+import '../../../core/motion/stagger_in.dart';
+import '../../../theme/tokens/gradients.dart';
+
 import '../../../core/l10n/app_language.dart';
 import '../../../core/prefs/prefs.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -67,28 +71,31 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 // The chooser must be visited; free swiping past it is fine,
                 // skipping the whole flow is not.
                 children: [
-                  _WelcomePage(
-                    onLogin: () {
-                      _seen();
-                      widget.onDone(false);
-                    },
-                  ),
-                  const _LanguagePage(),
-                  _SlidePage(
-                    icon: Icons.event_note_outlined,
-                    title: l10n.obSlide1Title,
-                    body: l10n.obSlide1Body,
-                  ),
-                  _SlidePage(
-                    icon: Icons.menu_book_outlined,
-                    title: l10n.obSlide2Title,
-                    body: l10n.obSlide2Body,
-                  ),
-                  _SlidePage(
-                    icon: Icons.photo_library_outlined,
-                    title: l10n.obSlide3Title,
-                    body: l10n.obSlide3Body,
-                  ),
+                  for (final (i, page) in [
+                    _WelcomePage(
+                      onLogin: () {
+                        _seen();
+                        widget.onDone(false);
+                      },
+                    ),
+                    const _LanguagePage(),
+                    _SlidePage(
+                      icon: Icons.event_note_outlined,
+                      title: l10n.obSlide1Title,
+                      body: l10n.obSlide1Body,
+                    ),
+                    _SlidePage(
+                      icon: Icons.menu_book_outlined,
+                      title: l10n.obSlide2Title,
+                      body: l10n.obSlide2Body,
+                    ),
+                    _SlidePage(
+                      icon: Icons.photo_library_outlined,
+                      title: l10n.obSlide3Title,
+                      body: l10n.obSlide3Body,
+                    ),
+                  ].indexed)
+                    _ParallaxPage(controller: _page, index: i, child: page),
                 ],
               ),
             ),
@@ -119,6 +126,47 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   }
 }
 
+/// 3D page transition: a leaving page recedes and rotates away in
+/// perspective; the incoming one arrives from depth. Matrix4 with a real
+/// perspective entry — the 0-KB 3D this product is built on (07 §10).
+class _ParallaxPage extends StatelessWidget {
+  const _ParallaxPage({
+    required this.controller,
+    required this.index,
+    required this.child,
+  });
+
+  final PageController controller;
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, child) {
+        double delta = 0;
+        if (controller.hasClients && controller.position.haveDimensions) {
+          delta = ((controller.page ?? 0) - index).clamp(-1.0, 1.0);
+        }
+        final matrix = Matrix4.identity()
+          ..setEntry(3, 2, 0.001) // perspective — the 07 §10 range
+          ..rotateY(-0.35 * delta)
+          ..translateByDouble(-40.0 * delta, 0, 80.0 * delta.abs(), 1);
+        return Transform(
+          transform: matrix,
+          alignment: Alignment.center,
+          child: Opacity(
+            opacity: (1 - delta.abs() * 0.45).clamp(0.0, 1.0),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
 class _WelcomePage extends StatelessWidget {
   const _WelcomePage({required this.onLogin});
 
@@ -132,24 +180,46 @@ class _WelcomePage extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            l10n.welcomeTitle,
-            textAlign: TextAlign.center,
-            style: AGQTypography.h1.copyWith(color: AGQColors.fg),
-          ),
-          const SizedBox(height: AGQSpacing.lg),
-          Text(
-            l10n.welcomeTagline,
-            textAlign: TextAlign.center,
-            style: AGQTypography.bodyLg.copyWith(color: AGQColors.fgSecondary),
+          // The splash's Alam flies here (FR-063) and stays, quietly, above
+          // the welcome copy.
+          const Hero(
+            tag: 'alam',
+            child: SizedBox(
+              width: 96,
+              height: 112,
+              child: CustomPaint(painter: _StaticMarkPainter()),
+            ),
           ),
           const SizedBox(height: AGQSpacing.section),
-          TextButton(
-            onPressed: onLogin,
+          StaggerIn(
+            index: 1,
             child: Text(
-              l10n.alreadyHaveAccount,
-              style: AGQTypography.body.copyWith(
-                color: AGQColors.accentOn(AGQColors.bg),
+              l10n.welcomeTitle,
+              textAlign: TextAlign.center,
+              style: AGQTypography.h1.copyWith(color: AGQColors.fg),
+            ),
+          ),
+          const SizedBox(height: AGQSpacing.lg),
+          StaggerIn(
+            index: 3,
+            child: Text(
+              l10n.welcomeTagline,
+              textAlign: TextAlign.center,
+              style: AGQTypography.bodyLg.copyWith(
+                color: AGQColors.fgSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: AGQSpacing.section),
+          StaggerIn(
+            index: 5,
+            child: TextButton(
+              onPressed: onLogin,
+              child: Text(
+                l10n.alreadyHaveAccount,
+                style: AGQTypography.body.copyWith(
+                  color: AGQColors.accentOn(AGQColors.bg),
+                ),
               ),
             ),
           ),
@@ -415,4 +485,24 @@ class _PrimaryButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The settled Alam for Hero destinations: fully drawn, flat silver — the
+/// sheen belongs to the splash alone.
+class _StaticMarkPainter extends CustomPainter {
+  const _StaticMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..shader = AGQGradients.alamSimple.createShader(Offset.zero & size);
+    canvas.drawPath(AlamMark.path(size), paint);
+  }
+
+  @override
+  bool shouldRepaint(_StaticMarkPainter old) => false;
 }

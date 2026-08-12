@@ -18,6 +18,7 @@ environment:
 # and needs an ADR — not an implementation detail.
 # ─────────────────────────────────────────────────────────────────────────────
 dependencies:
+  animations: ^2.2.0
   device_info_plus: ^13.2.0
   flutter:
     sdk: flutter

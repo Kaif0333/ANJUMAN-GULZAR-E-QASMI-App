@@ -7,6 +7,7 @@ import '../../../core/shaders/shader_cache.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/curves.dart';
+import '../../../theme/tokens/gradients.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 
@@ -124,65 +125,91 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Scaffold(
       backgroundColor: AGQColors.bgMarketing,
-      body: Center(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final scale = 1.04 - 0.04 * _settle.value;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Transform.scale(
-                  scale: scale,
-                  child: SizedBox(
-                    width: 160,
-                    height: 192, // ≤ 200×240 dp shader budget (07 §8.1)
-                    child: CustomPaint(
-                      painter: _StandardMarkPainter(
-                        progress: _draw.value,
-                        sweep: -0.30 + 1.60 * _sheen.value,
-                        rtl: rtl,
-                        // Tier C: flat silver gradient, no shader (07 §7).
-                        shader: tier == DeviceTier.c
-                            ? null
-                            : ShaderCache.alamSheen,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AGQGradients.azadari),
+        position: DecorationPosition.background,
+        child: Center(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              final scale = 1.04 - 0.04 * _settle.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Transform.scale(
+                    scale: scale,
+                    child: Hero(
+                      tag: 'alam',
+                      child: SizedBox(
+                        width: 200,
+                        height: 220, // grain plate + mark, within budget
+                        child: CustomPaint(
+                          // The grain plate breathes life into the black behind
+                          // the mark — tier A only, bounded (07 §8.2).
+                          painter: tier == DeviceTier.a
+                              ? _GrainPlatePainter(
+                                  shader: ShaderCache.grainVignette,
+                                  time: _c.value * 1.8,
+                                )
+                              : null,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: 20,
+                              vertical: 14,
+                            ),
+                            child: CustomPaint(
+                              painter: _StandardMarkPainter(
+                                progress: _draw.value,
+                                sweep: -0.30 + 1.60 * _sheen.value,
+                                rtl: rtl,
+                                // Tier C: flat silver gradient (07 §7).
+                                shader: tier == DeviceTier.c
+                                    ? null
+                                    : ShaderCache.alamSheen,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 36),
-                Opacity(
-                  opacity: _text.value,
-                  child: Transform.translate(
-                    offset: Offset(0, 14 * (1 - _text.value)),
-                    child: ExcludeSemantics(
-                      // Animated copy is excluded; the static Semantics
-                      // sibling below speaks (06 §9.4 rule 9).
-                      child: Column(
-                        children: [
-                          Text(
-                            l10n.appTitle.toUpperCase(),
-                            textAlign: TextAlign.center,
-                            style: AGQTypography.h2.copyWith(
-                              color: AGQColors.fg,
+                  const SizedBox(height: 36),
+                  Opacity(
+                    opacity: _text.value,
+                    child: Transform.translate(
+                      offset: Offset(0, 14 * (1 - _text.value)),
+                      child: ExcludeSemantics(
+                        // Animated copy is excluded; the static Semantics
+                        // sibling below speaks (06 §9.4 rule 9).
+                        child: Column(
+                          children: [
+                            Text(
+                              l10n.appTitle.toUpperCase(),
+                              textAlign: TextAlign.center,
+                              style: AGQTypography.h2.copyWith(
+                                color: AGQColors.fg,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            l10n.establishedLine.toUpperCase(),
-                            style: AGQTypography.overline.copyWith(
-                              color: AGQColors.fgTertiary,
+                            const SizedBox(height: 10),
+                            Text(
+                              l10n.establishedLine.toUpperCase(),
+                              style: AGQTypography.overline.copyWith(
+                                color: AGQColors.fgTertiary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Semantics(label: l10n.appTitle, child: const SizedBox.shrink()),
-              ],
-            );
-          },
+                  Semantics(
+                    label: l10n.appTitle,
+                    child: const SizedBox.shrink(),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -265,4 +292,31 @@ class _StandardMarkPainter extends CustomPainter {
       old.sweep != sweep ||
       old.rtl != rtl ||
       old.shader != shader;
+}
+
+class _GrainPlatePainter extends CustomPainter {
+  const _GrainPlatePainter({required this.shader, required this.time});
+
+  final FragmentShader? shader;
+  final double time;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = shader;
+    if (s == null) return;
+    s
+      ..setFloat(0, size.width)
+      ..setFloat(1, size.height)
+      ..setFloat(2, time)
+      ..setFloat(3, 0.045) // uGrain
+      ..setFloat(4, 0.55) // uVignette
+      ..setFloat(5, 0.35) // uVigStart
+      ..setFloat(6, 15.0) // uSeed
+      ..setFloat(7, 1.0); // uOpacity
+    canvas.drawRect(Offset.zero & size, Paint()..shader = s);
+  }
+
+  @override
+  bool shouldRepaint(_GrainPlatePainter old) =>
+      old.time != time || old.shader != shader;
 }

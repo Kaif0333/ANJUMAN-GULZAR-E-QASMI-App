@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/app_restart.dart';
 import '../core/env/flavor.dart';
 import '../core/l10n/app_language.dart';
 import '../core/prefs/prefs.dart';
@@ -69,8 +70,11 @@ class _AgqAppState extends ConsumerState<AgqApp> {
   Widget build(BuildContext context) {
     final metrics = widget.metrics ?? AGQNastaliqMetrics.fallback;
     final language = ref.watch(localeControllerProvider);
+    final restartTick = ref.watch(appRestartProvider);
 
     final app = MaterialApp(
+      // Keyed so the demo panel's replay can restart from the splash.
+      key: ValueKey('app-$restartTick'),
       navigatorKey: _navigator,
       title: Env.flavor.displayName,
       debugShowCheckedModeBanner: false,

@@ -1,6 +1,9 @@
 import '../../../core/env/flavor.dart';
+import '../../../core/motion/pressable_scale.dart';
+import '../../../core/motion/stagger_in.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
+import '../../../theme/tokens/durations.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
@@ -62,17 +65,79 @@ class GalleryScreen extends StatelessWidget {
           childAspectRatio: 1,
         ),
         itemCount: placeholders,
-        itemBuilder: (context, i) => Container(
-          decoration: BoxDecoration(
-            color: i.isEven ? AGQColors.surface3 : AGQColors.surface2,
-            borderRadius: BorderRadius.circular(AGQRadii.card),
-            border: Border.all(color: AGQColors.hairline),
+        // Grid stagger radiates from the origin cell (07 §4: Euclidean
+        // distance × 40 ms; a 2-wide grid reduces to row+column).
+        itemBuilder: (context, i) => StaggerIn(
+          index: (i ~/ 2) + (i % 2),
+          child: PressableScale(
+            onTap: () => Navigator.of(context).push(
+              PageRouteBuilder<void>(
+                opaque: false,
+                transitionDuration: AGQDur.reveal,
+                reverseTransitionDuration: AGQDur.sheetOut,
+                pageBuilder: (_, animation, _) => FadeTransition(
+                  opacity: animation,
+                  child: _GalleryViewer(index: i),
+                ),
+              ),
+            ),
+            child: Hero(
+              tag: 'gallery-$i',
+              child: _GalleryTile(index: i),
+            ),
           ),
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.image_outlined,
-            size: 32,
-            color: AGQColors.fgQuaternary,
+        ),
+      ),
+    );
+  }
+}
+
+class _GalleryTile extends StatelessWidget {
+  const _GalleryTile({required this.index});
+
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: index.isEven ? AGQColors.surface3 : AGQColors.surface2,
+        borderRadius: BorderRadius.circular(AGQRadii.card),
+        border: Border.all(color: AGQColors.hairline),
+      ),
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.image_outlined,
+        size: 32,
+        color: AGQColors.fgQuaternary,
+      ),
+    );
+  }
+}
+
+/// Full-screen viewer: shared-element flight in, pinch/scroll zoom, tap to
+/// dismiss. With real albums the tile's photo rides this same Hero.
+class _GalleryViewer extends StatelessWidget {
+  const _GalleryViewer({required this.index});
+
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AGQColors.scrimViewer,
+      body: GestureDetector(
+        onTap: () => Navigator.of(context).pop(),
+        child: Center(
+          child: Hero(
+            tag: 'gallery-$index',
+            child: InteractiveViewer(
+              maxScale: 4,
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: _GalleryTile(index: index),
+              ),
+            ),
           ),
         ),
       ),

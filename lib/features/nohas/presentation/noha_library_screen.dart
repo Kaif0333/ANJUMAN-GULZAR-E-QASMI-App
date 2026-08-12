@@ -1,3 +1,5 @@
+import '../../../core/motion/pressable_scale.dart';
+import '../../../core/motion/stagger_in.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/agq_tokens.dart';
 import '../../../theme/tokens/colors.dart';
@@ -31,7 +33,10 @@ class NohaLibraryScreen extends StatelessWidget {
               ),
               itemCount: nohas.length,
               separatorBuilder: (_, _) => const SizedBox(height: AGQSpacing.md),
-              itemBuilder: (context, i) => _NohaCard(noha: nohas[i]),
+              itemBuilder: (context, i) => StaggerIn(
+                index: i,
+                child: _NohaCard(noha: nohas[i]),
+              ),
             ),
     );
   }
@@ -45,11 +50,10 @@ class _NohaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = AGQTokens.of(context);
-    return InkWell(
+    return PressableScale(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => NohaReaderScreen(noha: noha)),
       ),
-      borderRadius: BorderRadius.circular(AGQRadii.card),
       child: Container(
         constraints: const BoxConstraints(minHeight: AGQSpacing.rowTwoLine),
         padding: AGQInsets.card,
