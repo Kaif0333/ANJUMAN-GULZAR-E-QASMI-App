@@ -319,27 +319,31 @@ duplicates `lerp`.
 @immutable
 class AGQTokens extends ThemeExtension<AGQTokens> {
   const AGQTokens({required this.accent, required this.accentOnCard,
-                   required this.type, required this.nastaliq});
+                   required this.typography, required this.nastaliq});
   /// The ONE runtime-variable pair — Muharram mode desaturates both. Every other colour
   /// is a compile-time constant on AGQColors, reached statically.
   final Color accent, accentOnCard;
-  final AGQTypography type; final AGQNastaliqMetrics nastaliq;
+  // Named typography, NOT type: ThemeExtension already declares a type getter that
+  // ThemeData uses as the extensions-map key; shadowing it silently breaks
+  // Theme.extension<AGQTokens>() lookup. (Corrected 2026-08-12 - the earlier revision
+  // of this snippet said type and would not have worked.)
+  final AGQTypography typography; final AGQNastaliqMetrics nastaliq;
   // Spacing, radii, gradients and shadows are compile-time constants reached statically
   // (AGQSpacing.gutter, AGQRadii.card) and are deliberately NOT on the extension: only
   // colour, type and the measured font metrics vary at runtime, so only they lerp.
   static AGQTokens of(BuildContext c) => Theme.of(c).extension<AGQTokens>()!;
 
   static AGQTokens normal(AGQTypography t, AGQNastaliqMetrics n) => AGQTokens(
-      accent: AGQColors.red400, accentOnCard: AGQColors.red300, type: t, nastaliq: n);
+      accent: AGQColors.red400, accentOnCard: AGQColors.red300, typography: t, nastaliq: n);
   static AGQTokens muharram(AGQTypography t, AGQNastaliqMetrics n) => AGQTokens(
       accent: AGQColors.muharramAccent, accentOnCard: AGQColors.muharramAccent,
-      type: t, nastaliq: n);
+      typography: t, nastaliq: n);
 
   @override
   AGQTokens copyWith({Color? accent, Color? accentOnCard,
-                      AGQTypography? type, AGQNastaliqMetrics? nastaliq}) =>
+                      AGQTypography? typography, AGQNastaliqMetrics? nastaliq}) =>
       AGQTokens(accent: accent ?? this.accent, accentOnCard: accentOnCard ?? this.accentOnCard,
-                type: type ?? this.type, nastaliq: nastaliq ?? this.nastaliq);
+                typography: typography ?? this.typography, nastaliq: nastaliq ?? this.nastaliq);
 
   @override
   AGQTokens lerp(covariant AGQTokens? o, double t) => o == null ? this : AGQTokens(
@@ -347,7 +351,7 @@ class AGQTokens extends ThemeExtension<AGQTokens> {
       // desaturates toward #B9A7A9. Type and metrics snap — never lerp a font size.
       accent: Color.lerp(accent, o.accent, t)!,
       accentOnCard: Color.lerp(accentOnCard, o.accentOnCard, t)!,
-      type: t < 0.5 ? type : o.type, nastaliq: t < 0.5 ? nastaliq : o.nastaliq);
+      typography: t < 0.5 ? typography : o.typography, nastaliq: t < 0.5 ? nastaliq : o.nastaliq);
 }
 
 abstract final class AGQColors {

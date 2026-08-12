@@ -18,6 +18,7 @@ environment:
 # and needs an ADR — not an implementation detail.
 # ─────────────────────────────────────────────────────────────────────────────
 dependencies:
+  device_info_plus: ^13.2.0
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -57,11 +58,11 @@ flutter:
   # users never download them. All four licences are registered at startup
   # through LicenseRegistry.addLicense() (docs/02-SPECIFICATION.md FR-220).
   #
-  # Shaders are added on Day 1. These asset keys are canonical — they come from
-  # docs/07-MOTION-3D-SPEC.md, which names each shader's uniforms and its
-  # per-tier fallback. FragmentProgram.fromAsset() takes the key verbatim, so a
-  # rename here is a runtime "Unable to load asset", never a compile error.
-  #   shaders:
-  #     - assets/shaders/alam_sheen.frag
-  #     - assets/shaders/grain_vignette.frag
-  #     - assets/shaders/ember_bloom.frag
+  # These asset keys are canonical — they come from docs/07-MOTION-3D-SPEC.md,
+  # which names each shader's uniforms and its per-tier fallback.
+  # FragmentProgram.fromAsset() takes the key verbatim, so a rename here is a
+  # runtime "Unable to load asset", never a compile error.
+  shaders:
+    - assets/shaders/alam_sheen.frag
+    - assets/shaders/grain_vignette.frag
+    - assets/shaders/ember_bloom.frag

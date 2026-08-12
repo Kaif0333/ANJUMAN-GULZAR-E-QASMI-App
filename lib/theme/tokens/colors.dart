@@ -131,6 +131,11 @@ abstract final class AGQColors {
   /// The Alam mark's flat fallback.
   static const silver = Color(0xFFC9CCD1);
 
+  /// Muharram-mode accent — the desaturated ash-rose both accent tokens lerp
+  /// toward (docs/06 §11.1). Reached only through AGQTokens.muharram, never
+  /// directly from a screen.
+  static const muharramAccent = Color(0xFFB9A7A9);
+
   /// A metallic gradient's darkest legal stop (6.03:1). Never go below it.
   static const metalFloor = Color(0xFF8A8F94);
 
