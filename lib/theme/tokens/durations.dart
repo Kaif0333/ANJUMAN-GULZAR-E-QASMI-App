@@ -6,6 +6,9 @@
 /// mourning product.
 abstract final class AGQDur {
   static const instant = Duration.zero;
+  static const pressIn = Duration(
+    milliseconds: 80,
+  ); // press-in: 0-90 ms, must feel instantaneous (07 §4 table)
   static const micro = Duration(milliseconds: 120); // press, colour flip
   static const quick = Duration(milliseconds: 180); // icon swap, chip select
   static const standard = Duration(milliseconds: 260); // THE WORKHORSE

@@ -13,6 +13,7 @@ import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/shaders/shader_cache.dart';
 import '../../../core/widgets/atmosphere.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/sanad_frame.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/agq_tokens.dart';
@@ -40,6 +41,7 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
+  final _bucket = PageStorageBucket();
   int _index = 0;
 
   static const _gated = {1}; // Majalis; More rows gate individually.
@@ -116,7 +118,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                 label: const Icon(
                   Icons.lock,
                   size: 10,
-                  color: AGQColors.fgQuaternary,
+                  color:
+                      AGQColors.fgTertiary, // state carrier — must be legible
                 ),
                 child: Icon(icon),
               )
@@ -142,7 +145,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                 fillColor: AGQColors.transparent,
                 child: child,
               ),
-          child: KeyedSubtree(key: ValueKey(_index), child: pages[_index]),
+          // PageStorageKey preserves each tab's scroll offset across the
+          // fade-through rebuild; StaggerIn onceIds stop entrance replays.
+          child: KeyedSubtree(
+            key: ValueKey(_index),
+            child: PageStorage(bucket: _bucket, child: pages[_index]),
+          ),
         ),
       ),
       bottomNavigationBar: _FloatingNav(
@@ -253,12 +261,9 @@ class _HomeTab extends ConsumerWidget {
           // Editorial header: overline eyebrow, then the greeting large,
           // then the Urdu name as a quiet signature under it.
           StaggerIn(
-            child: Text(
-              l10n.appTitle.toUpperCase(),
-              style: AGQTypography.overline.copyWith(
-                color: AGQColors.accentOn(AGQColors.bg),
-                letterSpacing: 3.0,
-              ),
+            child: Eyebrow(
+              text: l10n.appTitle,
+              color: AGQColors.accentOn(AGQColors.bg),
             ),
           ),
           const SizedBox(height: AGQSpacing.md),
@@ -363,7 +368,10 @@ class _EmberStatusCard extends StatefulWidget {
 }
 
 class _EmberStatusCardState extends State<_EmberStatusCard>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  // TickerProviderStateMixin (multi), NOT Single: ambientAllowed can toggle
+  // (watchdog demotion, reduce-motion flip) and a Single provider throws on
+  // the second controller it vends.
   AnimationController? _c;
 
   @override
@@ -371,7 +379,12 @@ class _EmberStatusCardState extends State<_EmberStatusCard>
     super.didChangeDependencies();
     final allowed = MotionScope.of(context).ambientAllowed;
     if (allowed && _c == null) {
-      _c = AnimationController(vsync: this, duration: AGQDur.ambient)..repeat();
+      // 60 s = 10 breathe cycles per lap, so the non-periodic lobe seam
+      // surfaces once a minute instead of every 6 s.
+      _c = AnimationController(
+        vsync: this,
+        duration: const Duration(minutes: 1),
+      )..repeat();
     } else if (!allowed) {
       _c?.dispose();
       _c = null;
@@ -447,15 +460,38 @@ class _EmberStatusCardState extends State<_EmberStatusCard>
       );
     }
 
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) => CustomPaint(
-        foregroundPainter: _EmberPainter(
-          shader: shader,
-          time: controller.value * (AGQDur.ambient.inMilliseconds / 1000),
+    // The ember lives in its own bounded, repaint-isolated layer at the foot
+    // of the card: the card's static content never re-rasters, and the
+    // shaded area stays a strip, not the whole card (07 §8 budget).
+    return Stack(
+      children: [
+        card,
+        PositionedDirectional(
+          start: 1,
+          end: 1,
+          bottom: 1,
+          height: 120,
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(AGQRadii.cardLg),
+                ),
+                child: AnimatedBuilder(
+                  animation: controller,
+                  builder: (context, _) => CustomPaint(
+                    painter: _EmberPainter(
+                      shader: shader,
+                      time: controller.value * 60,
+                    ),
+                    size: Size.infinite,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        child: card,
-      ),
+      ],
     );
   }
 }
@@ -473,7 +509,7 @@ class _EmberPainter extends CustomPainter {
       ..setFloat(1, size.height)
       ..setFloat(2, time)
       ..setFloat(3, 0.5) // uCenter.x
-      ..setFloat(4, 1.15) // uCenter.y — the ember sits below the frame
+      ..setFloat(4, 1.25) // uCenter.y — just below the strip's frame
       ..setFloat(5, 0.62) // uRadius
       ..setFloat(6, 0.16) // uIntensity
       ..setFloat(7, 0.784) // uColorCore #C8102E r
@@ -482,15 +518,7 @@ class _EmberPainter extends CustomPainter {
       ..setFloat(10, 0.902) // uColorEdge #E63946 r
       ..setFloat(11, 0.224)
       ..setFloat(12, 0.275);
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(AGQRadii.cardLg),
-    );
-    canvas
-      ..save()
-      ..clipRRect(rrect)
-      ..drawRect(Offset.zero & size, Paint()..shader = shader)
-      ..restore();
+    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
   @override
@@ -517,14 +545,11 @@ class _PendingChip extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AGQSpacing.sm),
+        // red300: 6.29:1 on surface3+ — this chip appears on both the card
+        // (surface2) and the locked sheet (surface4), so it must pass on the
+        // darker of the two. Eyebrow keeps Urdu labels unsevered.
         Flexible(
-          child: Text(
-            label.toUpperCase(),
-            style: AGQTypography.overline.copyWith(
-              color: AGQColors.accentOn(AGQColors.surface2),
-              letterSpacing: 2.0,
-            ),
-          ),
+          child: Eyebrow(text: label, color: AGQColors.red300),
         ),
       ],
     );

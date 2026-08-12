@@ -158,6 +158,19 @@ leaf entrance polish only).
 | 35 | Cover-flow of upcoming majalis | drag-driven | `scrub` | rotateY ≤ 24°, dz −46, scale −10 % | `PageView` + `Matrix4` (§11) |
 | 36 | Admin portal, everything | 250 | `standard` | **fade only** — no translate, no spring, stagger ≤ 30 ms | — |
 
+### 5.1 Amendment — onboarding page turn (client-directed, 2026-08-13)
+
+| Interaction | Motion | Duration/curve |
+|---|---|---|
+| Onboarding page turn | **Depth parallax without shear**: leaving page drifts 36 px against the reading direction, scales to 0.94, dims to 0.60; incoming page reverses. **No rotation of any kind** — the Welcome page carries the Alam and the Nastaliq name, which are never rotated, sheared or flipped (brief restraint rule 4). Mirrored in RTL. Collapses to a plain swipe under reduce-motion. | follows the PageView drag / `page` + `signature` on button advance |
+
+Added at the client's explicit direction for a more dimensional first-run
+(conversation, 2026-08-13, "surprise me" review cycle) after the adversarial
+review correctly flagged the earlier `rotateY` implementation as both
+unsanctioned and a shear of protected marks. The rotation was removed; the
+depth treatment above is the sanctioned form. Constants live with the
+implementation (`_ParallaxPage`) until a second consumer justifies tokens.
+
 ## 6. Reduce motion — the substitution rule
 
 One `MotionScope` `InheritedWidget` above every screen, reading `MediaQuery.disableAnimationsOf`.

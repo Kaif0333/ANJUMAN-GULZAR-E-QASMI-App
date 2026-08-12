@@ -4,7 +4,9 @@ import '../../../core/brand/alam_mark.dart';
 import '../../../core/widgets/agq_button.dart';
 import '../../../core/widgets/atmosphere.dart';
 import '../../../core/widgets/sanad_frame.dart';
+import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/stagger_in.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../theme/tokens/gradients.dart';
 
 import '../../../core/l10n/app_language.dart';
@@ -158,23 +160,31 @@ class _ParallaxPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduced = MotionScope.of(context).reduced;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
         double delta = 0;
-        if (controller.hasClients && controller.position.haveDimensions) {
+        if (!reduced &&
+            controller.hasClients &&
+            controller.position.haveDimensions) {
           delta = ((controller.page ?? 0) - index).clamp(-1.0, 1.0);
         }
-        final matrix = Matrix4.identity()
-          ..setEntry(3, 2, 0.001) // perspective — the 07 §10 range
-          ..rotateY(-0.35 * delta)
-          ..translateByDouble(-40.0 * delta, 0, 80.0 * delta.abs(), 1);
-        return Transform(
-          transform: matrix,
-          alignment: Alignment.center,
-          child: Opacity(
-            opacity: (1 - delta.abs() * 0.45).clamp(0.0, 1.0),
-            child: child,
+        if (delta == 0) return child!;
+        // Depth without shear: the leaving page recedes (scale + drift) and
+        // dims; NOTHING rotates - the Alam and Nastaliq may never be sheared
+        // (brief restraint rule 4, 06 section 9.4 rule 7). Drift follows the
+        // reading direction; collapsed entirely under reduce-motion.
+        final drift = 36.0 * delta * (rtl ? 1 : -1);
+        return Transform.translate(
+          offset: Offset(drift, 0),
+          child: Transform.scale(
+            scale: 1.0 - 0.06 * delta.abs(),
+            child: Opacity(
+              opacity: (1 - delta.abs() * 0.40).clamp(0.0, 1.0),
+              child: child,
+            ),
           ),
         );
       },
@@ -231,12 +241,10 @@ class _WelcomePage extends StatelessWidget {
                 const SizedBox(height: AGQSpacing.md),
                 StaggerIn(
                   index: 3,
-                  child: Text(
-                    l10n.appTitle.toUpperCase(),
-                    textAlign: TextAlign.center,
-                    style: AGQTypography.overline.copyWith(
-                      color: AGQColors.fgTertiary,
-                      letterSpacing: 3.2,
+                  child: Center(
+                    child: Eyebrow(
+                      text: l10n.appTitle,
+                      align: TextAlign.center,
                     ),
                   ),
                 ),

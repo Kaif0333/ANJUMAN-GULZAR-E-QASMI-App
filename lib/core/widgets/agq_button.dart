@@ -28,6 +28,7 @@ class AgqButton extends StatelessWidget {
       label: label,
       child: PressableScale(
         onTap: onTap,
+        haptic: true, // confirmation — the sanctioned haptic moment
         child: Container(
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: 54),

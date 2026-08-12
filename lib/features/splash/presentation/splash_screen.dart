@@ -7,6 +7,7 @@ import '../../../core/shaders/shader_cache.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/curves.dart';
+import '../../../theme/tokens/durations.dart';
 import '../../../theme/tokens/gradients.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
@@ -78,26 +79,34 @@ class _SplashScreenState extends State<SplashScreen>
     _c.addStatusListener((status) {
       if (status == AnimationStatus.completed) _handoff();
     });
+    // (reduced path never reaches completed; its delayed hold calls
+    // _handoff, which self-guards against double fire.)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (MotionScope.of(context).reduced) {
-        // Drawn complete, faded in over 150 ms; the 1400 ms minimum still
-        // applies so the handoff beat is identical (07 §6: same story,
-        // same beat).
+        // Drawn complete, faded in over 150 ms - then HELD: FR-061's
+        // 1400 ms minimum applies to every path, so the handoff beat is
+        // identical with and without motion.
         _c.value = _settleEnd;
-        _c.animateTo(1, duration: const Duration(milliseconds: 150));
+        _c.animateTo(_textEnd, duration: const Duration(milliseconds: 150));
+        Future<void>.delayed(const Duration(milliseconds: 1400), () {
+          if (mounted) _handoff();
+        });
       } else {
         _c.forward();
       }
     });
   }
 
+  bool _handedOff = false;
+
   void _handoff() {
-    if (!mounted) return;
+    if (!mounted || _handedOff) return;
+    _handedOff = true;
     // FR-063 becomes a Hero flight once WEL exists; until then a 420 ms fade.
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 420),
+        transitionDuration: AGQDur.reveal,
         pageBuilder: (context, _, _) => widget.next(context),
         transitionsBuilder: (context, animation, _, child) => FadeTransition(
           opacity: CurvedAnimation(parent: animation, curve: AGQCurve.arrive),
@@ -257,11 +266,9 @@ class _StandardMarkPainter extends CustomPainter {
       // Physical, not Directional, deliberately: the mark itself is never
       // mirrored (spec 3.1 RTL), so its light always falls the same way -
       // and a raw Canvas has no Directionality to resolve against.
-      paint.shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFACAFBC), Color(0xFFFFFFFF)],
-      ).createShader(Offset.zero & size);
+      // The committed silver ramp (the brief's own stops) - physical
+      // alignment deliberately: the mark is never mirrored.
+      paint.shader = AGQGradients.alamSimple.createShader(Offset.zero & size);
     }
 
     // The standard RISES: a wipe reveal from the base upward, in step with

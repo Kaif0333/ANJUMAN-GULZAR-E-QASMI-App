@@ -19,7 +19,30 @@ class Atmosphere extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strength = dim ? 0.55 : 1.0;
+    // Content screens (dim): plain app ground, ONE faint silver light, no
+    // crimson wash - the azadari gradient and the ember belong to the
+    // ceremonial surfaces alone (review: the marketing ground is reserved).
+    if (dim) {
+      return ColoredBox(
+        color: AGQColors.bg,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0, -1.2),
+                  radius: 1.1,
+                  colors: [AGQColors.hairlineFaint, AGQColors.transparent],
+                ),
+              ),
+            ),
+            child,
+          ],
+        ),
+      );
+    }
+    const strength = 1.0;
     return DecoratedBox(
       decoration: const BoxDecoration(gradient: AGQGradients.azadari),
       child: Stack(

@@ -22,19 +22,25 @@ class NohaLibraryScreen extends StatelessWidget {
     final nohas = seedNohas();
 
     return SafeArea(
+      bottom: false, // content rides beneath the floating nav
       child: nohas.isEmpty
           ? _EmptyState(message: l10n.emptyContentSoon)
           : ListView.separated(
+              key: const PageStorageKey('noha-list'),
               padding: AGQInsets.screen.add(
-                const EdgeInsetsDirectional.only(
+                EdgeInsetsDirectional.only(
                   top: AGQSpacing.lg,
-                  bottom: AGQSpacing.section,
+                  bottom:
+                      MediaQuery.paddingOf(context).bottom +
+                      AGQSpacing.bottomClearance,
                 ),
               ),
               itemCount: nohas.length,
               separatorBuilder: (_, _) => const SizedBox(height: AGQSpacing.md),
               itemBuilder: (context, i) => StaggerIn(
                 index: i,
+                lazy: i > 7,
+                onceId: 'noha-$i',
                 child: _NohaCard(noha: nohas[i]),
               ),
             ),
@@ -170,23 +176,25 @@ class _NohaReaderScreenState extends State<NohaReaderScreen> {
         ],
       ),
       body: SafeArea(
-        // Cross-fade in place: same scroll position, same beat (07 §5).
-        child: AnimatedSwitcher(
-          duration: AGQDur.standard,
-          switchInCurve: AGQCurve.sheet,
-          switchOutCurve: AGQCurve.sheet,
-          child: SingleChildScrollView(
-            key: ValueKey(_roman),
-            padding: AGQInsets.screen.add(
-              const EdgeInsetsDirectional.only(
-                top: AGQSpacing.xl,
-                bottom: AGQSpacing.huge,
-              ),
+        // ONE scroll view outside the switcher: the reader keeps their line
+        // when the script changes - only the text cross-fades (07 §5).
+        child: SingleChildScrollView(
+          key: const PageStorageKey('noha-reader'),
+          padding: AGQInsets.screen.add(
+            const EdgeInsetsDirectional.only(
+              top: AGQSpacing.xl,
+              bottom: AGQSpacing.huge,
             ),
+          ),
+          child: AnimatedSwitcher(
+            duration: AGQDur.standard,
+            switchInCurve: AGQCurve.sheet,
+            switchOutCurve: AGQCurve.sheet,
             child: _roman
                 ? Text(
                     widget.noha.lyricsRoman!,
-                    textAlign: TextAlign.center,
+                    key: const ValueKey('roman'),
+                    textAlign: TextAlign.start,
                     style: AGQTypography.bodyLg.copyWith(
                       color: AGQColors.fg,
                       height: 2.0,
@@ -194,12 +202,14 @@ class _NohaReaderScreenState extends State<NohaReaderScreen> {
                     ),
                   )
                 : Directionality(
+                    key: const ValueKey('urdu'),
                     textDirection: TextDirection.rtl,
                     child: Text(
                       // Sacred text: never animated per glyph, never
-                      // ellipsised, never letter-spaced (contract §7).
+                      // ellipsised, never letter-spaced; TextAlign.start
+                      // always (06 §9.3).
                       widget.noha.lyricsUrdu,
-                      textAlign: TextAlign.center,
+                      textAlign: TextAlign.start,
                       style: tokens.typography.urVerse.copyWith(
                         color: AGQColors.fg,
                       ),

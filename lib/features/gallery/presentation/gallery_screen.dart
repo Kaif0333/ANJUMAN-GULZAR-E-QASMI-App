@@ -51,11 +51,15 @@ class GalleryScreen extends StatelessWidget {
     }
 
     return SafeArea(
+      bottom: false, // content rides beneath the floating nav
       child: GridView.builder(
+        key: const PageStorageKey('gallery-grid'),
         padding: AGQInsets.screen.add(
-          const EdgeInsetsDirectional.only(
+          EdgeInsetsDirectional.only(
             top: AGQSpacing.lg,
-            bottom: AGQSpacing.section,
+            bottom:
+                MediaQuery.paddingOf(context).bottom +
+                AGQSpacing.bottomClearance,
           ),
         ),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -69,7 +73,10 @@ class GalleryScreen extends StatelessWidget {
         // distance × 40 ms; a 2-wide grid reduces to row+column).
         itemBuilder: (context, i) => StaggerIn(
           index: (i ~/ 2) + (i % 2),
+          lazy: i > 5,
+          onceId: 'gallery-$i',
           child: PressableScale(
+            semanticLabel: '${l10n.navGallery} ${i + 1}',
             onTap: () => Navigator.of(context).push(
               PageRouteBuilder<void>(
                 opaque: false,
