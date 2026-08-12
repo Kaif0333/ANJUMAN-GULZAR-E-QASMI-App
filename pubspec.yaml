@@ -49,15 +49,31 @@ flutter:
   # Generates AppLocalizations from lib/l10n/*.arb using l10n.yaml.
   generate: true
 
-  # Fonts are added on Day 1 (docs/06-DESIGN-SYSTEM.md §9.1 — four families):
-  #   Inter            — Latin UI chrome + all numerals, wght 100-900 + tnum (SIL OFL 1.1)  [base APK]
-  #   NotoNaskhArabic  — Urdu UI chrome below 16sp (SIL OFL 1.1)                        [base APK]
-  #   Gulzar           — Nastaliq body + matching Latin for Roman verse (SIL OFL 1.1)   [asset pack]
-  #   NotoNastaliqUrdu — fontFamilyFallback only (SIL OFL 1.1)                          [asset pack]
-  # The two Nastaliq faces ship via an on-demand Play Asset Pack so English-only
-  # users never download them. All four licences are registered at startup
-  # through LicenseRegistry.addLicense() (docs/02-SPECIFICATION.md FR-220).
+  # Four families, docs/06-DESIGN-SYSTEM.md §9.1, all SIL OFL 1.1, licences
+  # registered at startup via LicenseRegistry (FR-220).
   #
+  # ALL FOUR ARE BUNDLED for now: the launch is an APK sideloaded at the event,
+  # and on-demand Play Asset Packs exist only through Play delivery — a
+  # sideloaded APK cannot fetch one. The Nastaliq faces move to an asset pack
+  # when the Play AAB release is prepared (docs/11-RELEASE-PLAYBOOK.md), not
+  # before. Cost of bundling: ~2.8 MB against a 10 MB remaining budget.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: Gulzar
+      fonts:
+        - asset: assets/fonts/Gulzar-Regular.ttf
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-Variable.ttf
+    - family: NotoNastaliqUrdu
+      fonts:
+        - asset: assets/fonts/NotoNastaliqUrdu-Variable.ttf
+
+  assets:
+    - assets/licenses/
+
   # These asset keys are canonical — they come from docs/07-MOTION-3D-SPEC.md,
   # which names each shader's uniforms and its per-tier fallback.
   # FragmentProgram.fromAsset() takes the key verbatim, so a rename here is a

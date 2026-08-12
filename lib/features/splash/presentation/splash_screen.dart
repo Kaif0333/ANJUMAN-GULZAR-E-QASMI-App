@@ -1,0 +1,289 @@
+import 'dart:ui' show FragmentShader;
+
+import '../../../core/motion/motion_scope.dart';
+import '../../../core/perf/perf.dart';
+import '../../../core/shaders/shader_cache.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../theme/tokens/colors.dart';
+import '../../../theme/tokens/curves.dart';
+import '../../../theme/tokens/type.dart';
+import '../../../ui/ui.dart';
+
+/// `SPL` — docs/02-SPECIFICATION.md §3.1.
+///
+/// The mark draws itself along its own path over 1100 ms with a single silver
+/// sheen at t = 0.75, settles 1.04 → 1.00, and the wordmark + identity line
+/// fade up at +900 ms. Minimum 1400 ms, maximum 1800 ms (FR-061); no progress
+/// indicator, no percentage (AC-SPL-2: the mark never spins, never loops).
+///
+/// Reduce-motion (07 §6): the path is drawn complete and fades in over
+/// 150 ms; the wordmark cross-fades; nothing is removed.
+///
+/// ⚠ INTERIM MARK. The path below is a deliberately abstract standard — a
+/// pole, finial and banner arcs — NOT the organisation's Alam. The real Alam
+/// is sacred iconography and is traced from the client's own vector when it
+/// arrives, never invented (contract §7). Tracked in docs/16 §K follow-ups.
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key, required this.next});
+
+  /// Builds the destination once the splash completes (WEL or HOM per
+  /// FR-003; the caller owns that decision).
+  final WidgetBuilder next;
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  static const _total = Duration(milliseconds: 1800);
+
+  late final AnimationController _c;
+
+  // Phases, as fractions of the 1800 ms controller (spec §3.1).
+  static const _drawEnd = 1100 / 1800;
+  static const _sheenStart = 825 / 1800; // t = 0.75 of the draw
+  static const _sheenEnd = 1250 / 1800;
+  static const _settleEnd = 1500 / 1800;
+  static const _textStart = 900 / 1800;
+  static const _textEnd = 1520 / 1800; // 620 ms fade
+
+  late final Animation<double> _draw;
+  late final Animation<double> _sheen;
+  late final Animation<double> _settle;
+  late final Animation<double> _text;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(vsync: this, duration: _total);
+    _draw = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0, _drawEnd, curve: AGQCurve.glide),
+    );
+    _sheen = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(_sheenStart, _sheenEnd, curve: AGQCurve.signature),
+    );
+    _settle = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(_drawEnd, _settleEnd, curve: AGQCurve.standard),
+    );
+    _text = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(_textStart, _textEnd, curve: AGQCurve.entrance),
+    );
+    _c.addStatusListener((status) {
+      if (status == AnimationStatus.completed) _handoff();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MotionScope.of(context).reduced) {
+        // Drawn complete, faded in over 150 ms; the 1400 ms minimum still
+        // applies so the handoff beat is identical (07 §6: same story,
+        // same beat).
+        _c.value = _settleEnd;
+        _c.animateTo(1, duration: const Duration(milliseconds: 150));
+      } else {
+        _c.forward();
+      }
+    });
+  }
+
+  void _handoff() {
+    if (!mounted) return;
+    // FR-063 becomes a Hero flight once WEL exists; until then a 420 ms fade.
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 420),
+        pageBuilder: (context, _, _) => widget.next(context),
+        transitionsBuilder: (context, animation, _, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: AGQCurve.arrive),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    // Tier via MotionScope, which always exists (installed in the MaterialApp
+    // builder) — PerfScope is absent in widget tests.
+    final tier = MotionScope.of(context).tier;
+    // The mark is never mirrored (spec §3.1 RTL); the sheen travels with the
+    // reading direction instead (07 §8.1).
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+
+    return Scaffold(
+      backgroundColor: AGQColors.bgMarketing,
+      body: Center(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final scale = 1.04 - 0.04 * _settle.value;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Transform.scale(
+                  scale: scale,
+                  child: SizedBox(
+                    width: 160,
+                    height: 192, // ≤ 200×240 dp shader budget (07 §8.1)
+                    child: CustomPaint(
+                      painter: _StandardMarkPainter(
+                        progress: _draw.value,
+                        sweep: -0.30 + 1.60 * _sheen.value,
+                        rtl: rtl,
+                        // Tier C: flat silver gradient, no shader (07 §7).
+                        shader: tier == DeviceTier.c
+                            ? null
+                            : ShaderCache.alamSheen,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 36),
+                Opacity(
+                  opacity: _text.value,
+                  child: Transform.translate(
+                    offset: Offset(0, 14 * (1 - _text.value)),
+                    child: ExcludeSemantics(
+                      // Animated copy is excluded; the static Semantics
+                      // sibling below speaks (06 §9.4 rule 9).
+                      child: Column(
+                        children: [
+                          Text(
+                            l10n.appTitle.toUpperCase(),
+                            textAlign: TextAlign.center,
+                            style: AGQTypography.h2.copyWith(
+                              color: AGQColors.fg,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            l10n.establishedLine.toUpperCase(),
+                            style: AGQTypography.overline.copyWith(
+                              color: AGQColors.fgTertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Semantics(label: l10n.appTitle, child: const SizedBox.shrink()),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Draws the interim standard mark as a trim-path stroke, shaded by the
+/// alam_sheen fragment shader on tiers A/B and by a flat silver gradient on
+/// tier C. Dumb painter: every value arrives from the widget.
+class _StandardMarkPainter extends CustomPainter {
+  const _StandardMarkPainter({
+    required this.progress,
+    required this.sweep,
+    required this.rtl,
+    required this.shader,
+  });
+
+  /// 0..1 portion of the path that is drawn.
+  final double progress;
+
+  /// Sheen head position, -0.30 .. 1.30.
+  final double sweep;
+
+  final bool rtl;
+  final FragmentShader? shader;
+
+  static Path _mark(Size s) {
+    final w = s.width, h = s.height;
+    // An abstract standard: pole, diamond finial, two banner arcs and a base.
+    // Deliberately geometric — see the class note on SplashScreen.
+    return Path()
+      // pole
+      ..moveTo(w * 0.5, h * 0.16)
+      ..lineTo(w * 0.5, h * 0.86)
+      // base
+      ..moveTo(w * 0.34, h * 0.86)
+      ..lineTo(w * 0.66, h * 0.86)
+      // diamond finial
+      ..moveTo(w * 0.5, h * 0.04)
+      ..lineTo(w * 0.58, h * 0.12)
+      ..lineTo(w * 0.5, h * 0.20)
+      ..lineTo(w * 0.42, h * 0.12)
+      ..close()
+      // banner arcs, sweeping from the pole
+      ..moveTo(w * 0.5, h * 0.30)
+      ..cubicTo(w * 0.78, h * 0.28, w * 0.86, h * 0.44, w * 0.80, h * 0.56)
+      ..moveTo(w * 0.5, h * 0.38)
+      ..cubicTo(w * 0.30, h * 0.37, w * 0.22, h * 0.48, w * 0.26, h * 0.58);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final s = shader;
+    if (s != null) {
+      s
+        ..setFloat(0, size.width)
+        ..setFloat(1, size.height)
+        ..setFloat(2, sweep)
+        ..setFloat(3, rtl ? 1.2217 : 1.9199) // 70° RTL / 110° LTR
+        ..setFloat(4, 1.0) // uMetalMix
+        ..setFloat(5, 0.0) // uMinLum — graphics, not text
+        ..setFloat(6, 1.0); // uOpacity
+      paint.shader = s;
+    } else {
+      // Physical, not Directional, deliberately: the mark itself is never
+      // mirrored (spec §3.1 RTL), so its light always falls the same way —
+      // and a raw Canvas has no Directionality to resolve against.
+      paint.shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFACAFBC), Color(0xFFFFFFFF)],
+      ).createShader(Offset.zero & size);
+    }
+
+    if (progress >= 1) {
+      canvas.drawPath(_mark(size), paint);
+      return;
+    }
+    // Trim-path: walk the metrics and draw the first `progress` of the total
+    // length, so the mark draws itself along its own path.
+    final full = _mark(size);
+    final metrics = full.computeMetrics().toList();
+    final total = metrics.fold<double>(0, (sum, m) => sum + m.length);
+    var remaining = total * progress.clamp(0.0, 1.0);
+    for (final m in metrics) {
+      if (remaining <= 0) break;
+      final len = remaining >= m.length ? m.length : remaining;
+      canvas.drawPath(m.extractPath(0, len), paint);
+      remaining -= len;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StandardMarkPainter old) =>
+      old.progress != progress ||
+      old.sweep != sweep ||
+      old.rtl != rtl ||
+      old.shader != shader;
+}

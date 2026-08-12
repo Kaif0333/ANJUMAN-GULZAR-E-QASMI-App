@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'core/env/flavor.dart';
+import 'core/perf/perf.dart';
+import 'theme/nastaliq_metrics.dart';
 import 'theme/tokens/colors.dart';
 import 'ui/ui.dart';
 
@@ -16,10 +18,10 @@ import 'ui/ui.dart';
 ///   2. Record the flavor, so every later step reads the right configuration.
 ///   3. Install error handlers **early**, so failures in steps 4+ are captured.
 ///   4. Lock orientation and system chrome.
-///   5. Load persisted preferences (language, onboarding, effect tier).
-///   6. Firebase, App Check, Firestore settings.        [added on Day 2]
-///   7. Shader precache + font warm-up.                 [added on Day 1]
-///   8. Server-time offset.                             [added on Day 2]
+///   5. Register bundled-font licences (OFL requires the notice to ship).
+///   6. Classify the device tier and arm the jank watchdog.
+///   7. Probe the Nastaliq natural line-height (never hardcoded — 06 §11.2).
+///   8. Firebase/backend, App Check, server-time offset.    [Day 2-3]
 ///   9. runApp.
 Future<void> bootstrap(Flavor flavor) async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
@@ -31,40 +33,65 @@ Future<void> bootstrap(Flavor flavor) async {
 
   Env.init(flavor, buildFlavor: appFlavor);
 
-  await runZonedGuarded(
-    () async {
-      FlutterError.onError = (details) {
-        FlutterError.presentError(details);
-        // TODO(day-2): forward to the logger + Crashlytics.
-      };
-      PlatformDispatcher.instance.onError = (error, stack) {
-        debugPrint('Uncaught platform error: $error\n$stack');
-        return true;
-      };
+  // Exactly two error handlers. PlatformDispatcher.onError already catches
+  // what runZonedGuarded used to, without splitting the app into two zones.
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    // TODO(day-2): forward to the logger + Crashlytics.
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('Uncaught platform error: $error\n$stack');
+    // TODO(day-2): forward to the logger + Crashlytics.
+    return true;
+  };
 
-      await SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-        DeviceOrientation.portraitDown,
-      ]);
-      SystemChrome.setSystemUIOverlayStyle(
-        const SystemUiOverlayStyle(
-          statusBarColor: AGQColors.transparent,
-          statusBarIconBrightness: Brightness.light,
-          systemNavigationBarColor: AGQColors.bg,
-          systemNavigationBarIconBrightness: Brightness.light,
-        ),
-      );
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: AGQColors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: AGQColors.bg,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
 
-      // TODO(day-1): load persisted prefs (language, onboarding seen, tier).
-      // TODO(day-2): Firebase.initializeApp + App Check + Firestore settings.
-      // TODO(day-1): precache fragment shaders and the Nastaliq metrics probe.
-      // TODO(day-2): fetch the server-time offset.
+  // OFL §2: the licence text must accompany the fonts. Registered lazily so
+  // the 17 KB of text is only read when the licence page is opened.
+  LicenseRegistry.addLicense(() async* {
+    const families = {
+      'Inter': 'assets/licenses/OFL-Inter.txt',
+      'Gulzar': 'assets/licenses/OFL-Gulzar.txt',
+      'Noto Naskh Arabic': 'assets/licenses/OFL-NotoNaskhArabic.txt',
+      'Noto Nastaliq Urdu': 'assets/licenses/OFL-NotoNastaliqUrdu.txt',
+    };
+    for (final entry in families.entries) {
+      yield LicenseEntryWithLineBreaks([
+        entry.key,
+      ], await rootBundle.loadString(entry.value));
+    }
+  });
 
-      runApp(ProviderScope(child: AgqApp(onReady: binding.allowFirstFrame)));
-    },
-    (error, stack) {
-      debugPrint('Uncaught zone error: $error\n$stack');
-      // TODO(day-2): forward to the logger + Crashlytics.
-    },
+  // Tier classification + jank watchdog — Day 1, never retrofitted (07 §7).
+  final perf = await Perf.init();
+
+  // The measured natural line-height of the bundled faces. Deliberately after
+  // ensureInitialized and before runApp so the very first Urdu paint is
+  // correct rather than corrected.
+  final metrics = AGQNastaliqMetrics.probe();
+
+  // TODO(day-2): load persisted prefs (language, onboarding seen).
+  // TODO(day-3): backend init (Firebase or Supabase — gate decision pending).
+
+  runApp(
+    ProviderScope(
+      child: AgqApp(
+        perf: perf,
+        metrics: metrics,
+        onReady: binding.allowFirstFrame,
+      ),
+    ),
   );
 }

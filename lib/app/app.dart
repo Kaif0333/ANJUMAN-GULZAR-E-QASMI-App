@@ -1,17 +1,31 @@
 import '../core/env/flavor.dart';
+import '../core/motion/motion_scope.dart';
+import '../core/perf/perf.dart';
+import '../features/splash/presentation/splash_screen.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../theme/app_theme.dart';
+import '../theme/nastaliq_metrics.dart';
 import '../theme/tokens/colors.dart';
 import '../theme/tokens/gradients.dart';
+import '../theme/tokens/type.dart';
 import '../ui/ui.dart';
 
 /// Root widget.
 ///
-/// Day 0 skeleton: a dark [MaterialApp] proving the toolchain, flavors and
-/// brand tokens work end to end. Day 1–2 replace [home] with
-/// `MaterialApp.router` + the go_router configuration and the auth guards
-/// described in docs/03-ARCHITECTURE.md §6.
+/// Wires the three app-wide scopes in order: [PerfScope] (device tier, may
+/// demote mid-session), the themed [MaterialApp], and [MotionScope] inside the
+/// builder where MediaQuery exists. Day 2 replaces [MaterialApp] with
+/// `MaterialApp.router` + the go_router table (docs/03-ARCHITECTURE.md §6).
 class AgqApp extends StatefulWidget {
-  const AgqApp({super.key, this.onReady});
+  const AgqApp({super.key, this.perf, this.metrics, this.onReady});
+
+  /// Null only in widget tests, where the tier defaults to B and no watchdog
+  /// runs. [bootstrap] always passes the real instance.
+  final Perf? perf;
+
+  /// Measured Nastaliq line-height ratios; falls back to the deliberately
+  /// generous defaults when not yet probed (tests, hot restart).
+  final AGQNastaliqMetrics? metrics;
 
   /// Releases the deferred first frame once the tree is ready to paint.
   final VoidCallback? onReady;
@@ -29,59 +43,48 @@ class _AgqAppState extends State<AgqApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final metrics = widget.metrics ?? AGQNastaliqMetrics.fallback;
+
+    final app = MaterialApp(
       title: Env.flavor.displayName,
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.dark,
-      darkTheme: _provisionalDarkTheme,
+      darkTheme: AgqTheme.dark(metrics: metrics),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const _BootstrapScreen(),
+      builder: (context, child) {
+        final reduced = MediaQuery.disableAnimationsOf(context);
+        final tierListenable = widget.perf?.tier;
+        if (tierListenable == null) {
+          return MotionScope(
+            reduced: reduced,
+            tier: DeviceTier.b,
+            child: child!,
+          );
+        }
+        return ValueListenableBuilder<DeviceTier>(
+          valueListenable: tierListenable,
+          builder: (context, tier, _) =>
+              MotionScope(reduced: reduced, tier: tier, child: child!),
+        );
+      },
+      home: SplashScreen(next: (_) => const _BootstrapScreen()),
     );
+
+    final perf = widget.perf;
+    return perf == null ? app : PerfScope(perf: perf, child: app);
   }
 }
 
-/// Provisional theme. Replaced on Day 1 by `AppTheme.dark` built from the full
-/// `ThemeExtension<AGQTokens>` — see docs/06-DESIGN-SYSTEM.md.
-///
-/// Note the three Material-3 defaults we switch off immediately: the tonal
-/// surface tint washes #171717 toward the seed hue, and shadows are invisible
-/// on near-black, so elevation is expressed by light instead.
-final ThemeData _provisionalDarkTheme = ThemeData(
-  useMaterial3: true,
-  brightness: Brightness.dark,
-  scaffoldBackgroundColor: AGQColors.bg,
-  canvasColor: AGQColors.bg,
-  colorScheme: const ColorScheme.dark(
-    primary: AGQColors.red500,
-    onPrimary: AGQColors.fg,
-    secondary: AGQColors.red400,
-    surface: AGQColors.surface3,
-    onSurface: AGQColors.fg,
-    error: AGQColors.errorFg,
-  ),
-  cardTheme: const CardThemeData(
-    color: AGQColors.surface3,
-    elevation: 0,
-    shadowColor: AGQColors.transparent,
-    surfaceTintColor: AGQColors.transparent,
-  ),
-  appBarTheme: const AppBarTheme(
-    backgroundColor: AGQColors.bg,
-    elevation: 0,
-    scrolledUnderElevation: 0,
-    surfaceTintColor: AGQColors.transparent,
-  ),
-  splashFactory: InkSparkle.splashFactory,
-);
-
-/// Temporary landing screen. Confirms the flavor, palette and typography render
-/// correctly on device before any feature work begins.
+/// Temporary landing screen. Confirms the flavor, palette and typography
+/// render correctly on device before the real splash lands.
 class _BootstrapScreen extends StatelessWidget {
   const _BootstrapScreen();
 
   @override
   Widget build(BuildContext context) {
+    // The barrel hides Theme (ADR-0010): type resolves through AGQTypography
+    // and colour through AGQColors — the compiler now enforces prohibition #6.
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
@@ -91,8 +94,8 @@ class _BootstrapScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Stand-in for the Alam mark until the shader and CustomPainter
-                // land on Day 1.
+                // Stand-in for the Alam mark until the CustomPainter + sheen
+                // shader land with the real splash.
                 Container(
                   width: 96,
                   height: 96,
@@ -111,13 +114,7 @@ class _BootstrapScreen extends StatelessWidget {
                 Text(
                   l10n.appTitle.toUpperCase(),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AGQColors.fg,
-                    fontSize: 20,
-                    height: 1.35,
-                    letterSpacing: 2.2,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AGQTypography.h2.copyWith(color: AGQColors.fg),
                 ),
                 const SizedBox(height: 14),
                 Container(
@@ -131,20 +128,14 @@ class _BootstrapScreen extends StatelessWidget {
                   ),
                   child: Text(
                     l10n.establishedLine.toUpperCase(),
-                    style: const TextStyle(
-                      color: AGQColors.fg,
-                      fontSize: 10,
-                      letterSpacing: 1.4,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AGQTypography.overline.copyWith(color: AGQColors.fg),
                   ),
                 ),
                 const SizedBox(height: 40),
                 Text(
                   'Flavor: ${Env.flavor.name}',
-                  style: const TextStyle(
+                  style: AGQTypography.bodySm.copyWith(
                     color: AGQColors.fgTertiary,
-                    fontSize: 12,
                   ),
                 ),
               ],

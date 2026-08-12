@@ -43,4 +43,5 @@ export 'package:flutter/services.dart'
         SystemChrome,
         SystemUiOverlayStyle,
         TextInputFormatter,
-        appFlavor;
+        appFlavor,
+        rootBundle;
