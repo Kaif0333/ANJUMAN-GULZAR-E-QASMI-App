@@ -24,7 +24,10 @@ import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 import '../../gallery/presentation/gallery_screen.dart';
+import '../../majalis/data/seed_majalis.dart';
+import '../../majalis/presentation/majalis_screen.dart';
 import '../../nohas/presentation/noha_library_screen.dart';
+import 'approval_ceremony.dart';
 
 /// The tiered app shell — ADR-0001 made real.
 ///
@@ -43,6 +46,7 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   final _bucket = PageStorageBucket();
   int _index = 0;
+  bool _ceremony = false;
 
   static const _gated = {1}; // Majalis; More rows gate individually.
 
@@ -97,9 +101,16 @@ class _AppShellState extends ConsumerState<AppShell> {
     final l10n = AppLocalizations.of(context);
     final approved = ref.watch(authStateProvider).isApproved;
 
+    // The approval moment: pending -> approved plays the silver wipe ONCE.
+    ref.listen(authStateProvider, (prev, next) {
+      if (prev != null && !prev.isApproved && next.isApproved && !_ceremony) {
+        setState(() => _ceremony = true);
+      }
+    });
+
     final pages = [
       const _HomeTab(),
-      const _MajalisTab(),
+      const MajalisScreen(),
       const NohaLibraryScreen(),
       const GalleryScreen(),
       const _MoreTab(),
@@ -129,7 +140,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       );
     }
 
-    return Scaffold(
+    final scaffold = Scaffold(
       extendBody: true, // content breathes beneath the floating nav
       // Fade-through between destinations (07 §5 interaction map). The
       // switcher rebuilds the incoming tab, which also replays its entrance
@@ -196,6 +207,14 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
         ),
       ),
+    );
+
+    if (!_ceremony) return scaffold;
+    return Stack(
+      children: [
+        scaffold,
+        ApprovalCeremony(onDone: () => setState(() => _ceremony = false)),
+      ],
     );
   }
 }
@@ -303,59 +322,81 @@ class _HomeTab extends ConsumerWidget {
   }
 }
 
-/// Approved home before real content exists: same card anatomy, no ember —
-/// an approved member's app has ZERO infinite animations (07 §1).
+/// Approved home: the next majlis leads — departure-board countdown over
+/// the perspective cover-flow of the coming programme. Falls back to the
+/// quiet empty card until content exists. ZERO infinite animations here —
+/// the countdown ticks, it does not loop (07 §1).
 class _ContentSoonCard extends StatelessWidget {
   const _ContentSoonCard();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Container(
-      padding: AGQInsets.cardHero,
-      decoration: BoxDecoration(
-        color: AGQColors.surface2,
-        borderRadius: BorderRadius.circular(AGQRadii.cardLg),
-        border: Border.all(color: AGQColors.hairline),
-      ),
-      child: Text(
-        l10n.emptyContentSoon,
-        style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
-      ),
-    );
-  }
-}
-
-class _MajalisTab extends StatelessWidget {
-  const _MajalisTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return SafeArea(
-      child: Center(
-        child: Padding(
-          padding: AGQInsets.cardHero,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.event_note_outlined,
-                size: 40,
-                color: AGQColors.fgQuaternary,
+    final majalis = seedMajalis();
+    if (majalis.isEmpty) {
+      return Container(
+        padding: AGQInsets.cardHero,
+        decoration: BoxDecoration(
+          color: AGQColors.surface2,
+          borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+          border: Border.all(color: AGQColors.hairline),
+        ),
+        child: Text(
+          l10n.emptyContentSoon,
+          style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
+        ),
+      );
+    }
+    final next = majalis.first;
+    final tokens = AGQTokens.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AGQColors.surface2,
+            borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+            border: Border.all(color: AGQColors.hairline),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+            border: const Border(
+              top: BorderSide(color: AGQColors.hairlineStrong),
+            ),
+          ),
+          child: SanadFrame(
+            emphasised: true,
+            child: Padding(
+              padding: AGQInsets.cardHero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Eyebrow(text: l10n.navMajalis),
+                  const SizedBox(height: AGQSpacing.md),
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: Text(
+                      next.titleUr,
+                      maxLines: 1,
+                      overflow: TextOverflow.fade,
+                      softWrap: false,
+                      style: tokens.typography.urTitle.copyWith(
+                        color: AGQColors.fg,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AGQSpacing.lg),
+                  CountdownBoard(target: next.startAt),
+                ],
               ),
-              const SizedBox(height: AGQSpacing.lg),
-              Text(
-                l10n.emptyContentSoon,
-                textAlign: TextAlign.center,
-                style: AGQTypography.body.copyWith(
-                  color: AGQColors.fgSecondary,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: AGQSpacing.section),
+        MajlisCoverFlow(majalis: majalis),
+      ],
     );
   }
 }
