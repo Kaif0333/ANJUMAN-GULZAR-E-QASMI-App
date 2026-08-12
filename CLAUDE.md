@@ -138,8 +138,13 @@ shaders yet. Re-measure with `flutter build apk --split-per-abi` whenever assets
 
 Installed 2026-08-10 at the client's explicit request — a very large design/motion/agent toolkit.
 
-- **~800 skills** from 44 skill repositories, installed globally to `~/.agents/skills` and
-  symlinked into `~/.claude/skills`.
+- **~1,230 skills** from 54+ skill repositories, installed globally to `~/.agents/skills` and
+  mirrored into `~/.claude/skills`. 2026-08-12 additions: zakariaf/Flutter-Skills (32 — the
+  Flutter architecture doctrine set), android/skills (22 official, incl. `android-intent-security`
+  and `play-policy-insights`), every-app/open-seo (14), alibaba/page-agent, expo, appwrite,
+  scroll-world, no-ai-slop, i-have-adhd. Already present, skipped: strix (4 security skills),
+  claude-mem, superpowers, ponytail, awesome-design-md, remotion. twostraws/swift-agent-skills
+  contains no skills yet (README-only repo).
 - **18 plugins** across three marketplaces: `claude-plugins-official`, `claude-design-skillstack`
   (freshtechbro), `obsidian-skills` (kepano).
 - **MCP servers:** `shaders` (project-level), plus `magic` (21st), `motionsites`, `higgsfield`,
