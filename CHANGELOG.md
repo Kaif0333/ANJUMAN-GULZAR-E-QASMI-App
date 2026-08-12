@@ -307,6 +307,23 @@ the committed l10n policy. `16-RESEARCH-FINDINGS.md` §K records the confirmed f
 copy recommendation for the client: drop the year from the tagline (*"…serving humanity since
 2024"* reads thinner than no year; the identity line already carries "Est. 2024" honestly).
 
+### Changed (2026-08-12) — backend decision deferred to Day 3; launch is APK-first at an event
+
+- **The client cannot yet complete the Blaze autopay mandate** (the client read the ₹15,000 RBI
+  e-mandate ceiling as an upfront charge; the actual charge is ₹2, expected monthly ₹0 — see
+  ADR-0016). Decision made with the client: **build Days 1–2 (design system, UI, onboarding — all
+  backend-free) now; retry the mandate with a different card meanwhile; if still blocked by Day 3,
+  migrate to the Supabase free plan** (verified 2026-08-12: no card, Edge Functions 500K/mo, email
+  OTP, ~1GB storage, 50K MAU — but offline must be hand-built, free projects pause after 7 idle
+  days, no backups, and outgrowing it costs $25/mo where Blaze stays ₹0). Firebase remains the
+  default; nothing Firebase-specific may be written into `lib/` before Day 3's decision.
+- **Launch plan changed: the app launches at a community event in ~10 days via QR-code APK
+  download** (sideload), with the Play release following after the mandatory 14-day closed test.
+  Consequences now binding: the release keystore must be generated before the event APK and later
+  uploaded as the Play app-signing key so sideloaded installs update in place from Play; App Check
+  stays in monitoring mode until the Play migration completes (sideloads fail Play Integrity); the
+  force-update gate is the migration lever. Event attendees double as the 12+ closed-test cohort.
+
 ### Known gaps at the end of this session
 
 Recorded here rather than left as silent `TODO`s (contract §2.7). Full detail in
