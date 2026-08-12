@@ -127,5 +127,111 @@
   "actionGetStarted": "Get started",
   "@actionGetStarted": {
     "description": "Final onboarding slide: primary button leading to registration"
+  },
+  "regTitle": "Membership application",
+  "@regTitle": {
+    "description": "Registration screen title — registering IS applying for membership"
+  },
+  "regSubtitle": "Your application goes to the committee for approval.",
+  "@regSubtitle": {
+    "description": "Registration screen subtitle"
+  },
+  "fieldFullName": "Full name",
+  "@fieldFullName": {
+    "description": "Label: full name field"
+  },
+  "fieldEmail": "Email",
+  "@fieldEmail": {
+    "description": "Label: email field"
+  },
+  "fieldPhone": "Phone (WhatsApp)",
+  "@fieldPhone": {
+    "description": "Label: phone field"
+  },
+  "fieldAddress": "Address",
+  "@fieldAddress": {
+    "description": "Label: address field"
+  },
+  "fieldYearOfBirth": "Year of birth",
+  "@fieldYearOfBirth": {
+    "description": "Label: year of birth — a year only, never a full date (ADR-0007)"
+  },
+  "fieldPassword": "Password",
+  "@fieldPassword": {
+    "description": "Label: password field"
+  },
+  "adultDeclaration": "I confirm I am 18 years of age or older.",
+  "@adultDeclaration": {
+    "description": "Checkbox: the 18+ self-declaration gating account creation (ADR-0007)"
+  },
+  "actionRegister": "Submit application",
+  "@actionRegister": {
+    "description": "Primary button on the registration screen"
+  },
+  "logTitle": "Sign in",
+  "@logTitle": {
+    "description": "Login screen title"
+  },
+  "actionLogin": "Sign in",
+  "@actionLogin": {
+    "description": "Primary button on the login screen"
+  },
+  "otpTitle": "Check your email",
+  "@otpTitle": {
+    "description": "OTP screen title"
+  },
+  "otpSubtitle": "We sent a 6-digit code to {email}. Also check your spam folder.",
+  "@otpSubtitle": {
+    "description": "OTP screen subtitle; {email} is the address the code went to",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "actionVerify": "Verify",
+  "@actionVerify": {
+    "description": "Primary button on the OTP screen"
+  },
+  "resendCode": "Resend code",
+  "@resendCode": {
+    "description": "Button to resend the OTP"
+  },
+  "resendIn": "Resend in {seconds}s",
+  "@resendIn": {
+    "description": "Disabled resend label with countdown; {seconds} is a number",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errRequired": "This field is required.",
+  "@errRequired": {
+    "description": "Validation: empty required field"
+  },
+  "errEmail": "Enter a valid email address.",
+  "@errEmail": {
+    "description": "Validation: malformed email"
+  },
+  "errPhone": "Enter a valid phone number.",
+  "@errPhone": {
+    "description": "Validation: malformed phone"
+  },
+  "errYear": "Enter a valid year.",
+  "@errYear": {
+    "description": "Validation: year of birth out of range"
+  },
+  "errPasswordShort": "Use at least 8 characters.",
+  "@errPasswordShort": {
+    "description": "Validation: password too short"
+  },
+  "errAdultRequired": "Membership requires you to be 18 or older.",
+  "@errAdultRequired": {
+    "description": "Validation: 18+ declaration unchecked"
+  },
+  "backendPending": "Almost there — accounts open shortly. Your details are safe to enter again soon.",
+  "@backendPending": {
+    "description": "Shown while the backend is not yet connected (pre-launch builds only)"
   }
 }

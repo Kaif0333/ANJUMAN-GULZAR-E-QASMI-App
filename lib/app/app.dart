@@ -5,6 +5,7 @@ import '../core/l10n/app_language.dart';
 import '../core/prefs/prefs.dart';
 import '../core/motion/motion_scope.dart';
 import '../core/perf/perf.dart';
+import '../features/auth/presentation/auth_screens.dart';
 import '../features/onboarding/presentation/onboarding_flow.dart';
 import '../features/splash/presentation/splash_screen.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -40,10 +41,30 @@ class AgqApp extends ConsumerStatefulWidget {
 }
 
 class _AgqAppState extends ConsumerState<AgqApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => widget.onReady?.call());
+  }
+
+  /// REG → OTP → shell. Static routes; the auth state machine replaces these
+  /// with go_router redirects once the backend lands (TODO(day-3-backend)).
+  void _toOtp(String email) {
+    _navigator.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            OtpScreen(email: email, onVerified: () => _toShell(email)),
+      ),
+    );
+  }
+
+  void _toShell(String email) {
+    _navigator.currentState!.pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const _BootstrapScreen()),
+      (route) => false,
+    );
   }
 
   @override
@@ -52,6 +73,7 @@ class _AgqAppState extends ConsumerState<AgqApp> {
     final language = ref.watch(localeControllerProvider);
 
     final app = MaterialApp(
+      navigatorKey: _navigator,
       title: Env.flavor.displayName,
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.dark,
@@ -88,10 +110,12 @@ class _AgqAppState extends ConsumerState<AgqApp> {
               false;
           if (seen) return const _BootstrapScreen();
           return OnboardingFlow(
-            // TODO(day-2): route register/login intents to REG/LOG once the
-            // auth screens land; the shell placeholder stands in meanwhile.
             onDone: (register) => Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(builder: (_) => const _BootstrapScreen()),
+              MaterialPageRoute<void>(
+                builder: (_) => register
+                    ? RegisterScreen(onSubmitted: _toOtp)
+                    : LoginScreen(onSubmitted: _toShell),
+              ),
             ),
           );
         },
