@@ -1,6 +1,5 @@
 {
   "@@locale": "ur_Latn",
-
   "appTitle": "Anjuman Gulzar E Qasimi",
   "establishedLine": "Allahabad · Qaim shuda 2024",
   "welcomeTitle": "Anjuman Gulzar E Qasimi mein khush aamdeed",
@@ -21,5 +20,16 @@
   "navMajalis": "Majalis",
   "navNohas": "Nohay",
   "navGallery": "Gallery",
-  "navMore": "Mazeed"
+  "navMore": "Mazeed",
+  "languageEnglish": "English",
+  "languageUrdu": "اردو",
+  "languageRomanUrdu": "Roman Urdu",
+  "alreadyHaveAccount": "Mera account pehle se maujood hai",
+  "obSlide1Title": "Har majlis, aap ki dastaras mein",
+  "obSlide1Body": "Poore ashre ka schedule, maqamat aur auqat — har majlis se pehle yaad-dihani ke saath.",
+  "obSlide2Title": "Nohon ka majmua, hamesha aap ke saath",
+  "obSlide2Body": "Nohay Urdu ya Roman Urdu mein parhiye — offline mehfooz, signal ke baghair bhi.",
+  "obSlide3Title": "Ek anjuman, ek dastavez",
+  "obSlide3Body": "Tasaveer, elanat aur committee — Anjuman ka zinda record, arakeen ke liye.",
+  "actionGetStarted": "Shuru kijiye"
 }

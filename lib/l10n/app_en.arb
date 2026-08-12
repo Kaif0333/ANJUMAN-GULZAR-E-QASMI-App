@@ -1,98 +1,131 @@
 {
   "@@locale": "en",
-
   "appTitle": "Anjuman Gulzar E Qasimi",
   "@appTitle": {
     "description": "The organisation's name. Used as the app title and on the splash screen. Never translated - it is a proper noun; the Urdu file carries the Urdu-script rendering of the same name."
   },
-
   "establishedLine": "Allahabad · Est. 2024",
   "@establishedLine": {
     "description": "Identity line shown under the wordmark on the splash and about screens."
   },
-
   "welcomeTitle": "Welcome to Anjuman Gulzar E Qasimi",
   "@welcomeTitle": {
     "description": "Heading on the welcome screen, shown after the splash."
   },
-
   "welcomeTagline": "Uniting hearts in the love of Ahlulbayt (a.s.) and serving humanity since 2024.",
   "@welcomeTagline": {
     "description": "The organisation's tagline. The honorific (a.s.) is part of the name and must never be dropped or truncated."
   },
-
   "chooseLanguageTitle": "Choose your language",
   "@chooseLanguageTitle": {
     "description": "Heading on the language chooser, shown on first launch."
   },
-
   "chooseLanguageSubtitle": "You can change this at any time.",
   "@chooseLanguageSubtitle": {
     "description": "Reassurance under the language chooser heading."
   },
-
   "actionContinue": "Continue",
   "@actionContinue": {
     "description": "Primary button that advances to the next onboarding step."
   },
-
   "actionNext": "Next",
   "@actionNext": {
     "description": "Advances to the next onboarding slide."
   },
-
   "actionSkip": "Skip",
   "@actionSkip": {
     "description": "Skips the remaining onboarding slides."
   },
-
   "actionRetry": "Try again",
   "@actionRetry": {
     "description": "Retries a failed network operation from an error state."
   },
-
   "greeting": "Assalamu Alaikum",
   "@greeting": {
     "description": "Islamic greeting shown at the top of the home screen. Transliterated, not translated, in every locale."
   },
-
   "offlineNotice": "You are offline. Showing saved content.",
   "@offlineNotice": {
     "description": "Banner shown when the device has no connection and cached content is being displayed."
   },
-
   "applicationUnderReviewTitle": "Your application is being reviewed",
   "@applicationUnderReviewTitle": {
     "description": "Heading on the membership application status card while status is pending. Tone must be calm and dignified - never apologetic, never urgent."
   },
-
   "applicationUnderReviewBody": "The committee will review your application. In the meantime you can read the Noha library and browse the gallery.",
   "@applicationUnderReviewBody": {
     "description": "Body of the pending status card. It must name exactly what the member CAN do while waiting, because those two sections are open to pending members."
   },
-
   "lockedFeatureTitle": "Available after approval",
   "@lockedFeatureTitle": {
     "description": "Heading of the bottom sheet shown when a pending member taps a locked destination."
   },
-
   "lockedFeatureBody": "This section opens once the committee approves your membership. We will notify you as soon as it does.",
   "@lockedFeatureBody": {
     "description": "Body of the locked-feature sheet. Must read as an invitation, never as a refusal."
   },
-
   "navHome": "Home",
-  "@navHome": { "description": "Bottom navigation label for the home tab." },
-
+  "@navHome": {
+    "description": "Bottom navigation label for the home tab."
+  },
   "navMajalis": "Majalis",
-  "@navMajalis": { "description": "Bottom navigation label for the majlis and events tab." },
-
+  "@navMajalis": {
+    "description": "Bottom navigation label for the majlis and events tab."
+  },
   "navNohas": "Nohas",
-  "@navNohas": { "description": "Bottom navigation label for the Noha library tab." },
-
+  "@navNohas": {
+    "description": "Bottom navigation label for the Noha library tab."
+  },
   "navGallery": "Gallery",
-  "@navGallery": { "description": "Bottom navigation label for the photo and video gallery tab." },
-
+  "@navGallery": {
+    "description": "Bottom navigation label for the photo and video gallery tab."
+  },
   "navMore": "More",
-  "@navMore": { "description": "Bottom navigation label for the overflow tab holding committee, donation, about and settings." }
+  "@navMore": {
+    "description": "Bottom navigation label for the overflow tab holding committee, donation, about and settings."
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "Language chooser: the English option, always shown in English"
+  },
+  "languageUrdu": "اردو",
+  "@languageUrdu": {
+    "description": "Language chooser: the Urdu option, always shown in Urdu script regardless of app language"
+  },
+  "languageRomanUrdu": "Roman Urdu",
+  "@languageRomanUrdu": {
+    "description": "Language chooser: the Roman Urdu option, shown in Latin script"
+  },
+  "alreadyHaveAccount": "I already have an account",
+  "@alreadyHaveAccount": {
+    "description": "Welcome screen: text button that goes to login instead of registration"
+  },
+  "obSlide1Title": "Every majlis, in your hand",
+  "@obSlide1Title": {
+    "description": "Onboarding slide 1 title: the majalis schedule"
+  },
+  "obSlide1Body": "The full season schedule, venues and timings — with a reminder before each majlis begins.",
+  "@obSlide1Body": {
+    "description": "Onboarding slide 1 body"
+  },
+  "obSlide2Title": "The Noha library, always with you",
+  "@obSlide2Title": {
+    "description": "Onboarding slide 2 title: the noha library"
+  },
+  "obSlide2Body": "Read nohas in Urdu or Roman Urdu — saved for offline, even without a signal.",
+  "@obSlide2Body": {
+    "description": "Onboarding slide 2 body"
+  },
+  "obSlide3Title": "One community, one record",
+  "@obSlide3Title": {
+    "description": "Onboarding slide 3 title: gallery, announcements, committee"
+  },
+  "obSlide3Body": "Photographs, announcements and the committee — the living record of the Anjuman, for its members.",
+  "@obSlide3Body": {
+    "description": "Onboarding slide 3 body"
+  },
+  "actionGetStarted": "Get started",
+  "@actionGetStarted": {
+    "description": "Final onboarding slide: primary button leading to registration"
+  }
 }

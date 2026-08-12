@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'core/env/flavor.dart';
 import 'core/perf/perf.dart';
+import 'core/prefs/prefs.dart';
+import 'core/shaders/shader_cache.dart';
 import 'theme/nastaliq_metrics.dart';
 import 'theme/tokens/colors.dart';
 import 'ui/ui.dart';
@@ -74,19 +77,25 @@ Future<void> bootstrap(Flavor flavor) async {
     }
   });
 
+  // Shader compilation overlaps the splash animation (AC-SPL-4).
+  unawaited(ShaderCache.ensureLoaded());
+
   // Tier classification + jank watchdog — Day 1, never retrofitted (07 §7).
   final perf = await Perf.init();
+
+  // One prefs instance for the whole app, injected at the composition root.
+  final prefs = await SharedPreferences.getInstance();
 
   // The measured natural line-height of the bundled faces. Deliberately after
   // ensureInitialized and before runApp so the very first Urdu paint is
   // correct rather than corrected.
   final metrics = AGQNastaliqMetrics.probe();
 
-  // TODO(day-2): load persisted prefs (language, onboarding seen).
   // TODO(day-3): backend init (Firebase or Supabase — gate decision pending).
 
   runApp(
     ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: AgqApp(
         perf: perf,
         metrics: metrics,

@@ -1,6 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../core/env/flavor.dart';
+import '../core/l10n/app_language.dart';
+import '../core/prefs/prefs.dart';
 import '../core/motion/motion_scope.dart';
 import '../core/perf/perf.dart';
+import '../features/onboarding/presentation/onboarding_flow.dart';
 import '../features/splash/presentation/splash_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
@@ -16,7 +21,7 @@ import '../ui/ui.dart';
 /// demote mid-session), the themed [MaterialApp], and [MotionScope] inside the
 /// builder where MediaQuery exists. Day 2 replaces [MaterialApp] with
 /// `MaterialApp.router` + the go_router table (docs/03-ARCHITECTURE.md §6).
-class AgqApp extends StatefulWidget {
+class AgqApp extends ConsumerStatefulWidget {
   const AgqApp({super.key, this.perf, this.metrics, this.onReady});
 
   /// Null only in widget tests, where the tier defaults to B and no watchdog
@@ -31,10 +36,10 @@ class AgqApp extends StatefulWidget {
   final VoidCallback? onReady;
 
   @override
-  State<AgqApp> createState() => _AgqAppState();
+  ConsumerState<AgqApp> createState() => _AgqAppState();
 }
 
-class _AgqAppState extends State<AgqApp> {
+class _AgqAppState extends ConsumerState<AgqApp> {
   @override
   void initState() {
     super.initState();
@@ -44,13 +49,21 @@ class _AgqAppState extends State<AgqApp> {
   @override
   Widget build(BuildContext context) {
     final metrics = widget.metrics ?? AGQNastaliqMetrics.fallback;
+    final language = ref.watch(localeControllerProvider);
 
     final app = MaterialApp(
       title: Env.flavor.displayName,
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.dark,
       darkTheme: AgqTheme.dark(metrics: metrics),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      // null until the chooser is visited — the system locale resolves.
+      locale: language?.locale,
+      localizationsDelegates: const [
+        // BEFORE the global delegates: first supporting delegate wins, and
+        // this one forces LTR for ur_Latn only (docs/16 §E).
+        UrLatnWidgetsLocalizationsDelegate(),
+        ...AppLocalizations.localizationsDelegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) {
         final reduced = MediaQuery.disableAnimationsOf(context);
@@ -68,7 +81,21 @@ class _AgqAppState extends State<AgqApp> {
               MotionScope(reduced: reduced, tier: tier, child: child!),
         );
       },
-      home: SplashScreen(next: (_) => const _BootstrapScreen()),
+      home: SplashScreen(
+        next: (context) {
+          final seen =
+              ref.read(sharedPreferencesProvider).getBool('onboardingSeen') ??
+              false;
+          if (seen) return const _BootstrapScreen();
+          return OnboardingFlow(
+            // TODO(day-2): route register/login intents to REG/LOG once the
+            // auth screens land; the shell placeholder stands in meanwhile.
+            onDone: (register) => Navigator.of(context).pushReplacement(
+              MaterialPageRoute<void>(builder: (_) => const _BootstrapScreen()),
+            ),
+          );
+        },
+      ),
     );
 
     final perf = widget.perf;

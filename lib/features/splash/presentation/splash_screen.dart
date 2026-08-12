@@ -1,5 +1,6 @@
 import 'dart:ui' show FragmentShader;
 
+import '../../../core/brand/alam_mark.dart';
 import '../../../core/motion/motion_scope.dart';
 import '../../../core/perf/perf.dart';
 import '../../../core/shaders/shader_cache.dart';
@@ -208,29 +209,7 @@ class _StandardMarkPainter extends CustomPainter {
   final bool rtl;
   final FragmentShader? shader;
 
-  static Path _mark(Size s) {
-    final w = s.width, h = s.height;
-    // An abstract standard: pole, diamond finial, two banner arcs and a base.
-    // Deliberately geometric — see the class note on SplashScreen.
-    return Path()
-      // pole
-      ..moveTo(w * 0.5, h * 0.16)
-      ..lineTo(w * 0.5, h * 0.86)
-      // base
-      ..moveTo(w * 0.34, h * 0.86)
-      ..lineTo(w * 0.66, h * 0.86)
-      // diamond finial
-      ..moveTo(w * 0.5, h * 0.04)
-      ..lineTo(w * 0.58, h * 0.12)
-      ..lineTo(w * 0.5, h * 0.20)
-      ..lineTo(w * 0.42, h * 0.12)
-      ..close()
-      // banner arcs, sweeping from the pole
-      ..moveTo(w * 0.5, h * 0.30)
-      ..cubicTo(w * 0.78, h * 0.28, w * 0.86, h * 0.44, w * 0.80, h * 0.56)
-      ..moveTo(w * 0.5, h * 0.38)
-      ..cubicTo(w * 0.30, h * 0.37, w * 0.22, h * 0.48, w * 0.26, h * 0.58);
-  }
+  static Path _mark(Size s) => AlamMark.path(s);
 
   @override
   void paint(Canvas canvas, Size size) {

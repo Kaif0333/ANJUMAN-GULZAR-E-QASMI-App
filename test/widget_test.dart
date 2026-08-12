@@ -1,23 +1,34 @@
 import 'package:anjuman_gulzar_e_qasmi/app/app.dart';
 import 'package:anjuman_gulzar_e_qasmi/core/env/flavor.dart';
+import 'package:anjuman_gulzar_e_qasmi/core/prefs/prefs.dart';
 import 'package:anjuman_gulzar_e_qasmi/l10n/generated/app_localizations.dart';
-import 'package:anjuman_gulzar_e_qasmi/ui/ui.dart' show Locale;
+import 'package:anjuman_gulzar_e_qasmi/ui/ui.dart'
+    show Locale, VoidCallback, Widget;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() {
+  late SharedPreferences prefs;
+
+  setUp(() async {
     Env.debugReset();
     Env.init(Flavor.dev);
+    SharedPreferences.setMockInitialValues({});
+    prefs = await SharedPreferences.getInstance();
   });
 
   tearDown(Env.debugReset);
 
-  testWidgets('boots and renders the wordmark and identity line', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const ProviderScope(child: AgqApp()));
-    await tester.pumpAndSettle();
+  Widget app({VoidCallback? onReady}) => ProviderScope(
+    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    child: AgqApp(onReady: onReady),
+  );
+
+  testWidgets('splash renders the wordmark, then first run lands on '
+      'onboarding', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pump(const Duration(milliseconds: 1000));
 
     // Assert against the ARB strings, never a hardcoded copy of them — the
     // identity line is client-supplied fact and must have exactly one source.
@@ -27,20 +38,23 @@ void main() {
       find.textContaining(l10n.establishedLine.toUpperCase()),
       findsOneWidget,
     );
+
+    // Splash completes → onboardingSeen is false → the welcome page.
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.welcomeTitle), findsOneWidget);
+    expect(find.text(l10n.alreadyHaveAccount), findsOneWidget);
   });
 
   testWidgets('releases the deferred first frame via onReady', (tester) async {
     var ready = false;
-    await tester.pumpWidget(
-      ProviderScope(child: AgqApp(onReady: () => ready = true)),
-    );
-    await tester.pumpAndSettle();
-
+    await tester.pumpWidget(app(onReady: () => ready = true));
+    await tester.pump();
     expect(
       ready,
       isTrue,
       reason: 'onReady must fire or the splash never clears',
     );
+    await tester.pumpAndSettle();
   });
 
   test(

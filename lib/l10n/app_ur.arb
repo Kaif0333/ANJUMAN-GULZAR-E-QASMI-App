@@ -1,6 +1,5 @@
 {
   "@@locale": "ur",
-
   "appTitle": "انجمن گلزارِ قاسمی",
   "establishedLine": "الٰہ آباد · قائم شدہ 2024",
   "welcomeTitle": "انجمن گلزارِ قاسمی میں خوش آمدید",
@@ -21,5 +20,16 @@
   "navMajalis": "مجالس",
   "navNohas": "نوحے",
   "navGallery": "گیلری",
-  "navMore": "مزید"
+  "navMore": "مزید",
+  "languageEnglish": "English",
+  "languageUrdu": "اردو",
+  "languageRomanUrdu": "Roman Urdu",
+  "alreadyHaveAccount": "میرا اکاؤنٹ پہلے سے موجود ہے",
+  "obSlide1Title": "ہر مجلس، آپ کی دسترس میں",
+  "obSlide1Body": "پورے عشرے کا شیڈول، مقامات اور اوقات — ہر مجلس سے پہلے یاددہانی کے ساتھ۔",
+  "obSlide2Title": "نوحوں کا مجموعہ، ہمیشہ آپ کے ساتھ",
+  "obSlide2Body": "نوحے اردو یا رومن اردو میں پڑھیے — آف لائن محفوظ، سگنل کے بغیر بھی۔",
+  "obSlide3Title": "ایک انجمن، ایک دستاویز",
+  "obSlide3Body": "تصاویر، اعلانات اور کمیٹی — انجمن کا زندہ ریکارڈ، اراکین کے لیے۔",
+  "actionGetStarted": "شروع کیجیے"
 }
