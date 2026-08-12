@@ -1,7 +1,7 @@
 # 10 — Edge-Case Register
 
 > **Status:** Authoritative for behaviour in abnormal conditions. This document enumerates every
-> known way the Anjuman Gulzar-e-Qasmi app can be pushed off its happy path, and fixes the **required**
+> known way the Anjuman Gulzar E Qasimi app can be pushed off its happy path, and fixes the **required**
 > behaviour for each. It sits at authority level 3 alongside `02-SPECIFICATION.md`: where the spec says
 > what a screen does, this document says what it does when the input is hostile, the network is gone,
 > the clock is wrong, two admins act at once, or the content is half-translated. An agent implementing

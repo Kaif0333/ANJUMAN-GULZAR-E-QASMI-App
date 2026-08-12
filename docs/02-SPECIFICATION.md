@@ -925,7 +925,7 @@ compositions.
 
 | Order | Block |
 |---|---|
-| 1 | Collapsing header: Alam (Hero from splash) scaling 1.0 → 0.58, title `Anjuman Gulzar-e-Qasmi` 26 → 18 sp, `letterSpacing` 0.4 → 1.6, a 1 px `#C8102E` hairline fading in only above `t > 0.85` |
+| 1 | Collapsing header: Alam (Hero from splash) scaling 1.0 → 0.58, title `Anjuman Gulzar E Qasimi` 26 → 18 sp, `letterSpacing` 0.4 → 1.6, a 1 px `#C8102E` hairline fading in only above `t > 0.85` |
 | 2 | **Application status card** (the `APS` card in compact form, tappable → `APS`) |
 | 3 | Section `Open to you now` — two large tiles: **Noha library** (count) and **Gallery** (album count) |
 | 4 | `Recently added nohas` — horizontal row of 5 |
@@ -2245,9 +2245,9 @@ characters, and ends with the deep link on its own line.
 
 | Source | Text (en) |
 |---|---|
-| `MJD` | `{title}\n{hijriLabel} · {gregorianDate}\n{time} · {venueName}\n\nAnjuman Gulzar-e-Qasmi\n{https://…/e/{id}}` |
-| `AND` | `{title}\n\n{first 200 chars of body}…\n\nAnjuman Gulzar-e-Qasmi\n{https://…/a/{id}}` |
-| `NHR` | `{title}\n\n{full lyrics in the currently displayed script}\n\nAnjuman Gulzar-e-Qasmi\n{https://…/n/{id}}` |
+| `MJD` | `{title}\n{hijriLabel} · {gregorianDate}\n{time} · {venueName}\n\nAnjuman Gulzar E Qasimi\n{https://…/e/{id}}` |
+| `AND` | `{title}\n\n{first 200 chars of body}…\n\nAnjuman Gulzar E Qasimi\n{https://…/a/{id}}` |
+| `NHR` | `{title}\n\n{full lyrics in the currently displayed script}\n\nAnjuman Gulzar E Qasimi\n{https://…/n/{id}}` |
 | `GAV` | the image file alone, no text |
 | `DON` | `{payeeName}\nUPI: {upiId}\n{registrationNumber}\n\n{https://…/donate}` — **no amount, no `upi://` URI** |
 | `YTL` | the plain YouTube watch URL |

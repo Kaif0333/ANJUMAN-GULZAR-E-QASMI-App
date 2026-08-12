@@ -1,4 +1,4 @@
-# R8 / ProGuard rules — Anjuman Gulzar-e-Qasmi
+# R8 / ProGuard rules — Anjuman Gulzar E Qasimi
 #
 # R8 is enabled for release builds (isMinifyEnabled = true). In 2026 most rules
 # ship with the libraries themselves via consumer-rules.pro in their AARs, so

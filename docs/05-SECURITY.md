@@ -619,7 +619,7 @@ service cloud.firestore { match /databases/{database}/documents {
 Member notice template — **translate to `ur` and `ur_Latn` before launch, not during an incident:**
 
 ```
-Subject: Important notice about your Anjuman Gulzar-e-Qasmi account
+Subject: Important notice about your Anjuman Gulzar E Qasimi account
 On [DATE] we became aware that [PLAIN DESCRIPTION OF WHAT HAPPENED].
 What was involved: [ITEMISED — e.g. name, phone number, address].
 What was NOT involved: [e.g. passwords, payment information — we hold none].
@@ -627,7 +627,7 @@ What we have done: [containment steps, with times].
 What you should do: [specific and actionable, or "no action is required"].
 We have informed the Data Protection Board of India as required by law.
 Questions: [GRIEVANCE OFFICER], [EMAIL], [PHONE]. We reply within [N] working days.
-— Anjuman Gulzar-e-Qasmi, Allahabad
+— Anjuman Gulzar E Qasimi, Allahabad
 ```
 
 Google Play and Apple require **no** breach notification. Never delay the member notice for a store.

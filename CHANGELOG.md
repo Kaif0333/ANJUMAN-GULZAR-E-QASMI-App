@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the Anjuman Gulzar-e-Qasmi app are recorded in this file.
+All notable changes to the Anjuman Gulzar E Qasimi app are recorded in this file.
 
 The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -295,7 +295,7 @@ rules-unit tests in the same commit (contract §2.5).
 
 ### Fixed (2026-08-12) — organisation identity corrected across the repository
 
-The client supplied the verified identity on 2026-08-12: **Anjuman Gulzar-e-Qasmi** (romanisation
+The client supplied the verified identity on 2026-08-12: **Anjuman Gulzar E Qasimi** (romanisation
 explicitly confirmed), **Allahabad / Prayagraj**, established **2024** — not 1933, which the initial
 research had wrongly assumed from a different organisation. The city was already correct; the year
 was wrong in 33 places across 13 files, all corrected in one commit: the three ARB files (with
@@ -321,7 +321,9 @@ Recorded here rather than left as silent `TODO`s (contract §2.7). Full detail i
   approval, no email, no push, no photographs and no account deletion — the last of which makes the
   app Play-ineligible outright. Blaze retains the same free allowances; expected cost is ₹0.
 - ~~The organisation's identity is wrong throughout the repository~~ — **resolved 2026-08-12**; see
-  the Fixed entry above. Established **2024**, Allahabad/Prayagraj, romanisation "Qasmi" confirmed.
+  the Fixed entry above. Established **2024**, Allahabad/Prayagraj; display name **"Anjuman Gulzar
+  E Qasimi"** (capital E, spaces, Qasimi-with-i — confirmed by the client after a contradictory
+  first answer; internal package identifiers deliberately keep the old romanisation, see `16` §K).
 - The three `tool/check_*.dart` CI guards specified by the audit (layer boundaries, Material imports,
   token usage) are **not written**. The Material guard currently runs as a `grep` step in CI, which
   catches the common case but not an aliased import.

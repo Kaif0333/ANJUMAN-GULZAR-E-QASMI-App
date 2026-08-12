@@ -316,7 +316,7 @@ and appends to `history`** — a rejected member is never at a dead end.
   "description": { "en": "Nightly majlis followed by nauha and matam until Fajr.",
                    "urLatn": "Raat ki majlis, baad mein nauha aur matam Fajr tak." },
   "speaker": { "en": "Maulana Sayyid Ali Naqi", "ur": "مولانا سید علی نقی" },
-  "venueName": { "en": "Imambargah Gulzar-e-Qasmi, Chowk", "ur": "امام بارگاہ گلزار قاسمی، چوک" },
+  "venueName": { "en": "Imambargah Gulzar E Qasimi, Chowk", "ur": "امام بارگاہ گلزار قاسمی، چوک" },
   "startAt": {"_seconds":1789930800,"_nanoseconds":0}, "endAt": {"_seconds":1789948800,"_nanoseconds":0},
   "tzId": "Asia/Kolkata", "localDayKey": "2026-09-08", "crossesMidnight": true,
   "hijri": { "y": 1448, "m": 1, "d": 10, "source": "admin",
@@ -435,7 +435,7 @@ valuable denormalisation in the model: 250 nohas × ~4 KB of lyrics ≈ 1 MB, so
 ```json
 // nohas/Nh42kQ
 { "title": { "en": "Ghareeb-ul-Watan", "ur": "غریب الوطن", "urLatn": "Ghareeb-ul-Watan" },
-  "poet": "Mir Anees", "reciter": "Anjuman Gulzar-e-Qasmi", "tags": ["muharram","imam-hussain"],
+  "poet": "Mir Anees", "reciter": "Anjuman Gulzar E Qasimi", "tags": ["muharram","imam-hussain"],
   "searchTokens": ["ghareeb","ul","watan","ghareebulwatan","anees","muharram","غریب","الوطن"],
   "featured": true, "hasRoman": true, "sortOrder": 120, "status": "published",
   "missingLocales": [], "createdAt": {"_seconds":1786000000,"_nanoseconds":0},
@@ -562,7 +562,7 @@ half-fails. Denormalised at all because the album grid would otherwise need one 
 ```json
 // config/donation
 { "qrAssetPath": "assets/donation/upi_qr.png", "qrRemoteUrl": null,
-  "upiId": "anjumangulzarqasmi@examplebank", "payeeName": "Anjuman Gulzar-e-Qasmi",
+  "upiId": "anjumangulzarqasmi@examplebank", "payeeName": "Anjuman Gulzar E Qasimi",
   "instructions": { "en": "Contributions support majlis arrangements, sabeel and community relief.",
                     "ur": "…", "urLatn": "…" }, "registrationNumber": "UP/SOC/2024/00742" }
 // config/calendar

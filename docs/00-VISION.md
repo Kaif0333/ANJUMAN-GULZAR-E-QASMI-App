@@ -11,7 +11,7 @@
 
 ## 1. The institution
 
-**Anjuman Gulzar-e-Qasmi** was established in **2024** in Allahabad (Prayagraj), Uttar Pradesh. It
+**Anjuman Gulzar E Qasimi** was established in **2024** in Allahabad (Prayagraj), Uttar Pradesh. It
 is a Shia Muslim community organisation whose central work is **azadari** — the organised mourning
 of Imam Husain (a.s.) and the Ahlulbayt (a.s.). Its identity mark is the silver **Alam**, the battle
 standard. Its stated purpose, in its own words: *"Uniting hearts in the love of Ahlulbayt (a.s.) and

@@ -81,7 +81,7 @@ Occasion label           : Shab-e-Ashur
 Date · start · end       : 8 September 2026 · 11:00 PM · 4:00 AM
 Hijri date               : 10 Muharram 1448
 Speaker (En / Ur)        : Maulana Sayyid Ali Naqi / مولانا سید علی نقی
-Venue name (En / Ur)     : Imambargah Gulzar-e-Qasmi, Chowk / امام بارگاہ گلزار قاسمی، چوک
+Venue name (En / Ur)     : Imambargah Gulzar E Qasimi, Chowk / امام بارگاہ گلزار قاسمی، چوک
 Google Maps link         : https://maps.app.goo.gl/exampleGulzarQasmi
 Description (En / Ur)    : Nightly majlis followed by nauha and matam until Fajr. / (blank)
 Photo? · Notification?   : Yes — alam-1447.jpg  ·  Yes
@@ -142,7 +142,7 @@ new one is genuinely needed, ask for it to be added to this table rather than ty
 ```
 NOHA ENTRY
 Title (En / Ur / Roman) :  /  /
-Poet · Reciter · Tags   :   Mir Anees · Anjuman Gulzar-e-Qasmi · muharram, imam-hussain
+Poet · Reciter · Tags   :   Mir Anees · Anjuman Gulzar E Qasimi · muharram, imam-hussain
 URDU LYRICS             :   one line per line, blank line between stanzas
 ROMAN URDU LYRICS       :   the same poem in English letters — NOT a translation
 ```
@@ -249,7 +249,7 @@ Agreed to their number being shown?  :  Yes / No
 
 ```
 DONATION DETAILS
-UPI ID · exact name on the account  :   anjumangulzarqasmi@examplebank · Anjuman Gulzar-e-Qasmi
+UPI ID · exact name on the account  :   anjumangulzarqasmi@examplebank · Anjuman Gulzar E Qasimi
 Society / trust registration number :   e.g. UP/SOC/2024/00742
 QR code image                       :   PNG, at least 800 x 800, plain white background
 How the funds are used (En/Ur/Rom)  :  /  /

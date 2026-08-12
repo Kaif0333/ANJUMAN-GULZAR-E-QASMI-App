@@ -1,14 +1,14 @@
-# Anjuman Gulzar-e-Qasmi — Project Instructions
+# Anjuman Gulzar E Qasimi — Project Instructions
 
 ## What this project is
 
-The official **Phase 1 production mobile app** for **Anjuman Gulzar-e-Qasmi**, a Shia Muslim
+The official **Phase 1 production mobile app** for **Anjuman Gulzar E Qasimi**, a Shia Muslim
 community organisation in **Allahabad (Prayagraj), India, established 2024**. This is a **real
 client project** shipping to Google Play, with the same Flutter codebase staying iOS-ready for an
 App Store release shortly after.
 
 > **Identity facts — client-confirmed 2026-08-12** (`docs/16-RESEARCH-FINDINGS.md` §K):
-> name **Anjuman Gulzar-e-Qasmi** (that romanisation, confirmed), city **Allahabad / Prayagraj**
+> name **Anjuman Gulzar E Qasimi** (that romanisation, confirmed), city **Allahabad / Prayagraj**
 > (both accepted; brand copy uses Allahabad), established **2024** — *not* 1933, which earlier
 > research wrongly assumed. If a `1933` survives anywhere, it is a bug; fix it, do not propagate it.
 > The organisation is new; never imply decades of institutional history in copy.

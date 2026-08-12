@@ -1,4 +1,4 @@
-# Anjuman Gulzar-e-Qasmi — Official App
+# Anjuman Gulzar E Qasimi — Official App
 
 > ## ⛔ Read [`docs/15-AI-EXECUTION-CONTRACT.md`](docs/15-AI-EXECUTION-CONTRACT.md) before you contribute a single line.
 >
@@ -17,7 +17,7 @@
 
 ## What this is
 
-The **Phase 1 production mobile app** for **Anjuman Gulzar-e-Qasmi**, a Shia Muslim community
+The **Phase 1 production mobile app** for **Anjuman Gulzar E Qasimi**, a Shia Muslim community
 organisation in Allahabad / Prayagraj, India, established **2024**. A real client project, shipping to
 **Google Play first**, with the same codebase kept **iOS-ready**.
 
@@ -323,7 +323,7 @@ The full set is in the contract; these are the ones broken most often.
 
 ## Ownership
 
-This app belongs to **Anjuman Gulzar-e-Qasmi**, not to a developer and not to one volunteer's Google
+This app belongs to **Anjuman Gulzar E Qasimi**, not to a developer and not to one volunteer's Google
 account. Every credential, key, account and asset is documented and handed over
 (`docs/11-RELEASE-PLAYBOOK.md`). Nothing about this app may depend on one person.
 

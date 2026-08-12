@@ -59,7 +59,7 @@ android {
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "Anjuman Gulzar-e-Qasmi")
+            resValue("string", "app_name", "Anjuman Gulzar E Qasimi")
         }
     }
 

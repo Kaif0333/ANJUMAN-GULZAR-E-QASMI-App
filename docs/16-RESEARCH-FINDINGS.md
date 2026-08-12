@@ -543,7 +543,7 @@ verified identity facts, supplied directly by the client in conversation on 2026
 
 | Fact | Value | Note |
 |---|---|---|
-| Name | **Anjuman Gulzar-e-Qasmi** | Romanisation explicitly confirmed ("Qasmi", not "Qasimi"). Urdu: «انجمن گلزار قاسمی». |
+| Name | **Anjuman Gulzar E Qasimi** | Exact display form confirmed by the client 2026-08-12: capital E, spaces (no hyphens), "Qasimi" with the i. An earlier message in the same session said "Qasmi"; the contradiction was put back to the client explicitly and **"Anjuman Gulzar E Qasimi" is the final answer**. Urdu form is the logo's own: «انجمن گلزار قاسمی». Internal identifiers (`applicationId org.anjumangulzareqasmi.app`, Dart package `anjuman_gulzar_e_qasmi`, the GitHub repo name, the client requirements filename) deliberately keep the old romanisation — they are never user-visible and renaming them is pure risk. |
 | City | **Allahabad / Prayagraj**, Uttar Pradesh | Both names accepted by the client. Brand copy and the identity line use *Allahabad*; formal/legal text may use *Prayagraj (Allahabad)*. |
 | Established | **2024** | **Not 1933.** The earlier year came from research into a different organisation and was corrected across 46 sites in one commit (see CHANGELOG, 2026-08-12). |
 

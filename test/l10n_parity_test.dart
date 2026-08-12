@@ -33,10 +33,8 @@ void main() {
 
   /// Placeholders such as {count} or {name}, which must match exactly or the
   /// generated method signatures diverge between locales.
-  Set<String> placeholders(String value) => RegExp(r'\{(\w+)')
-      .allMatches(value)
-      .map((m) => m.group(1)!)
-      .toSet();
+  Set<String> placeholders(String value) =>
+      RegExp(r'\{(\w+)').allMatches(value).map((m) => m.group(1)!).toSet();
 
   late final Map<String, dynamic> templateArb;
   late final Set<String> templateKeys;
@@ -70,28 +68,29 @@ void main() {
       });
 
       test('has no missing keys', () {
-        final missing = templateKeys.difference(messageKeys(readArb(fileName)))
-            .toList()
-          ..sort();
+        final missing =
+            templateKeys.difference(messageKeys(readArb(fileName))).toList()
+              ..sort();
         expect(
           missing,
           isEmpty,
           reason: fileName == 'app_ur_Latn.arb'
               ? 'MISSING ROMAN URDU STRINGS. These would silently render in the '
-                  'Urdu Arabic script to a reader who may not read it. '
-                  'See docs/16-RESEARCH-FINDINGS.md §E.'
+                    'Urdu Arabic script to a reader who may not read it. '
+                    'See docs/16-RESEARCH-FINDINGS.md §E.'
               : 'Missing Urdu translations for: ',
         );
       });
 
       test('has no extra keys', () {
-        final extra = messageKeys(readArb(fileName)).difference(templateKeys)
-            .toList()
-          ..sort();
+        final extra = messageKeys(
+          readArb(fileName),
+        ).difference(templateKeys).toList()..sort();
         expect(
           extra,
           isEmpty,
-          reason: 'Keys not present in $template — remove them or add them to '
+          reason:
+              'Keys not present in $template — remove them or add them to '
               'the template first.',
         );
       });
@@ -114,10 +113,13 @@ void main() {
 
       test('no value is left empty', () {
         final arb = readArb(fileName);
-        final blank = templateKeys
-            .where((k) => arb[k] is String && (arb[k] as String).trim().isEmpty)
-            .toList()
-          ..sort();
+        final blank =
+            templateKeys
+                .where(
+                  (k) => arb[k] is String && (arb[k] as String).trim().isEmpty,
+                )
+                .toList()
+              ..sort();
         expect(blank, isEmpty, reason: 'Untranslated placeholders left blank.');
       });
     });

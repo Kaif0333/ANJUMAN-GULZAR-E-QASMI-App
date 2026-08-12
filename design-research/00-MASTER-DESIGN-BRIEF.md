@@ -1,5 +1,5 @@
 # 00 — MASTER DESIGN BRIEF
-## Anjuman Gulzar-e-Qasmi · Flutter (Android + iOS) · the document we open before every screen
+## Anjuman Gulzar E Qasimi · Flutter (Android + iOS) · the document we open before every screen
 
 This is not a summary of the nine research dossiers. It is the **decision record**. Where the
 research offered options, a choice has been made here and the alternatives are named and rejected.

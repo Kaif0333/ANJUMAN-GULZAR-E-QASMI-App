@@ -12,7 +12,7 @@ enum Flavor {
   ),
   prod(
     name: 'prod',
-    displayName: 'Anjuman Gulzar-e-Qasmi',
+    displayName: 'Anjuman Gulzar E Qasimi',
     androidApplicationId: 'org.anjumangulzareqasmi.app',
   );
 

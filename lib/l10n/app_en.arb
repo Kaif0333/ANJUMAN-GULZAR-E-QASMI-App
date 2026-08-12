@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
 
-  "appTitle": "Anjuman Gulzar-e-Qasmi",
+  "appTitle": "Anjuman Gulzar E Qasimi",
   "@appTitle": {
     "description": "The organisation's name. Used as the app title and on the splash screen. Never translated - it is a proper noun; the Urdu file carries the Urdu-script rendering of the same name."
   },
@@ -11,7 +11,7 @@
     "description": "Identity line shown under the wordmark on the splash and about screens."
   },
 
-  "welcomeTitle": "Welcome to Anjuman Gulzar-e-Qasmi",
+  "welcomeTitle": "Welcome to Anjuman Gulzar E Qasimi",
   "@welcomeTitle": {
     "description": "Heading on the welcome screen, shown after the splash."
   },

@@ -13,7 +13,9 @@ void main() {
 
   tearDown(Env.debugReset);
 
-  testWidgets('boots and renders the wordmark and identity line', (tester) async {
+  testWidgets('boots and renders the wordmark and identity line', (
+    tester,
+  ) async {
     await tester.pumpWidget(const ProviderScope(child: AgqApp()));
     await tester.pumpAndSettle();
 
@@ -34,15 +36,22 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(ready, isTrue, reason: 'onReady must fire or the splash never clears');
-  });
-
-  test('Env.init cross-checks the entrypoint flavor against the build flavor', () {
-    Env.debugReset();
     expect(
-      () => Env.init(Flavor.prod, buildFlavor: 'dev'),
-      throwsA(isA<AssertionError>()),
-      reason: 'a prod entrypoint built with --flavor dev must fail loudly',
+      ready,
+      isTrue,
+      reason: 'onReady must fire or the splash never clears',
     );
   });
+
+  test(
+    'Env.init cross-checks the entrypoint flavor against the build flavor',
+    () {
+      Env.debugReset();
+      expect(
+        () => Env.init(Flavor.prod, buildFlavor: 'dev'),
+        throwsA(isA<AssertionError>()),
+        reason: 'a prod entrypoint built with --flavor dev must fail loudly',
+      );
+    },
+  );
 }

@@ -52,7 +52,7 @@ keytool -genkeypair -v \
   -keystore agq-upload.jks -storetype PKCS12 \
   -keyalg RSA -keysize 4096 -validity 10000 \
   -alias agq-upload \
-  -dname "CN=Anjuman Gulzar-e-Qasmi, OU=App, O=Anjuman Gulzar-e-Qasmi, L=Prayagraj, ST=Uttar Pradesh, C=IN"
+  -dname "CN=Anjuman Gulzar E Qasimi, OU=App, O=Anjuman Gulzar E Qasimi, L=Prayagraj, ST=Uttar Pradesh, C=IN"
 ```
 
 `-validity 10000` ≈ 27 years, past Play's "valid beyond 22 Oct 2033" requirement. Passphrase ≥ 20
@@ -282,7 +282,7 @@ Steps 1–7 are **Day 0**. Step 12 is **Day 3** and is the most schedule-critica
 | 1 | Create the developer account | **Personal**, $25 one-time (client decision 6). Legal name must match the ID. |
 | 2 | Identity verification | Government ID + address; can take 48 h. Nothing else starts until it clears. |
 | 3 | **Developer verification** | Separate from step 2. Must be complete by **30 Sep 2026** or face global removal (§A2). Confirm *both* show verified. |
-| 4 | Account details | Developer name `Anjuman Gulzar-e-Qasmi`; support email a mailbox the committee actually reads; website = the Firebase Hosting URL. |
+| 4 | Account details | Developer name `Anjuman Gulzar E Qasimi`; support email a mailbox the committee actually reads; website = the Firebase Hosting URL. |
 | 5 | Create app | Default language **English (India) – en-IN**, type **App**, **Free** (irreversible — a free app can never become paid). |
 | 6 | **Enrol in Play App Signing** | Now, at creation. Copy both SHA-256 fingerprints into Firebase and `assetlinks.json` (§2.4). |
 | 7 | Recruit testers | **≥ 16 people** for a 12-tester requirement (§6.1). Collect exact Google account addresses. |
@@ -371,12 +371,12 @@ absent from the store-listing language picker (`UNVERIFIED` — check at submiss
 paragraph inside the en-IN description instead. Roman Urdu has no store locale anywhere (§E) and
 stays an in-app preference.
 
-**App name** (30 max): `Anjuman Gulzar-e-Qasmi` *(22)* · **Short description** (80 max) *(78)*:
+**App name** (30 max): `Anjuman Gulzar E Qasimi` *(22)* · **Short description** (80 max) *(78)*:
 `Majlis timings, noha library and notices for the Anjuman, Allahabad — est. 2024`
 
 **Full description (en-IN)**
 ```
-The official app of Anjuman Gulzar-e-Qasmi, Allahabad (Prayagraj) — serving the community since 2024.
+The official app of Anjuman Gulzar E Qasimi, Allahabad (Prayagraj) — serving the community since 2024.
 
 MAJALIS AND EVENTS — Timings, venues and Hijri dates for every majlis, with the day's programme at the
 top of the home screen throughout the azadari season. Directions open in your maps app.
@@ -400,7 +400,7 @@ While your application is under review you can use the Noha Library and the Gall
 The app is free, carries no advertising and asks for no payment. Donations, if you choose to make one,
 are made outside the app using the UPI details shown on the Donate screen.
 
-Anjuman Gulzar-e-Qasmi · Allahabad (Prayagraj), Uttar Pradesh, India · Established 2024
+Anjuman Gulzar E Qasimi · Allahabad (Prayagraj), Uttar Pradesh, India · Established 2024
 ```
 
 **Urdu (ur)** — name `انجمن گلزارِ قاسمی`, short description
@@ -433,7 +433,7 @@ Urdu paragraph to the English description**)**
 
 | Field | Value |
 |---|---|
-| Name (30) / Subtitle (30) | `Anjuman Gulzar-e-Qasmi` / `Majalis, nohas and notices` *(26)* |
+| Name (30) / Subtitle (30) | `Anjuman Gulzar E Qasimi` / `Majalis, nohas and notices` *(26)* |
 | Keywords (100, comma-separated, **no spaces**, never repeat the app name) | `majlis,noha,azadari,muharram,shia,anjuman,allahabad,prayagraj,ahlulbayt,imambargah,urdu` *(87)* |
 | Promotional text (170, updatable without review) | `Muharram 1448 programme is now live in the app.` |
 | Category | Primary **Lifestyle**, secondary **Reference** |
@@ -499,7 +499,7 @@ Username: agq.review.member@gmail.com   Password: <password>
 **2 — Pending member (the approval gate)**
 ```
 Username: agq.review.pending@gmail.com   Password: <password>
-This account demonstrates intended behaviour, not a fault. Anjuman Gulzar-e-Qasmi is a membership
+This account demonstrates intended behaviour, not a fault. Anjuman Gulzar E Qasimi is a membership
 organisation established in 2024. Registering in the app IS the membership application, and a
 committee administrator approves or rejects it.
 
@@ -522,7 +522,7 @@ committee-only area of the same app; ordinary members never see it.
 Put the approved member in the demo-account fields and the other two in the notes, then add:
 
 ```
-Anjuman Gulzar-e-Qasmi is a religious community organisation in Allahabad (Prayagraj), India,
+Anjuman Gulzar E Qasimi is a religious community organisation in Allahabad (Prayagraj), India,
 established 2024. The app serves its members.
 
 WHY THE APP REQUIRES AN ACCOUNT — The app publishes the organisation's programme, member directory
@@ -538,7 +538,7 @@ or social login, so Guideline 4.8 does not apply.
 ### 10.4 The donation note — required for both stores
 
 ```
-DONATE SCREEN — Anjuman Gulzar-e-Qasmi is a registered non-profit religious organisation. The Donate
+DONATE SCREEN — Anjuman Gulzar E Qasimi is a registered non-profit religious organisation. The Donate
 screen displays a static UPI QR image and a copyable UPI ID alongside the organisation's legal name
 and registration number.
 
