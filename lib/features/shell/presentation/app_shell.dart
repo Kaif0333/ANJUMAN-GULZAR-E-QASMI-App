@@ -10,6 +10,7 @@ import '../../../core/env/flavor.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/prefs/prefs.dart';
 import '../../../core/motion/motion_scope.dart';
+import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/shaders/shader_cache.dart';
 import '../../../core/widgets/atmosphere.dart';
@@ -23,10 +24,15 @@ import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
+import '../../../core/widgets/backdrops.dart';
+import '../../committee/presentation/committee_screen.dart';
+import '../../donation/presentation/donation_screen.dart';
 import '../../gallery/presentation/gallery_screen.dart';
 import '../../majalis/data/seed_majalis.dart';
 import '../../majalis/presentation/majalis_screen.dart';
 import '../../nohas/presentation/noha_library_screen.dart';
+import '../../notifications/presentation/notifications_screen.dart';
+import '../../videos/presentation/videos_screen.dart';
 import 'approval_ceremony.dart';
 
 /// The tiered app shell — ADR-0001 made real.
@@ -316,8 +322,171 @@ class _HomeTab extends ConsumerWidget {
                 ? const _ContentSoonCard()
                 : const _EmberStatusCard(),
           ),
+          if (!approved) ...[
+            const SizedBox(height: AGQSpacing.section),
+            StaggerIn(index: 6, child: const _BannerCard()),
+            const SizedBox(height: AGQSpacing.section),
+            StaggerIn(
+              index: 7,
+              child: Text(
+                l10n.freeResources,
+                style: AGQTypography.h2.copyWith(color: AGQColors.fg),
+              ),
+            ),
+            const SizedBox(height: AGQSpacing.lg),
+            StaggerIn(index: 8, child: const _ResourceTiles()),
+            const SizedBox(height: AGQSpacing.section),
+            StaggerIn(index: 9, child: const _QuickRows()),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// The mockup's banner: a cinematic plate carrying the monogram and the
+/// Urdu name — the app's own artwork until the committee's banner images
+/// arrive (which drop into the same frame).
+class _BannerCard extends StatelessWidget {
+  const _BannerCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      height: 148,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+        border: Border.all(color: AGQColors.hairline),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+        border: const Border(top: BorderSide(color: AGQColors.hairlineStrong)),
+      ),
+      child: Backdrop(
+        kind: BackdropKind.flags,
+        child: Center(
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(
+              l10n.brandNameUrdu,
+              style: AGQTokens.of(
+                context,
+              ).typography.urTitle.copyWith(color: AGQColors.fg, fontSize: 26),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The mockup's Free Resources tiles: Library · Videos · Gallery.
+class _ResourceTiles extends StatelessWidget {
+  const _ResourceTiles();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final shell = context.findAncestorStateOfType<_AppShellState>()!;
+    Widget tile(IconData icon, String label, VoidCallback onTap) => Expanded(
+      child: PressableScale(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 92),
+          decoration: BoxDecoration(
+            color: AGQColors.surface2,
+            borderRadius: BorderRadius.circular(AGQRadii.card),
+            border: Border.all(color: AGQColors.hairline),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 26, color: AGQColors.red300),
+              const SizedBox(height: AGQSpacing.sm),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: AGQTypography.micro.copyWith(color: AGQColors.fg),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        tile(
+          Icons.menu_book_outlined,
+          l10n.navNohas,
+          () => shell._onDestination(2),
+        ),
+        const SizedBox(width: AGQSpacing.md),
+        tile(
+          Icons.play_circle_outline,
+          l10n.moreVideos,
+          () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const VideosScreen())),
+        ),
+        const SizedBox(width: AGQSpacing.md),
+        tile(
+          Icons.photo_library_outlined,
+          l10n.navGallery,
+          () => shell._onDestination(3),
+        ),
+      ],
+    );
+  }
+}
+
+/// Committee contact and donation quick rows (mockup home, blocks 4-5).
+class _QuickRows extends StatelessWidget {
+  const _QuickRows();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget row(IconData icon, String label, Widget screen) => PressableScale(
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AGQSpacing.lg,
+        ),
+        decoration: BoxDecoration(
+          color: AGQColors.surface2,
+          borderRadius: BorderRadius.circular(AGQRadii.card),
+          border: Border.all(color: AGQColors.hairline),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: AGQColors.fgTertiary),
+            const SizedBox(width: AGQSpacing.lg),
+            Expanded(
+              child: Text(
+                label,
+                style: AGQTypography.body.copyWith(color: AGQColors.fg),
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: AGQColors.fgTertiary,
+            ),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        row(Icons.call_outlined, l10n.moreCommittee, const CommitteeScreen()),
+        const SizedBox(height: AGQSpacing.md),
+        row(Icons.qr_code_2, l10n.moreDonation, const DonationScreen()),
+      ],
     );
   }
 }
@@ -659,12 +828,37 @@ class _MoreTab extends ConsumerWidget {
             l10n.settingsLanguage,
             onTap: () => _showLanguageSheet(context, ref),
           ),
-          row(Icons.play_circle_outline, l10n.moreVideos, locked: !approved),
-          row(Icons.groups_outlined, l10n.moreCommittee, locked: !approved),
+          row(
+            Icons.play_circle_outline,
+            l10n.moreVideos,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const VideosScreen()),
+            ),
+          ),
+          row(
+            Icons.notifications_none,
+            l10n.notificationsTitle,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const NotificationsScreen(),
+              ),
+            ),
+          ),
+          row(
+            Icons.groups_outlined,
+            l10n.moreCommittee,
+            locked: !approved,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const CommitteeScreen()),
+            ),
+          ),
           row(
             Icons.volunteer_activism_outlined,
             l10n.moreDonation,
             locked: !approved,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const DonationScreen()),
+            ),
           ),
           row(
             Icons.info_outline,

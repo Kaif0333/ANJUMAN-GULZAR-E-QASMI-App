@@ -35,14 +35,20 @@ class NohaLibraryScreen extends StatelessWidget {
                       AGQSpacing.bottomClearance,
                 ),
               ),
-              itemCount: nohas.length,
+              // rows 0-1 are the search field and the filter strip.
+              itemCount: nohas.length + 2,
               separatorBuilder: (_, _) => const SizedBox(height: AGQSpacing.md),
-              itemBuilder: (context, i) => StaggerIn(
-                index: i,
-                lazy: i > 7,
-                onceId: 'noha-$i',
-                child: _NohaCard(noha: nohas[i]),
-              ),
+              itemBuilder: (context, i) {
+                if (i == 0) return const _SearchField();
+                if (i == 1) return const _FilterStrip();
+                final n = i - 2;
+                return StaggerIn(
+                  index: n,
+                  lazy: n > 7,
+                  onceId: 'noha-$n',
+                  child: _NohaCard(noha: nohas[n]),
+                );
+              },
             ),
     );
   }
@@ -70,6 +76,25 @@ class _NohaCard extends StatelessWidget {
         ),
         child: Row(
           children: [
+            // The mockup's play affordance: the crimson seal, circular.
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [AGQColors.red500, AGQColors.red600],
+                ),
+              ),
+              child: const Icon(
+                Icons.play_arrow_rounded,
+                color: AGQColors.fg,
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: AGQSpacing.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,9 +128,98 @@ class _NohaCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AGQSpacing.md),
-            const Icon(Icons.chevron_right, color: AGQColors.fgQuaternary),
+            const Icon(
+              Icons.favorite_border,
+              size: 20,
+              color: AGQColors.fgTertiary,
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The mockup's search field — visual-first; live filtering arrives with
+/// the backend search tokens.
+class _SearchField extends StatelessWidget {
+  const _SearchField();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: AGQSpacing.lg),
+      decoration: BoxDecoration(
+        color: AGQColors.surface2,
+        borderRadius: BorderRadius.circular(AGQRadii.pill),
+        border: Border.all(color: AGQColors.hairline),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search, size: 20, color: AGQColors.fgTertiary),
+          const SizedBox(width: AGQSpacing.md),
+          Text(
+            l10n.searchHint,
+            style: AGQTypography.body.copyWith(color: AGQColors.fgQuaternary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterStrip extends StatefulWidget {
+  const _FilterStrip();
+
+  @override
+  State<_FilterStrip> createState() => _FilterStripState();
+}
+
+class _FilterStripState extends State<_FilterStrip> {
+  int _selected = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final labels = [
+      l10n.filterAll,
+      l10n.filterPopular,
+      l10n.filterNew,
+      l10n.filterSaved,
+    ];
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: labels.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AGQSpacing.sm),
+        itemBuilder: (context, i) {
+          final on = i == _selected;
+          return PressableScale(
+            onTap: () => setState(() => _selected = i),
+            child: Container(
+              alignment: Alignment.center,
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AGQSpacing.lg,
+              ),
+              decoration: BoxDecoration(
+                color: on ? AGQColors.redA18 : AGQColors.surface2,
+                borderRadius: BorderRadius.circular(AGQRadii.pill),
+                border: Border.all(
+                  color: on ? AGQColors.hairlineStrong : AGQColors.hairline,
+                ),
+              ),
+              child: Text(
+                labels[i],
+                style: AGQTypography.micro.copyWith(
+                  color: on ? AGQColors.red300 : AGQColors.fgTertiary,
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

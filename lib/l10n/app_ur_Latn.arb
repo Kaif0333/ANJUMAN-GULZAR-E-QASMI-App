@@ -67,5 +67,21 @@
   "emptyContentSoon": "Mawad jald aa raha hai. Committee yeh hissa tayyar kar rahi hai.",
   "nohaScriptUrdu": "اردو",
   "nohaScriptRoman": "Roman",
-  "brandNameUrdu": "انجمن گلزار قاسمی"
+  "brandNameUrdu": "انجمن گلزار قاسمی",
+  "searchHint": "Talash",
+  "filterAll": "Sab",
+  "filterPopular": "Maqbool",
+  "filterNew": "Naye",
+  "filterSaved": "Mehfooz",
+  "freeResources": "Muft sahulatein",
+  "upcomingMajalis": "Ainda majalis",
+  "latestNews": "Taaza khabrein",
+  "viewAll": "Sab dekhein",
+  "notificationsTitle": "Ittilaat",
+  "donationSupportTitle": "Mission ka saath dijiye",
+  "donationSupportBody": "Aap ka taawun Anjuman ko majalis ke inteqad aur khidmat-e-khalq mein madad deta hai.",
+  "donationUpiLabel": "UPI ID",
+  "actionCopy": "Copy",
+  "donationQrPending": "Atiyaat ka QR code committee ki tafseelat ke saath aayega.",
+  "sampleTag": "Namoona"
 }

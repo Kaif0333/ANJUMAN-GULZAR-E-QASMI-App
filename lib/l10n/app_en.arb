@@ -281,5 +281,69 @@
   "brandNameUrdu": "انجمن گلزار قاسمی",
   "@brandNameUrdu": {
     "description": "The organisation's name in Urdu script, exactly as on the logo. Brand mark — identical in every locale, never translated."
+  },
+  "searchHint": "Search",
+  "@searchHint": {
+    "description": "Hint text in search fields"
+  },
+  "filterAll": "All",
+  "@filterAll": {
+    "description": "Filter chip"
+  },
+  "filterPopular": "Popular",
+  "@filterPopular": {
+    "description": "Filter chip"
+  },
+  "filterNew": "New",
+  "@filterNew": {
+    "description": "Filter chip"
+  },
+  "filterSaved": "Saved",
+  "@filterSaved": {
+    "description": "Filter chip"
+  },
+  "freeResources": "Free resources",
+  "@freeResources": {
+    "description": "Pending-home section heading for always-available features"
+  },
+  "upcomingMajalis": "Upcoming majalis",
+  "@upcomingMajalis": {
+    "description": "Home section heading"
+  },
+  "latestNews": "Latest news",
+  "@latestNews": {
+    "description": "Home section heading"
+  },
+  "viewAll": "View all",
+  "@viewAll": {
+    "description": "Section trailing action"
+  },
+  "notificationsTitle": "Notifications",
+  "@notificationsTitle": {
+    "description": "Notifications screen title"
+  },
+  "donationSupportTitle": "Support the mission",
+  "@donationSupportTitle": {
+    "description": "Donation screen heading"
+  },
+  "donationSupportBody": "Your support helps the Anjuman organise majalis and serve the community.",
+  "@donationSupportBody": {
+    "description": "Donation screen body"
+  },
+  "donationUpiLabel": "UPI ID",
+  "@donationUpiLabel": {
+    "description": "Label above the UPI id"
+  },
+  "actionCopy": "Copy",
+  "@actionCopy": {
+    "description": "Copy-to-clipboard button"
+  },
+  "donationQrPending": "The donation QR arrives with the committee details.",
+  "@donationQrPending": {
+    "description": "Placeholder before the committee supplies the QR"
+  },
+  "sampleTag": "Sample",
+  "@sampleTag": {
+    "description": "Badge marking dev sample content"
   }
 }

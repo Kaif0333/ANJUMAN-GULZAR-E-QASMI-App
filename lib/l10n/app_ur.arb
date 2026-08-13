@@ -67,5 +67,21 @@
   "emptyContentSoon": "مواد جلد آ رہا ہے۔ کمیٹی یہ حصہ تیار کر رہی ہے۔",
   "nohaScriptUrdu": "اردو",
   "nohaScriptRoman": "Roman",
-  "brandNameUrdu": "انجمن گلزار قاسمی"
+  "brandNameUrdu": "انجمن گلزار قاسمی",
+  "searchHint": "تلاش",
+  "filterAll": "سب",
+  "filterPopular": "مقبول",
+  "filterNew": "نئے",
+  "filterSaved": "محفوظ",
+  "freeResources": "مفت سہولتیں",
+  "upcomingMajalis": "آئندہ مجالس",
+  "latestNews": "تازہ خبریں",
+  "viewAll": "سب دیکھیں",
+  "notificationsTitle": "اطلاعات",
+  "donationSupportTitle": "مشن کا ساتھ دیجیے",
+  "donationSupportBody": "آپ کا تعاون انجمن کو مجالس کے انعقاد اور خدمتِ خلق میں مدد دیتا ہے۔",
+  "donationUpiLabel": "UPI ID",
+  "actionCopy": "کاپی",
+  "donationQrPending": "عطیات کا QR کوڈ کمیٹی کی تفصیلات کے ساتھ آئے گا۔",
+  "sampleTag": "نمونہ"
 }

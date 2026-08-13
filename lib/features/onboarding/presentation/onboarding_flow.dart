@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/brand/alam_mark.dart';
 import '../../../core/widgets/agq_button.dart';
+import '../../../core/widgets/backdrops.dart';
 import '../../../core/widgets/atmosphere.dart';
-import '../../../core/widgets/sanad_frame.dart';
 import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/eyebrow.dart';
@@ -98,16 +98,19 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                       const _LanguagePage(),
                       _SlidePage(
                         icon: Icons.event_note_outlined,
+                        backdrop: BackdropKind.flags,
                         title: l10n.obSlide1Title,
                         body: l10n.obSlide1Body,
                       ),
                       _SlidePage(
                         icon: Icons.menu_book_outlined,
+                        backdrop: BackdropKind.skyline,
                         title: l10n.obSlide2Title,
                         body: l10n.obSlide2Body,
                       ),
                       _SlidePage(
                         icon: Icons.photo_library_outlined,
+                        backdrop: BackdropKind.flames,
                         title: l10n.obSlide3Title,
                         body: l10n.obSlide3Body,
                       ),
@@ -202,97 +205,98 @@ class _WelcomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Padding(
-            padding: AGQInsets.screen,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // The splash's Alam flies here (FR-063) and stays, quietly, above
-                // the name it stands for.
-                const Hero(
-                  tag: 'alam',
-                  child: SizedBox(
-                    width: 88,
-                    height: 100,
-                    child: CustomPaint(painter: _StaticMarkPainter()),
-                  ),
-                ),
-                const SizedBox(height: AGQSpacing.xl),
-                // The organisation's own Urdu name, set large in Nastaliq — the
-                // most beautiful asset this brand owns, treated as the hero.
-                StaggerIn(
-                  index: 1,
-                  child: Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Text(
-                      l10n.brandNameUrdu,
-                      textAlign: TextAlign.center,
-                      style: AGQTokens.of(context).typography.urTitle.copyWith(
-                        fontSize: 34,
-                        color: AGQColors.fg,
-                      ),
+    return Backdrop(
+      kind: BackdropKind.skyline,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: AGQInsets.screen,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // The splash's Alam flies here (FR-063) and stays, quietly, above
+                  // the name it stands for.
+                  const Hero(
+                    tag: 'alam',
+                    child: SizedBox(
+                      width: 88,
+                      height: 100,
+                      child: CustomPaint(painter: _StaticMarkPainter()),
                     ),
                   ),
-                ),
-                const SizedBox(height: AGQSpacing.md),
-                StaggerIn(
-                  index: 3,
-                  child: Center(
-                    child: Eyebrow(
-                      text: l10n.appTitle,
-                      align: TextAlign.center,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AGQSpacing.section),
-                StaggerIn(
-                  index: 5,
-                  child: Container(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: AGQSpacing.lg,
-                      vertical: AGQSpacing.md,
-                    ),
-                    child: Text(
-                      l10n.welcomeTagline,
-                      textAlign: TextAlign.center,
-                      style: AGQTypography.bodyLg.copyWith(
-                        color: AGQColors.fgSecondary,
-                        height: 1.8,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AGQSpacing.xl),
-                StaggerIn(
-                  index: 7,
-                  child: TextButton(
-                    onPressed: onLogin,
-                    child: Text(
-                      l10n.alreadyHaveAccount,
-                      style: AGQTypography.body.copyWith(
-                        color: AGQColors.accentOn(AGQColors.bg),
-                      ),
-                    ),
-                  ),
-                ),
-                if (onDevSkip != null)
+                  const SizedBox(height: AGQSpacing.xl),
+                  // The organisation's own Urdu name, set large in Nastaliq — the
+                  // most beautiful asset this brand owns, treated as the hero.
                   StaggerIn(
-                    index: 9,
-                    child: TextButton(
-                      onPressed: onDevSkip,
+                    index: 1,
+                    child: Directionality(
+                      textDirection: TextDirection.rtl,
                       child: Text(
-                        'Developer: skip everything →', // dev builds only
-                        style: AGQTypography.bodySm.copyWith(
-                          color: AGQColors.fgQuaternary,
+                        l10n.brandNameUrdu,
+                        textAlign: TextAlign.center,
+                        style: AGQTokens.of(context).typography.urTitle
+                            .copyWith(fontSize: 34, color: AGQColors.fg),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AGQSpacing.md),
+                  StaggerIn(
+                    index: 3,
+                    child: Center(
+                      child: Eyebrow(
+                        text: l10n.appTitle,
+                        align: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AGQSpacing.section),
+                  StaggerIn(
+                    index: 5,
+                    child: Container(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: AGQSpacing.lg,
+                        vertical: AGQSpacing.md,
+                      ),
+                      child: Text(
+                        l10n.welcomeTagline,
+                        textAlign: TextAlign.center,
+                        style: AGQTypography.bodyLg.copyWith(
+                          color: AGQColors.fgSecondary,
+                          height: 1.8,
                         ),
                       ),
                     ),
                   ),
-              ],
+                  const SizedBox(height: AGQSpacing.xl),
+                  StaggerIn(
+                    index: 7,
+                    child: TextButton(
+                      onPressed: onLogin,
+                      child: Text(
+                        l10n.alreadyHaveAccount,
+                        style: AGQTypography.body.copyWith(
+                          color: AGQColors.accentOn(AGQColors.bg),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (onDevSkip != null)
+                    StaggerIn(
+                      index: 9,
+                      child: TextButton(
+                        onPressed: onDevSkip,
+                        child: Text(
+                          'Developer: skip everything →', // dev builds only
+                          style: AGQTypography.bodySm.copyWith(
+                            color: AGQColors.fgQuaternary,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -499,19 +503,18 @@ class _LanguageOption extends StatelessWidget {
 class _SlidePage extends StatelessWidget {
   const _SlidePage({
     required this.icon,
+    required this.backdrop,
     required this.title,
     required this.body,
   });
 
   final IconData icon;
+  final BackdropKind backdrop;
   final String title;
   final String body;
 
   @override
   Widget build(BuildContext context) {
-    // The slide's subject in large Urdu Nastaliq as watermark art — always
-    // the Urdu word regardless of app language: it is composition, not copy,
-    // and it makes each slide unmistakably THIS community's.
     final ur = lookupAppLocalizations(const Locale('ur'));
     final l10nHere = AppLocalizations.of(context);
     final watermark = title == l10nHere.obSlide1Title
@@ -520,78 +523,76 @@ class _SlidePage extends StatelessWidget {
         ? ur.navNohas
         : ur.navGallery;
 
-    return Stack(
-      children: [
-        // The ghost word: the slide's subject in Nastaliq, scaled to fit a
-        // fixed band so the calligraphy is always WHOLE - cropped script
-        // reads as broken, not artistic. Line height is the font's own,
-        // never forced below its natural ratio (06 §9.3).
-        PositionedDirectional(
-          top: AGQSpacing.xl,
-          end: AGQSpacing.md,
-          start: AGQSpacing.section,
-          child: IgnorePointer(
-            child: Directionality(
-              textDirection: TextDirection.rtl,
-              child: SizedBox(
-                height: 150,
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  alignment: AlignmentDirectional.topEnd,
-                  child: Text(
-                    watermark,
-                    style: const TextStyle(
-                      fontFamily: AGQFonts.gulzar,
-                      fontFamilyFallback: [
-                        AGQFonts.nastaliqFallback,
-                        AGQFonts.naskh,
-                      ],
-                      fontSize: 64,
-                      color: AGQColors.hairlineStrong,
+    return Backdrop(
+      kind: backdrop,
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            top: AGQSpacing.xl,
+            end: AGQSpacing.md,
+            start: AGQSpacing.section,
+            child: IgnorePointer(
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: SizedBox(
+                  height: 120,
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    alignment: AlignmentDirectional.topEnd,
+                    child: Text(
+                      watermark,
+                      style: const TextStyle(
+                        fontFamily: AGQFonts.gulzar,
+                        fontFamilyFallback: [
+                          AGQFonts.nastaliqFallback,
+                          AGQFonts.naskh,
+                        ],
+                        fontSize: 64,
+                        color: AGQColors.hairlineStrong,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        Padding(
-          padding: AGQInsets.screen,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SanadFrame(
-                inset: 0,
-                arm: 18,
-                emphasised: true,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.all(AGQSpacing.gutter),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(icon, size: 32, color: AGQColors.silver),
-                      const SizedBox(height: AGQSpacing.xl),
-                      Text(
-                        title,
-                        style: AGQTypography.h1.copyWith(color: AGQColors.fg),
-                      ),
-                      const SizedBox(height: AGQSpacing.lg),
-                      Text(
-                        body,
-                        style: AGQTypography.bodyLg.copyWith(
-                          color: AGQColors.fgSecondary,
-                          height: 1.7,
-                        ),
-                      ),
-                    ],
+          Padding(
+            padding: AGQInsets.screen,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // The mockup's circular icon chip: hairline ring, crimson
+                // glyph.
+                Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AGQColors.redA08,
+                    border: Border.all(color: AGQColors.redA18, width: 1.5),
+                  ),
+                  child: Icon(icon, size: 36, color: AGQColors.red300),
+                ),
+                const SizedBox(height: AGQSpacing.section),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: AGQTypography.h1.copyWith(color: AGQColors.fg),
+                ),
+                const SizedBox(height: AGQSpacing.md),
+                Text(
+                  body,
+                  textAlign: TextAlign.center,
+                  style: AGQTypography.body.copyWith(
+                    color: AGQColors.fgSecondary,
+                    height: 1.7,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

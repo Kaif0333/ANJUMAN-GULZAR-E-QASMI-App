@@ -1,0 +1,215 @@
+import '../../theme/tokens/colors.dart';
+import '../../theme/tokens/gradients.dart';
+import '../../ui/ui.dart';
+
+/// Painted cinematic backdrops — the app's "photography" until the
+/// committee's real photographs arrive (which then layer straight on top).
+///
+/// Painted, not generated: AI imagery risks garbled pseudo-calligraphy and
+/// wrong sacred architecture; a silhouette painting carries no such risk,
+/// weighs nothing, stays perfectly on-palette, and reads as intentional.
+enum BackdropKind {
+  /// Tall mourning banners silhouetted in depth layers.
+  flags,
+
+  /// A distant dome-and-minaret skyline at dusk, pure silhouette.
+  skyline,
+
+  /// A gathering of small flames in the dark (bokeh discs).
+  flames,
+}
+
+/// A full-bleed backdrop with the scrim that makes text sit on it.
+class Backdrop extends StatelessWidget {
+  const Backdrop({super.key, required this.kind, required this.child});
+
+  final BackdropKind kind;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(gradient: AGQGradients.azadari),
+        ),
+        CustomPaint(painter: _BackdropPainter(kind)),
+        // The readability scrim: content always sits on near-black.
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0.0, 0.45, 1.0],
+              colors: [
+                AGQColors.scrimModal,
+                Color(0x33000000),
+                AGQColors.scrimModal,
+              ],
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+class _BackdropPainter extends CustomPainter {
+  const _BackdropPainter(this.kind);
+
+  final BackdropKind kind;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (kind) {
+      case BackdropKind.flags:
+        _flags(canvas, size);
+      case BackdropKind.skyline:
+        _skyline(canvas, size);
+      case BackdropKind.flames:
+        _flames(canvas, size);
+    }
+  }
+
+  /// Layered banner silhouettes: far layer faintest, near layer darkest —
+  /// depth the way a photograph carries it.
+  void _flags(Canvas canvas, Size s) {
+    final layers = [
+      (0.14, [0.10, 0.34, 0.58, 0.82], 0.30, AGQColors.surface3),
+      (0.20, [0.22, 0.50, 0.74], 0.22, AGQColors.surface1),
+      (0.30, [0.06, 0.62, 0.90], 0.12, const Color(0xFF050505)),
+    ];
+    for (final (w, xs, top, color) in layers) {
+      final paint = Paint()..color = color;
+      for (final cx in xs) {
+        final x = s.width * cx;
+        final flagW = s.width * w;
+        final flagTop = s.height * top;
+        // pole
+        canvas.drawRect(Rect.fromLTWH(x - 1, flagTop, 2.5, s.height), paint);
+        // banner: a hanging pennant with a gently curved fly edge
+        final path = Path()
+          ..moveTo(x, flagTop)
+          ..lineTo(x + flagW, flagTop + s.height * 0.015)
+          ..quadraticBezierTo(
+            x + flagW * 1.06,
+            flagTop + s.height * 0.12,
+            x + flagW * 0.86,
+            flagTop + s.height * 0.24,
+          )
+          ..lineTo(x, flagTop + s.height * 0.20)
+          ..close();
+        canvas.drawPath(path, paint);
+      }
+    }
+    // faint crimson ground-glow behind the nearest layer
+    canvas.drawRect(
+      Rect.fromLTWH(0, s.height * 0.72, s.width, s.height * 0.28),
+      Paint()
+        ..shader =
+            const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AGQColors.transparent, AGQColors.redA08],
+            ).createShader(
+              Rect.fromLTWH(0, s.height * 0.72, s.width, s.height * 0.28),
+            ),
+    );
+  }
+
+  /// Domes and minarets as pure black silhouette on the dusk gradient.
+  void _skyline(Canvas canvas, Size s) {
+    final paint = Paint()..color = const Color(0xFF060606);
+    final base = s.height * 0.78;
+    final path = Path()..moveTo(0, s.height);
+    void minaret(double cx, double w, double h) {
+      path
+        ..lineTo(s.width * cx - w / 2, base)
+        ..lineTo(s.width * cx - w / 2, base - h)
+        ..quadraticBezierTo(
+          s.width * cx,
+          base - h - w * 1.6,
+          s.width * cx + w / 2,
+          base - h,
+        )
+        ..lineTo(s.width * cx + w / 2, base);
+    }
+
+    void dome(double cx, double w, double h) {
+      path
+        ..lineTo(s.width * cx - w / 2, base)
+        ..lineTo(s.width * cx - w / 2, base - h * 0.35)
+        ..cubicTo(
+          s.width * cx - w / 2,
+          base - h,
+          s.width * cx + w / 2,
+          base - h,
+          s.width * cx + w / 2,
+          base - h * 0.35,
+        )
+        ..lineTo(s.width * cx + w / 2, base);
+      // finial
+      canvas.drawRect(
+        Rect.fromLTWH(
+          s.width * cx - 1,
+          base - h - s.height * 0.03,
+          2,
+          s.height * 0.03,
+        ),
+        paint,
+      );
+    }
+
+    path.lineTo(0, base);
+    minaret(0.12, s.width * 0.035, s.height * 0.16);
+    dome(0.38, s.width * 0.26, s.height * 0.15);
+    minaret(0.60, s.width * 0.03, s.height * 0.12);
+    dome(0.78, s.width * 0.16, s.height * 0.10);
+    minaret(0.93, s.width * 0.032, s.height * 0.14);
+    path
+      ..lineTo(s.width, base)
+      ..lineTo(s.width, s.height)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  /// Small warm flames in the dark: soft discs at varying depths.
+  void _flames(Canvas canvas, Size s) {
+    const seeds = [
+      (0.12, 0.78, 9.0, 0.55),
+      (0.25, 0.84, 5.0, 0.35),
+      (0.34, 0.74, 12.0, 0.75),
+      (0.47, 0.86, 6.0, 0.40),
+      (0.55, 0.79, 10.0, 0.60),
+      (0.66, 0.88, 5.0, 0.30),
+      (0.74, 0.76, 13.0, 0.80),
+      (0.86, 0.83, 7.0, 0.45),
+      (0.93, 0.77, 5.0, 0.35),
+      (0.20, 0.66, 4.0, 0.25),
+      (0.62, 0.68, 4.5, 0.25),
+      (0.82, 0.64, 3.5, 0.20),
+    ];
+    for (final (cx, cy, r, a) in seeds) {
+      final center = Offset(s.width * cx, s.height * cy);
+      canvas.drawCircle(
+        center,
+        r * 3,
+        Paint()
+          ..color = AGQColors.red500.withValues(alpha: 0.10 * a)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+      );
+      canvas.drawCircle(
+        center,
+        r,
+        Paint()
+          ..color = const Color(0xFFE8A13D).withValues(alpha: 0.85 * a)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BackdropPainter old) => old.kind != kind;
+}
