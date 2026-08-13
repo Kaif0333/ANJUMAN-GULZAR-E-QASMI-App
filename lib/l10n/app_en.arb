@@ -394,5 +394,13 @@
   "actionCopied": "Copied",
   "@actionCopied": {
     "description": "Confirmation shown after copying text to the clipboard"
+  },
+  "nohaUrduDraft": "Urdu script is a draft — the committee has not verified it yet. Roman is the text as supplied.",
+  "@nohaUrduDraft": {
+    "description": "Quiet notice in the reader when the Urdu script is an unverified transcription of the supplied Roman text"
+  },
+  "nohaOriginalRoman": "As supplied",
+  "@nohaOriginalRoman": {
+    "description": "Marks the Roman script position as the text exactly as the committee supplied it"
   }
 }

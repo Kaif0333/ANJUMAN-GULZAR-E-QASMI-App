@@ -293,13 +293,34 @@ class _HomeTab extends ConsumerWidget {
           children: [
             const SizedBox(height: AGQSpacing.xl),
             // Editorial header: overline eyebrow, then the greeting large,
-            // then the Urdu name as a quiet signature under it.
-            StaggerIn(
-              onceId: 'home-eyebrow',
-              child: Eyebrow(
-                text: l10n.appTitle,
-                color: AGQColors.accentOn(AGQColors.bg),
-              ),
+            // then the Urdu name as a quiet signature under it. The two
+            // quick actions ride the eyebrow's baseline at the far end —
+            // reachable without a trip through More.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Padding(
+                    // Optically centres the overline against the 44 dp
+                    // action row beside it.
+                    padding: const EdgeInsetsDirectional.only(
+                      top: AGQSpacing.md,
+                    ),
+                    child: StaggerIn(
+                      onceId: 'home-eyebrow',
+                      child: Eyebrow(
+                        text: l10n.appTitle,
+                        color: AGQColors.accentOn(AGQColors.bg),
+                      ),
+                    ),
+                  ),
+                ),
+                StaggerIn(
+                  index: 1,
+                  onceId: 'home-actions',
+                  child: const _HomeActions(),
+                ),
+              ],
             ),
             const SizedBox(height: AGQSpacing.md),
             StaggerIn(
@@ -469,6 +490,81 @@ class _ResourceTiles extends StatelessWidget {
   }
 }
 
+/// The two quick actions on Home: notifications and donation, as a pair of
+/// hairline-ringed glyph plates at the header's far end.
+///
+/// They are the two things a member reaches for between majalis, so they do
+/// not live three taps deep in More. Donation obeys the same gate it has
+/// everywhere else — a pending member gets the locked sheet, not a wall.
+class _HomeActions extends ConsumerWidget {
+  const _HomeActions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final locked = !ref.watch(authStateProvider).isApproved;
+
+    Widget plate({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+      bool isLocked = false,
+    }) {
+      return PressableScale(
+        semanticLabel: label,
+        onTap: onTap,
+        child: Container(
+          width: AGQSpacing.tapTarget,
+          height: AGQSpacing.tapTarget,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AGQColors.surface2,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: isLocked ? AGQColors.hairline : AGQColors.hairlineStrong,
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 20,
+            color: isLocked ? AGQColors.fgTertiary : AGQColors.fg,
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        plate(
+          icon: Icons.notifications_none,
+          label: l10n.notificationsTitle,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const NotificationsScreen(),
+            ),
+          ),
+        ),
+        const SizedBox(width: AGQSpacing.sm),
+        plate(
+          icon: Icons.volunteer_activism_outlined,
+          label: l10n.moreDonation,
+          isLocked: locked,
+          onTap: () => locked
+              ? context
+                    .findAncestorStateOfType<_AppShellState>()!
+                    ._showLockedSheet()
+              : Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const DonationScreen(),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Committee contact and donation quick rows (mockup home, blocks 4-5).
 class _QuickRows extends ConsumerWidget {
   const _QuickRows();
@@ -607,7 +703,23 @@ class _ContentSoonCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AGQSpacing.section),
-        MajlisCoverFlow(majalis: majalis),
+        // The shrine stands behind the coming programme — the same scene
+        // that opens the app, so Home answers the splash. It sits BELOW the
+        // countdown deliberately: the timer keeps its clean plate, and the
+        // events read against the dome. Scrimmed by ScenePanel, so the
+        // cards stay fully legible on top of it.
+        ScenePanel(
+          kind: BackdropKind.skyline,
+          image: 'splash_bg.jpg',
+          opacity: 0.42,
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              vertical: AGQSpacing.xl,
+            ),
+            child: MajlisCoverFlow(majalis: majalis),
+          ),
+        ),
       ],
     );
   }
@@ -907,29 +1019,16 @@ class _MoreTab extends ConsumerWidget {
               MaterialPageRoute<void>(builder: (_) => const VideosScreen()),
             ),
           ),
-          row(
-            Icons.notifications_none,
-            l10n.notificationsTitle,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const NotificationsScreen(),
-              ),
-            ),
-          ),
+          // Notifications and Donation are NOT listed here: they moved to
+          // the Home header as glyph plates, one tap from launch. Listing
+          // them twice would only make More longer without making either
+          // easier to find.
           row(
             Icons.groups_outlined,
             l10n.moreCommittee,
             locked: !approved,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const CommitteeScreen()),
-            ),
-          ),
-          row(
-            Icons.volunteer_activism_outlined,
-            l10n.moreDonation,
-            locked: !approved,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const DonationScreen()),
             ),
           ),
           row(

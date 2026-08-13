@@ -94,5 +94,7 @@
   "applicationRejectedTitle": "Aap ki darkhwast manzoor nahin hui",
   "applicationRejectedBody": "Committee is baar aap ki darkhwast manzoor na kar saki. Aap committee ke kisi rukn se baat kar ke dobara darkhwast de sakte hain. Noha library aur gallery aap ke liye khuli rahengi.",
   "actionReapply": "Dobara darkhwast dein",
-  "actionCopied": "Naqal ho gaya"
+  "actionCopied": "Naqal ho gaya",
+  "nohaUrduDraft": "Urdu rasm-ul-khat abhi musawwada hai — committee ne is ki tasdeeq nahin ki. Roman matn wohi hai jo faraham kiya gaya.",
+  "nohaOriginalRoman": "Faraham karda matn"
 }

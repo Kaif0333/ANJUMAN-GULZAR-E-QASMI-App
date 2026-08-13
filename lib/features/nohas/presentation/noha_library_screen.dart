@@ -16,6 +16,7 @@ import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
+import '../data/noha_repository.dart';
 import '../data/saved_nohas.dart';
 import '../data/seed_nohas.dart';
 
@@ -120,7 +121,11 @@ class _NohaLibraryScreenState extends ConsumerState<NohaLibraryScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final saved = ref.watch(savedNohasProvider);
-    final all = seedNohas();
+    // The collection is a bundled asset, so this resolves within a frame or
+    // two of startup — no spinner. But "still reading" must never render as
+    // "the Anjuman has no nohas": the empty state waits for a real answer.
+    final async = ref.watch(nohasProvider);
+    final all = async.value ?? const <Noha>[];
     final list = _visible(all, saved);
 
     return SceneBand(
@@ -130,7 +135,9 @@ class _NohaLibraryScreenState extends ConsumerState<NohaLibraryScreen> {
       child: SafeArea(
         bottom: false, // content rides beneath the floating nav
         child: all.isEmpty
-            ? _EmptyState(message: l10n.emptyContentSoon)
+            ? (async.hasValue || async.hasError
+                  ? _EmptyState(message: l10n.emptyContentSoon)
+                  : const SizedBox.shrink())
             : ListView.separated(
                 key: const PageStorageKey('noha-list'),
                 padding: AGQInsets.screen.add(
@@ -543,9 +550,19 @@ class _NohaReaderScreenState extends State<NohaReaderScreen> {
     if (widget.noha.lyricsEn != null) _NohaScript.english,
   ];
 
-  /// The member's language decides which script greets them; the order of
-  /// preference degrades gracefully to whatever the noha carries.
+  /// A noha ALWAYS opens in the script it was given to us in, whatever the
+  /// app's language is set to — the committee's own text is the text, and a
+  /// transcription is only ever shown because the reader asked for it
+  /// (client direction, 2026-08-13). The app language decides only which
+  /// script to fall back to when the original is missing.
   _NohaScript? _defaultScript(String localeName, List<_NohaScript> available) {
+    final original = switch (widget.noha.originalScript) {
+      NohaScriptSource.urdu => _NohaScript.urdu,
+      NohaScriptSource.roman => _NohaScript.roman,
+      NohaScriptSource.english => _NohaScript.english,
+    };
+    if (available.contains(original)) return original;
+
     final preference = switch (localeName) {
       'ur' => const [_NohaScript.urdu, _NohaScript.roman, _NohaScript.english],
       'ur_Latn' => const [
@@ -707,15 +724,28 @@ class _NohaReaderScreenState extends State<NohaReaderScreen> {
                     _NohaScript.urdu => Directionality(
                       key: const ValueKey('urdu'),
                       textDirection: TextDirection.rtl,
-                      child: Text(
-                        // Sacred text: never animated per glyph, never
-                        // ellipsised, never letter-spaced; TextAlign.start
-                        // always (06 §9.3).
-                        widget.noha.lyricsUrdu!,
-                        textAlign: TextAlign.start,
-                        style: tokens.typography.urVerse.copyWith(
-                          color: AGQColors.fg,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Says plainly that this script is not yet the
+                          // committee's own. Unverified transcription of
+                          // sacred verse must never pass for verified text
+                          // (contract §7 / ADR-0017).
+                          if (widget.noha.urduIsDraft) ...[
+                            _DraftNotice(message: l10n.nohaUrduDraft),
+                            const SizedBox(height: AGQSpacing.xl),
+                          ],
+                          Text(
+                            // Sacred text: never animated per glyph, never
+                            // ellipsised, never letter-spaced; TextAlign.start
+                            // always (06 §9.3).
+                            widget.noha.lyricsUrdu!,
+                            textAlign: TextAlign.start,
+                            style: tokens.typography.urVerse.copyWith(
+                              color: AGQColors.fg,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     // Latin verse is forced LTR: under the ur locale the
@@ -750,6 +780,43 @@ class _NohaReaderScreenState extends State<NohaReaderScreen> {
                   },
                 ),
               ),
+      ),
+    );
+  }
+}
+
+/// A quiet, non-alarming note above the verse. Deliberately understated —
+/// it informs, it does not scold, and it never competes with the text.
+class _DraftNotice extends StatelessWidget {
+  const _DraftNotice({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: AGQSpacing.lg,
+        vertical: AGQSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: AGQColors.surface2,
+        borderRadius: BorderRadius.circular(AGQRadii.card),
+        border: Border.all(color: AGQColors.hairline),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline, size: 16, color: AGQColors.fgTertiary),
+          const SizedBox(width: AGQSpacing.md),
+          Expanded(
+            child: ScriptBody(
+              text: message,
+              compact: true,
+              color: AGQColors.fgTertiary,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -75,6 +75,10 @@ flutter:
   assets:
     - assets/licenses/
     - assets/images/
+    # The Anjuman's own noha collection, bundled so the library is full on
+    # first launch with no network — and so the event APK ships with real
+    # content behind it. The backend supersedes this when it lands.
+    - assets/data/
 
   # These asset keys are canonical — they come from docs/07-MOTION-3D-SPEC.md,
   # which names each shader's uniforms and its per-tier fallback.

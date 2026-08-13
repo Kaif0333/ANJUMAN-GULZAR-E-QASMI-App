@@ -1,5 +1,11 @@
 import '../../../core/env/flavor.dart';
 
+/// Which script a noha was actually GIVEN to the Anjuman in. The reader
+/// always opens on this one, whatever the app's language is set to — the
+/// other scripts exist so a member can choose them, not so the app can
+/// choose for them (client direction, 2026-08-13).
+enum NohaScriptSource { urdu, roman, english }
+
 /// A noha as the UI consumes it. Mirrors the `nohas` + `nohaBodies` split in
 /// docs/04-DATA-MODEL.md §7.1 so the backend swap is a data-source change,
 /// not a screen change.
@@ -14,6 +20,8 @@ class Noha {
     this.lyricsUrdu,
     this.lyricsRoman,
     this.lyricsEn,
+    this.urduIsDraft = false,
+    this.originalScript = NohaScriptSource.urdu,
     this.popular = false,
     this.recent = false,
     this.sample = false,
@@ -33,6 +41,16 @@ class Noha {
   final String? lyricsUrdu;
   final String? lyricsRoman;
   final String? lyricsEn;
+
+  /// True when [lyricsUrdu] is a script transcription of [lyricsRoman] that
+  /// the committee has not yet verified. The reader says so plainly rather
+  /// than presenting unchecked script as the Anjuman's own text — docs/15 §7
+  /// permits transliteration as an admin draft ONLY.
+  final bool urduIsDraft;
+
+  /// The script this noha's authoritative text is written in — the one the
+  /// reader opens on. See [NohaScriptSource].
+  final NohaScriptSource originalScript;
 
   /// Filter-strip metadata — backend fields later, seeded until then.
   final bool popular;

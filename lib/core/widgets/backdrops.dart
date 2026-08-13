@@ -1,5 +1,6 @@
 import '../../theme/tokens/colors.dart';
 import '../../theme/tokens/gradients.dart';
+import '../../theme/tokens/radii.dart';
 import '../../ui/ui.dart';
 
 /// Painted cinematic backdrops — the app's "photography" until the
@@ -245,6 +246,115 @@ class SceneLayer extends StatelessWidget {
       fit: BoxFit.cover,
       // Until the client drops the file in, the painted scene stands in —
       // same frame, zero code changes when the image lands.
+      errorBuilder: (_, _, _) => painted,
+    );
+  }
+}
+
+/// A scene sitting BEHIND a bounded block of content — the events section on
+/// Home, say — rather than behind a whole screen.
+///
+/// Unlike [SceneBand] it sizes itself to its child, so it works inside a
+/// scrolling list. Both edges dissolve into the page ground, so the block
+/// reads as lit from behind rather than pasted onto a photograph, and the
+/// scrim guarantees the content on top stays legible.
+class ScenePanel extends StatelessWidget {
+  const ScenePanel({
+    super.key,
+    required this.kind,
+    this.image,
+    this.opacity = 0.5,
+    this.alignment = Alignment.center,
+    required this.child,
+  });
+
+  final BackdropKind kind;
+  final String? image;
+
+  /// How present the scene is. Content legibility wins: the scrim below is
+  /// applied on top of this, never instead of it.
+  final double opacity;
+
+  /// Which part of the photograph to favour — `topCenter` keeps a dome in
+  /// frame when the panel is much wider than it is tall.
+  final Alignment alignment;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        // Sized to the child by the loose-fit Positioned.fill below.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Opacity(
+                    opacity: opacity,
+                    child: _AlignedScene(
+                      kind: kind,
+                      image: image,
+                      alignment: alignment,
+                    ),
+                  ),
+                  // Readability scrim: solid enough in the middle band that
+                  // titles and the countdown never fight the photograph,
+                  // dissolving at both edges so the panel has no seam.
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0.0, 0.22, 0.78, 1.0],
+                        colors: [
+                          AGQColors.bg,
+                          Color(0xB3000000),
+                          Color(0xB3000000),
+                          AGQColors.bg,
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+/// [SceneLayer] with control over which part of the photograph survives the
+/// cover crop.
+class _AlignedScene extends StatelessWidget {
+  const _AlignedScene({
+    required this.kind,
+    required this.image,
+    required this.alignment,
+  });
+
+  final BackdropKind kind;
+  final String? image;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final painted = CustomPaint(
+      painter: _BackdropPainter(kind),
+      size: Size.infinite,
+    );
+    final name = image;
+    if (name == null) return painted;
+    return Image.asset(
+      'assets/images/$name',
+      fit: BoxFit.cover,
+      alignment: alignment,
       errorBuilder: (_, _, _) => painted,
     );
   }

@@ -62,23 +62,26 @@ void main() {
     // ── Nohas: live search narrows, reader opens and returns, hearts hold ──
     await tester.tap(navLabel(l10n.navNohas));
     await beat();
+    // The collection is read from the bundled asset over a REAL async gap,
+    // which the fake-async test clock cannot advance past on its own.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await beat();
     expect(find.text(l10n.nohaLibraryTitle), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'karbala');
-    await beat(3);
-    expect(find.text('Chalo Chalein Karbala'), findsOneWidget);
-    expect(find.text('Ali Akbar (a.s.)'), findsNothing);
+    // Debounced search (250 ms) over the Anjuman's own collection.
+    await tester.enterText(find.byType(TextField), 'ghareebi');
+    await beat(4);
+    expect(find.text('Zainab Ki Ghareebi'), findsOneWidget);
+    expect(find.text('Sakina Hai Tanha'), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.close)); // the search clear affordance
-    await beat(3);
-
-    await tester.tap(find.text('Ali Akbar (a.s.)'));
+    // Open the one match while the filter still holds it in view.
+    await tester.tap(find.text('Zainab Ki Ghareebi'));
     await beat();
     expect(
-      find.text(l10n.nohaLyricsPending),
+      find.textContaining('Zainab ki ghareebi par thoda to taras khaao'),
       findsOneWidget,
-      reason: 'a noha without committee text shows the pending panel, '
-          'never invented verse',
+      reason: 'the reader opens on the text EXACTLY as the committee '
+          'supplied it, whatever the app language is',
     );
     expect(find.byType(BackButton), findsOneWidget);
     await tester.tap(find.byType(BackButton));
@@ -88,19 +91,17 @@ void main() {
     await beat(2);
     expect(find.byIcon(Icons.favorite), findsOneWidget);
 
-    // ── Every pushed utility screen must offer the back chevron ──
-    await tester.tap(navLabel(l10n.navMore));
-    await beat();
+    await tester.tap(find.byIcon(Icons.close)); // the search clear affordance
+    await beat(4);
+    expect(
+      find.text('Mere Be Zabaan Asghar'),
+      findsOneWidget,
+      reason: 'clearing the query restores the full collection',
+    );
 
-    for (final label in [
-      l10n.moreVideos,
-      l10n.notificationsTitle,
-      l10n.moreCommittee,
-      l10n.moreDonation,
-    ]) {
-      final row = find.text(label);
-      await tester.ensureVisible(row);
-      await tester.tap(row);
+    Future<void> pushAndReturn(Finder target, String label) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
       await beat();
       expect(
         find.byType(BackButton),
@@ -114,6 +115,20 @@ void main() {
         findsOneWidget,
         reason: 'back from $label must land on the shell',
       );
+    }
+
+    // ── The two Home header actions: one tap from launch, and back ──
+    await tester.tap(navLabel(l10n.navHome));
+    await beat();
+    for (final label in [l10n.notificationsTitle, l10n.moreDonation]) {
+      await pushAndReturn(find.bySemanticsLabel(label), label);
+    }
+
+    // ── Every pushed screen in More must offer the back chevron ──
+    await tester.tap(navLabel(l10n.navMore));
+    await beat();
+    for (final label in [l10n.moreVideos, l10n.moreCommittee]) {
+      await pushAndReturn(find.text(label), label);
     }
 
     // ── Gallery: tile → viewer → the visible close affordance ──
