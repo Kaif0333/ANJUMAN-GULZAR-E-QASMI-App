@@ -43,6 +43,58 @@ class Eyebrow extends StatelessWidget {
   }
 }
 
+/// Body copy that branches script. The Latin scale carries negative tracking
+/// (06 §9.2) which SEVERS joined Arabic letters, so Urdu prose routes to the
+/// Nastaliq body style — or, when [compact] (chips, badges, dense captions),
+/// to Naskh, because Nastaliq below 16 sp is unreadable and its line height
+/// destroys a short row (06 §9.3).
+///
+/// Any user-facing string that can arrive in Urdu belongs here rather than in
+/// a bare `Text(l10n.x, style: AGQTypography.body)`.
+class ScriptBody extends StatelessWidget {
+  const ScriptBody({
+    super.key,
+    required this.text,
+    this.latinStyle,
+    this.color,
+    this.align,
+    this.compact = false,
+  });
+
+  final String text;
+  final TextStyle? latinStyle;
+  final Color? color;
+  final TextAlign? align;
+
+  /// Chips, badges and dense captions — Naskh instead of Nastaliq.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? AGQColors.fgSecondary;
+    if (isArabicScript(text)) {
+      final typography = AGQTokens.of(context).typography;
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: Text(
+          text,
+          textAlign: align ?? TextAlign.start,
+          style: (compact ? typography.urLabel : typography.urBody).copyWith(
+            color: c,
+          ),
+        ),
+      );
+    }
+    return Text(
+      text,
+      textAlign: align ?? TextAlign.start,
+      style:
+          (latinStyle ?? (compact ? AGQTypography.micro : AGQTypography.body))
+              .copyWith(color: c),
+    );
+  }
+}
+
 /// A display title that branches script: Latin gets the Latin display style,
 /// Arabic script gets the Nastaliq title style at full size — never sheared,
 /// tracked, or case-mapped.

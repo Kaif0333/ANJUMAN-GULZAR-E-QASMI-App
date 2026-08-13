@@ -1,12 +1,12 @@
 import '../../../core/env/flavor.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/durations.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
-import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 
 /// `GAL` — the Gallery grid, the second tier-1 destination (ADR-0001).
@@ -36,12 +36,9 @@ class GalleryScreen extends StatelessWidget {
                   color: AGQColors.fgQuaternary,
                 ),
                 const SizedBox(height: AGQSpacing.lg),
-                Text(
-                  l10n.emptyContentSoon,
-                  textAlign: TextAlign.center,
-                  style: AGQTypography.body.copyWith(
-                    color: AGQColors.fgSecondary,
-                  ),
+                ScriptBody(
+                  text: l10n.emptyContentSoon,
+                  align: TextAlign.center,
                 ),
               ],
             ),
@@ -100,9 +97,13 @@ class GalleryScreen extends StatelessWidget {
 }
 
 class _GalleryTile extends StatelessWidget {
-  const _GalleryTile({required this.index});
+  const _GalleryTile({required this.index, this.fit = BoxFit.cover});
 
   final int index;
+
+  /// `cover` fills the grid cell; the viewer passes `contain` so the whole
+  /// photograph is visible.
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +120,7 @@ class _GalleryTile extends StatelessWidget {
       // until the file exists. Real album photos replace these via backend.
       child: Image.asset(
         'assets/images/gallery_0$n.jpg',
-        fit: BoxFit.cover,
+        fit: fit,
         width: double.infinity,
         height: double.infinity,
         errorBuilder: (_, _, _) => const Icon(
@@ -144,18 +145,49 @@ class _GalleryViewer extends StatelessWidget {
     return Scaffold(
       backgroundColor: AGQColors.scrimViewer,
       body: GestureDetector(
+        // Opaque, not deferToChild: the black around the photo must dismiss
+        // too, or the only way out is to land on the image itself.
+        behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(context).pop(),
-        child: Center(
-          child: Hero(
-            tag: 'gallery-$index',
-            child: InteractiveViewer(
-              maxScale: 4,
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: _GalleryTile(index: index),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              // The zoom sits OUTSIDE the Hero: a mid-zoom pop would
+              // otherwise flight a 4x-scaled child back into a small tile.
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: Hero(
+                  tag: 'gallery-$index',
+                  // contain, not cover: the viewer is where a photo is seen
+                  // whole. Portrait album shots lose a fifth of their frame
+                  // to a square crop otherwise.
+                  child: _GalleryTile(index: index, fit: BoxFit.contain),
+                ),
               ),
             ),
-          ),
+            // Tap-anywhere dismisses, but the affordance must be visible:
+            // an explicit close, mirrored to the reading direction.
+            PositionedDirectional(
+              top: 0,
+              start: 0,
+              child: SafeArea(
+                child: PressableScale(
+                  semanticLabel: MaterialLocalizations.of(
+                    context,
+                  ).closeButtonLabel,
+                  onTap: () => Navigator.of(context).pop(),
+                  child: const SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: Icon(Icons.close, color: AGQColors.fg),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -5,6 +5,7 @@ import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/backdrops.dart';
 import '../../../core/widgets/sanad_frame.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/agq_tokens.dart';
 import '../../../theme/tokens/colors.dart';
@@ -50,10 +51,9 @@ class _MajalisScreenState extends State<MajalisScreen> {
         child: Center(
           child: Padding(
             padding: AGQInsets.cardHero,
-            child: Text(
-              l10n.emptyContentSoon,
-              textAlign: TextAlign.center,
-              style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
+            child: ScriptBody(
+              text: l10n.emptyContentSoon,
+              align: TextAlign.center,
             ),
           ),
         ),

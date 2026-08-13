@@ -13,6 +13,7 @@ import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/shaders/shader_cache.dart';
+import '../../../core/widgets/agq_button.dart';
 import '../../../core/widgets/atmosphere.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/sanad_frame.dart';
@@ -270,7 +271,8 @@ class _HomeTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final approved = ref.watch(authStateProvider).isApproved;
+    final auth = ref.watch(authStateProvider);
+    final approved = auth.isApproved;
     return SceneBand(
       kind: BackdropKind.flags,
       image: 'home_band.jpg',
@@ -278,6 +280,9 @@ class _HomeTab extends ConsumerWidget {
       child: SafeArea(
         bottom: false,
         child: ListView(
+          // Home is the tab members return to most; without this its scroll
+          // offset resets on every tab switch (the other four keep theirs).
+          key: const PageStorageKey('home-list'),
           padding: AGQInsets.screen.add(
             EdgeInsetsDirectional.only(
               bottom:
@@ -290,6 +295,7 @@ class _HomeTab extends ConsumerWidget {
             // Editorial header: overline eyebrow, then the greeting large,
             // then the Urdu name as a quiet signature under it.
             StaggerIn(
+              onceId: 'home-eyebrow',
               child: Eyebrow(
                 text: l10n.appTitle,
                 color: AGQColors.accentOn(AGQColors.bg),
@@ -298,6 +304,7 @@ class _HomeTab extends ConsumerWidget {
             const SizedBox(height: AGQSpacing.md),
             StaggerIn(
               index: 1,
+              onceId: 'home-greeting',
               child: Text(
                 l10n.greeting,
                 style: AGQTypography.display.copyWith(color: AGQColors.fg),
@@ -306,6 +313,7 @@ class _HomeTab extends ConsumerWidget {
             const SizedBox(height: AGQSpacing.sm),
             StaggerIn(
               index: 2,
+              onceId: 'home-signature',
               child: Directionality(
                 textDirection: TextDirection.rtl,
                 child: Text(
@@ -322,25 +330,39 @@ class _HomeTab extends ConsumerWidget {
               index: 4,
               rise: 24,
               duration: AGQDur.emphasised,
+              onceId: 'home-status',
               child: approved
                   ? const _ContentSoonCard()
-                  : const _EmberStatusCard(),
+                  : _EmberStatusCard(rejected: auth == AppAuthState.rejected),
             ),
             if (!approved) ...[
               const SizedBox(height: AGQSpacing.section),
-              StaggerIn(index: 6, child: const _BannerCard()),
+              StaggerIn(
+                index: 6,
+                onceId: 'home-banner',
+                child: const _BannerCard(),
+              ),
               const SizedBox(height: AGQSpacing.section),
               StaggerIn(
                 index: 7,
+                onceId: 'home-resources-title',
                 child: Text(
                   l10n.freeResources,
                   style: AGQTypography.h2.copyWith(color: AGQColors.fg),
                 ),
               ),
               const SizedBox(height: AGQSpacing.lg),
-              StaggerIn(index: 8, child: const _ResourceTiles()),
+              StaggerIn(
+                index: 8,
+                onceId: 'home-tiles',
+                child: const _ResourceTiles(),
+              ),
               const SizedBox(height: AGQSpacing.section),
-              StaggerIn(index: 9, child: const _QuickRows()),
+              StaggerIn(
+                index: 9,
+                onceId: 'home-quick',
+                child: const _QuickRows(),
+              ),
             ],
           ],
         ),
@@ -448,16 +470,24 @@ class _ResourceTiles extends StatelessWidget {
 }
 
 /// Committee contact and donation quick rows (mockup home, blocks 4-5).
-class _QuickRows extends StatelessWidget {
+class _QuickRows extends ConsumerWidget {
   const _QuickRows();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final locked = !ref.watch(authStateProvider).isApproved;
     Widget row(IconData icon, String label, Widget screen) => PressableScale(
-      onTap: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+      // These two destinations are approved-only (FR-003). The More tab
+      // already gates them; a second unguarded door on Home would let a
+      // pending member walk straight past the access model.
+      onTap: () => locked
+          ? context
+                .findAncestorStateOfType<_AppShellState>()!
+                ._showLockedSheet()
+          : Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => screen)),
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsetsDirectional.symmetric(
@@ -470,18 +500,25 @@ class _QuickRows extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: AGQColors.fgTertiary),
+            Icon(
+              icon,
+              size: 22,
+              color: locked ? AGQColors.fgQuaternary : AGQColors.fgTertiary,
+            ),
             const SizedBox(width: AGQSpacing.lg),
             Expanded(
               child: Text(
                 label,
-                style: AGQTypography.body.copyWith(color: AGQColors.fg),
+                style: AGQTypography.body.copyWith(
+                  color: locked ? AGQColors.fgTertiary : AGQColors.fg,
+                ),
               ),
             ),
-            const Icon(
-              Icons.chevron_right,
+            Icon(
+              // Visible, not hidden: the member sees what membership brings.
+              locked ? Icons.lock_outline : Icons.chevron_right,
               size: 20,
-              color: AGQColors.fgTertiary,
+              color: AGQColors.fgQuaternary,
             ),
           ],
         ),
@@ -577,7 +614,11 @@ class _ContentSoonCard extends StatelessWidget {
 }
 
 class _EmberStatusCard extends StatefulWidget {
-  const _EmberStatusCard();
+  const _EmberStatusCard({this.rejected = false});
+
+  /// A rejected member sees the same calm card with honest copy and a way
+  /// forward — never a terminal screen (spec §2b).
+  final bool rejected;
 
   @override
   State<_EmberStatusCard> createState() => _EmberStatusCardState();
@@ -637,20 +678,38 @@ class _EmberStatusCardState extends State<_EmberStatusCard>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _PendingChip(label: l10n.statusPending),
+              _PendingChip(
+                label: widget.rejected
+                    ? l10n.statusRejected
+                    : l10n.statusPending,
+              ),
               const SizedBox(height: AGQSpacing.xl),
-              Text(
-                l10n.applicationUnderReviewTitle,
-                style: AGQTypography.h2.copyWith(color: AGQColors.fg),
+              ScriptTitle(
+                text: widget.rejected
+                    ? l10n.applicationRejectedTitle
+                    : l10n.applicationUnderReviewTitle,
+                latinStyle: AGQTypography.h2,
+                align: TextAlign.start,
               ),
               const SizedBox(height: AGQSpacing.md),
-              Text(
-                l10n.applicationUnderReviewBody,
-                style: AGQTypography.body.copyWith(
-                  color: AGQColors.fgSecondary,
-                  height: 1.7,
-                ),
+              ScriptBody(
+                text: widget.rejected
+                    ? l10n.applicationRejectedBody
+                    : l10n.applicationUnderReviewBody,
+                latinStyle: AGQTypography.body.copyWith(height: 1.7),
               ),
+              if (widget.rejected) ...[
+                const SizedBox(height: AGQSpacing.xl),
+                // A rejection always names the way back (spec §2b): the
+                // re-apply route opens with the registration form once the
+                // backend lands.
+                AgqButton.primary(
+                  label: l10n.actionReapply,
+                  onTap: () => context
+                      .findAncestorStateOfType<_AppShellState>()!
+                      ._showLockedSheet(),
+                ),
+              ],
             ],
           ),
         ),
@@ -828,7 +887,14 @@ class _MoreTab extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsetsDirectional.only(top: AGQSpacing.lg),
         children: [
-          row(Icons.person_outline, l10n.moreProfile, onTap: () {}),
+          // The profile screen arrives with the backend that owns the member
+          // record; until then the row states that honestly rather than
+          // swallowing the tap in silence.
+          row(
+            Icons.person_outline,
+            l10n.moreProfile,
+            onTap: () => _showContentSoonSheet(context),
+          ),
           row(
             Icons.language,
             l10n.settingsLanguage,
@@ -883,6 +949,31 @@ class _MoreTab extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A destination whose backend has not landed yet says so, calmly. Silence
+/// on tap reads as a broken app; this reads as an app that is honest.
+void _showContentSoonSheet(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (context) => Padding(
+      padding: AGQInsets.cardHero,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.hourglass_empty,
+            size: 32,
+            color: AGQColors.fgTertiary,
+          ),
+          const SizedBox(height: AGQSpacing.lg),
+          ScriptBody(text: l10n.emptyContentSoon, align: TextAlign.center),
+          const SizedBox(height: AGQSpacing.lg),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Real feature: one-tap language switch, reachable from More (FR: switch

@@ -1,5 +1,6 @@
 import '../../theme/tokens/curves.dart';
 import '../../theme/tokens/durations.dart';
+import '../../theme/tokens/spacing.dart';
 import '../../ui/ui.dart';
 import 'motion_scope.dart';
 
@@ -13,6 +14,8 @@ class PressableScale extends StatefulWidget {
     required this.onTap,
     this.haptic = false,
     this.semanticLabel,
+    this.semanticToggled,
+    this.minTarget = AGQSpacing.tapTarget,
     required this.child,
   });
 
@@ -24,6 +27,17 @@ class PressableScale extends StatefulWidget {
 
   /// Set when the child carries no text of its own (icon-only tiles).
   final String? semanticLabel;
+
+  /// Set on controls that carry an on/off state (the favourite heart), so a
+  /// screen reader announces the state and its change — a plain
+  /// `button` label would assert the same thing in both states.
+  final bool? semanticToggled;
+
+  /// Every touchable is at least this on both axes (06 §12, FR-057). A child
+  /// already larger keeps its own size; a bare 20 dp icon gets its hit area
+  /// inflated around it. Older members tapping one-handed, outdoors, at
+  /// night are the design target — this is not a nicety.
+  final double minTarget;
 
   final Widget child;
 
@@ -49,11 +63,20 @@ class _PressableScaleState extends State<PressableScale> {
       child: Semantics(
         button: true,
         label: widget.semanticLabel,
+        toggled: widget.semanticToggled,
         child: AnimatedScale(
           scale: (_down && !reduced) ? 0.975 : 1.0,
           duration: _down ? AGQDur.pressIn : AGQDur.quick,
           curve: _down ? AGQCurve.micro : AGQCurve.standard,
-          child: widget.child,
+          // The hit area is the CHILD's bounds (behaviour is opaque), so the
+          // floor has to live inside the detector, not around it.
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: widget.minTarget,
+              minHeight: widget.minTarget,
+            ),
+            child: widget.child,
+          ),
         ),
       ),
     );

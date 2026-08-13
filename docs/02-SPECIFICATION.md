@@ -1090,9 +1090,16 @@ and readable offline.
 open content.
 
 **Layout.** Search field pinned at the top (in-place, not a route) · filter chips row
-(`All · Featured · Favourites · By poet · By reciter`) · list of rows on `surface2`, 76 dp:
-title in the active script, `poet` and `reciter` in `caption` `fgTertiary`, a trailing bookmark glyph
-(filled `#E63946` when favourited), and an `R` badge when `hasRoman == true`.
+(`All · Popular · New · Saved`) · list of rows on `surface2`, 76 dp: a leading crimson play seal,
+title in the active script, `reciter` in `bodySm` `fgTertiary`, and a trailing favourite heart
+(filled `#F1A7B0` when favourited).
+
+> **Amended 2026-08-13 (ADR-0017).** The chip set was `All · Featured · Favourites · By poet ·
+> By reciter` and the trailing glyph a bookmark. The client's own mockup sheet shows
+> `All · Popular · New · Saved`, a leading play seal and a heart, and directed that the app match
+> the mockups. `popular` and `recent` therefore join `nohas/{id}` as booleans (04 §7.1). The play
+> seal is an affordance for **opening the text**, not audio — audio remains out of Phase 1
+> (FR-175).
 
 **FR-160** `nohas` documents carry only metadata; the lyrics live in `nohaBodies/{id}`. The list
 screen **never** reads `nohaBodies` — that split is what keeps the list cheap and the cache small.
@@ -1132,10 +1139,21 @@ natural `height` (≈ 2.05) and `TextLeadingDistribution.even`; Roman Urdu at 17
 separator: a 1 px `#262626` rule with a 4 dp `#C8102E` diamond at its centre. Top and bottom carry a
 `ShaderMask(dstIn)` gradient (`stops [0, 0.08, 0.90, 1]`) so lines dissolve into the black.
 
-**Script toggle.** A two-position segmented control **Urdu ⇄ Roman**, enabled only when
-`nohas/{id}.hasRoman == true`. Switching is an **in-place cross-fade** (`AnimatedSwitcher`,
+**Script toggle.** A segmented control offering **only the positions the noha actually carries** —
+Urdu, Roman (when `hasRoman == true`) and English (when `lyricsEn` is present); the control is
+hidden entirely below two positions. It opens on the position matching the member's app language and
+degrades to whatever exists. Switching is an **in-place cross-fade** (`AnimatedSwitcher`,
 shared-axis-Y ±0.15, 300 ms `Cubic(0.32,0.72,0,1)`) — never a page swap — so the reader keeps their
-line. The Urdu column is wrapped in `Directionality.rtl` even when the app chrome is English.
+line. The Urdu column is wrapped in `Directionality.rtl` even when the app chrome is English, and
+the Roman and English columns in `Directionality.ltr` even when the chrome is Urdu.
+
+> **Amended 2026-08-13 (ADR-0017).** This was a two-position **Urdu ⇄ Roman** control. The client
+> directed a third English position. English appears only where the committee authored it — see
+> 04 §7.1 `lyricsEn`; nothing is machine-translated.
+
+**Lyrics pending.** A noha whose body has not been entered yet shows a dignified panel — the title,
+the reciter, and one line stating the text arrives when the committee adds it. Never a skeleton over
+scripture, never a lookalike verse, never an error.
 
 **FR-170** Verses sit at **opacity 0.10** and brighten to 1.0 as they approach the vertical centre,
 driven by the `ScrollController` with a 200 ms colour lerp. Base opacity is 0.10 and never 0 — the

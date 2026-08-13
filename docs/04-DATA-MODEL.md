@@ -426,9 +426,15 @@ the admin "needs translation" queue one `array-contains` query instead of a full
 | `updatedAt` | ts | ✔ | | |
 | `schemaVersion` | int | ✔ | | |
 
-**These are two scripts of one text, not two translations.** There is no `lyricsEnglish` field and
-there never will be: `docs/15-AI-EXECUTION-CONTRACT.md` §7 forbids machine-translating Noha lyrics;
-transliteration may be offered as an admin *draft* only. The split from `nohas/{id}` is the most
+| `lyricsEn` | string | — | ≤ 20 000 chars | **Committee-authored English rendering only.** |
+
+**Urdu and Roman are two scripts of one text, not two translations.** `lyricsEn` is a third thing
+again — a *meaning* rendering — and it is admissible **only** because the client directed it on
+2026-08-13 (ADR-0017) and **only** when a human from the committee wrote it. The original
+prohibition stands undiluted where it matters: `docs/15-AI-EXECUTION-CONTRACT.md` §7 forbids
+machine-translating Noha lyrics, so `lyricsEn` is never generated, never inferred from the Urdu, and
+never back-filled by tooling. Absent the field, the reader simply does not offer the English
+position. Transliteration may be offered as an admin *draft* only. The split from `nohas/{id}` is the most
 valuable denormalisation in the model: 250 nohas × ~4 KB of lyrics ≈ 1 MB, so streaming the list from
 `nohas` alone costs ~400 B/doc and a body is read exactly once, when a reader opens it.
 

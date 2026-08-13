@@ -345,5 +345,54 @@
   "sampleTag": "Sample",
   "@sampleTag": {
     "description": "Badge marking dev sample content"
+  },
+  "nohaLibraryTitle": "Noha Library",
+  "@nohaLibraryTitle": {
+    "description": "Noha library screen title"
+  },
+  "nohaScriptEnglish": "English",
+  "@nohaScriptEnglish": {
+    "description": "Reader script segment: English"
+  },
+  "nohaLyricsPending": "The text of this noha will appear here once the committee adds it.",
+  "@nohaLyricsPending": {
+    "description": "Reader panel shown while a noha has no committee text yet"
+  },
+  "nohaNoMatch": "No noha matches “{query}”.",
+  "@nohaNoMatch": {
+    "description": "Empty search result; {query} is what the member typed",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "nohaSavedEmpty": "Nothing saved yet. Tap the heart on any noha.",
+  "@nohaSavedEmpty": {
+    "description": "Saved filter with no favourites yet"
+  },
+  "actionClear": "Clear",
+  "@actionClear": {
+    "description": "Clears the active search query"
+  },
+  "statusRejected": "Application not approved",
+  "@statusRejected": {
+    "description": "Status chip on the home card for a rejected application"
+  },
+  "applicationRejectedTitle": "Your application was not approved",
+  "@applicationRejectedTitle": {
+    "description": "Home card title when the application was rejected"
+  },
+  "applicationRejectedBody": "The committee was unable to approve your application this time. You can speak to a committee member and apply again. The Noha library and gallery stay open to you.",
+  "@applicationRejectedBody": {
+    "description": "Home card body when rejected; never a dead end - names the re-apply path"
+  },
+  "actionReapply": "Apply again",
+  "@actionReapply": {
+    "description": "Re-apply action on the rejected status card"
+  },
+  "actionCopied": "Copied",
+  "@actionCopied": {
+    "description": "Confirmation shown after copying text to the clipboard"
   }
 }

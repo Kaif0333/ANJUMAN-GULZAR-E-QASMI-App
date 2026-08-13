@@ -309,6 +309,35 @@ class _WelcomePage extends StatelessWidget {
 /// `LNG` — each option is rendered in its own script, its own typeface and
 /// its own direction, so a reader recognises their language without reading
 /// a word of any other (spec §3.3).
+/// Centres its child while it fits and scrolls it when it does not — the
+/// onboarding pages are centred compositions inside a PageView, which
+/// overflows rather than scrolls when the viewport gets short.
+class _ScrollSafe extends StatelessWidget {
+  const _ScrollSafe({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: AGQInsets.screen,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            // The gutter is inside the scroll view, so the centring box must
+            // discount it or the content sits low by that much.
+            minHeight: (constraints.maxHeight - AGQSpacing.xl * 2).clamp(
+              0.0,
+              double.infinity,
+            ),
+          ),
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
+}
+
 class _LanguagePage extends ConsumerWidget {
   const _LanguagePage();
 
@@ -318,8 +347,11 @@ class _LanguagePage extends ConsumerWidget {
     final current = ref.watch(localeControllerProvider);
     final tokens = _LanguageOption.styles();
 
-    return Padding(
-      padding: AGQInsets.screen,
+    // Scrolls only when it must: the three language cards plus the flow's
+    // own bottom chrome need ~465 dp, which a resized desktop window or a
+    // split-screen phone can drop below (the welcome page carries the same
+    // guard).
+    return _ScrollSafe(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -562,8 +594,7 @@ class _SlidePage extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: AGQInsets.screen,
+          _ScrollSafe(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

@@ -23,6 +23,11 @@ abstract final class AGQSpacing {
   static const double rowTwoLine = 76;
   static const double rowAvatar = 56;
 
+  /// The floor for anything touchable, on both axes (06 §12, FR-057).
+  /// Enforced centrally by `PressableScale`, so a 20 dp glyph still answers
+  /// to a 48 dp thumb.
+  static const double tapTarget = 48;
+
   /// Bottom content padding = MediaQuery.paddingOf(context).bottom + this,
   /// so the last row clears the floating nav bar.
   static const double bottomClearance = 88;

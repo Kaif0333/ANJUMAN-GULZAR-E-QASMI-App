@@ -21,45 +21,51 @@ class CommitteeScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final members = _seedMembers();
 
-    return SceneBand(
-      kind: BackdropKind.skyline,
-      image: 'committee_band.jpg',
-      opacity: 0.35,
-      child: SafeArea(
-        bottom: false, // content rides beneath the floating nav
-        child: members.isEmpty
-            ? _EmptyState(message: l10n.emptyContentSoon)
-            : ListView.separated(
-                key: const PageStorageKey('committee-list'),
-                padding: AGQInsets.screen.add(
-                  EdgeInsetsDirectional.only(
-                    top: AGQSpacing.xl,
-                    bottom:
-                        MediaQuery.paddingOf(context).bottom +
-                        AGQSpacing.bottomClearance,
+    return Scaffold(
+      // Pushed route: the transparent theme AppBar carries the back chevron
+      // while the scene band still bleeds to the very top edge.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(),
+      body: SceneBand(
+        kind: BackdropKind.skyline,
+        image: 'committee_band.jpg',
+        opacity: 0.35,
+        child: SafeArea(
+          bottom: false, // content rides beneath the floating nav
+          child: members.isEmpty
+              ? _EmptyState(message: l10n.emptyContentSoon)
+              : ListView.separated(
+                  key: const PageStorageKey('committee-list'),
+                  padding: AGQInsets.screen.add(
+                    EdgeInsetsDirectional.only(
+                      top: AGQSpacing.xl + kToolbarHeight,
+                      bottom:
+                          MediaQuery.paddingOf(context).bottom +
+                          AGQSpacing.bottomClearance,
+                    ),
                   ),
-                ),
-                itemCount: members.length + 1, // index 0 is the header
-                separatorBuilder: (_, i) => i == 0
-                    ? const SizedBox(height: AGQSpacing.lg)
-                    : Container(
-                        // Hairline divider, inset to the text edge so the
-                        // avatar column reads as one unbroken rail.
-                        margin: const EdgeInsetsDirectional.only(
-                          start: AGQSpacing.huge,
+                  itemCount: members.length + 1, // index 0 is the header
+                  separatorBuilder: (_, i) => i == 0
+                      ? const SizedBox(height: AGQSpacing.lg)
+                      : Container(
+                          // Hairline divider, inset to the text edge so the
+                          // avatar column reads as one unbroken rail.
+                          margin: const EdgeInsetsDirectional.only(
+                            start: AGQSpacing.huge,
+                          ),
+                          height: 1,
+                          color: AGQColors.hairline,
                         ),
-                        height: 1,
-                        color: AGQColors.hairline,
-                      ),
-                itemBuilder: (context, i) => i == 0
-                    ? const _Header()
-                    : StaggerIn(
-                        index: i,
-                        lazy: i > 6,
-                        onceId: 'committee-$i',
-                        child: _MemberRow(member: members[i - 1]),
-                      ),
-              ),
+                  itemBuilder: (context, i) => i == 0
+                      ? const _Header()
+                      : StaggerIn(
+                          index: i,
+                          lazy: i > 6,
+                          onceId: 'committee-$i',
+                          child: _MemberRow(member: members[i - 1]),
+                        ),
+                ),
+        ),
       ),
     );
   }
@@ -237,11 +243,7 @@ class _EmptyState extends StatelessWidget {
               color: AGQColors.fgQuaternary,
             ),
             const SizedBox(height: AGQSpacing.lg),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
-            ),
+            ScriptBody(text: message, align: TextAlign.center),
           ],
         ),
       ),

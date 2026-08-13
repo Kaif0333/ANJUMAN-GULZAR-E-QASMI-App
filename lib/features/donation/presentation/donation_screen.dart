@@ -29,68 +29,74 @@ class DonationScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final upiId = _sampleUpiId();
 
-    return SceneBand(
-      kind: BackdropKind.flags,
-      image: 'donation_band.jpg',
-      opacity: 0.35,
-      child: SafeArea(
-        bottom: false, // content rides beneath the floating nav
-        child: SingleChildScrollView(
-          key: const PageStorageKey('donation'),
-          padding: AGQInsets.screen.add(
-            EdgeInsetsDirectional.only(
-              top: AGQSpacing.xl,
-              bottom:
-                  MediaQuery.paddingOf(context).bottom +
-                  AGQSpacing.bottomClearance,
+    return Scaffold(
+      // Pushed route: the transparent theme AppBar carries the back chevron
+      // while the scene band still bleeds to the very top edge.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(),
+      body: SceneBand(
+        kind: BackdropKind.flags,
+        image: 'donation_band.jpg',
+        opacity: 0.35,
+        child: SafeArea(
+          bottom: false, // content rides beneath the floating nav
+          child: SingleChildScrollView(
+            key: const PageStorageKey('donation'),
+            padding: AGQInsets.screen.add(
+              EdgeInsetsDirectional.only(
+                top: AGQSpacing.xl + kToolbarHeight,
+                bottom:
+                    MediaQuery.paddingOf(context).bottom +
+                    AGQSpacing.bottomClearance,
+              ),
             ),
-          ),
-          child: Column(
-            children: [
-              StaggerIn(
-                onceId: 'donation-0',
-                child: Eyebrow(
-                  text: l10n.moreDonation,
-                  align: TextAlign.center,
-                ),
-              ),
-              const SizedBox(height: AGQSpacing.md),
-              StaggerIn(
-                index: 1,
-                onceId: 'donation-1',
-                child: Text(
-                  l10n.donationSupportTitle,
-                  textAlign: TextAlign.center,
-                  style: AGQTypography.h1.copyWith(color: AGQColors.fg),
-                ),
-              ),
-              const SizedBox(height: AGQSpacing.md),
-              StaggerIn(
-                index: 2,
-                onceId: 'donation-2',
-                child: Text(
-                  l10n.donationSupportBody,
-                  textAlign: TextAlign.center,
-                  style: AGQTypography.bodyLg.copyWith(
-                    color: AGQColors.fgSecondary,
+            child: Column(
+              children: [
+                StaggerIn(
+                  onceId: 'donation-0',
+                  child: Eyebrow(
+                    text: l10n.moreDonation,
+                    align: TextAlign.center,
                   ),
                 ),
-              ),
-              const SizedBox(height: AGQSpacing.section),
-              StaggerIn(
-                index: 3,
-                onceId: 'donation-3',
-                child: _QrPlate(pendingMessage: l10n.donationQrPending),
-              ),
-              const SizedBox(height: AGQSpacing.section),
-              StaggerIn(
-                index: 4,
-                onceId: 'donation-4',
-                child: upiId == null
-                    ? _EmptyState(message: l10n.emptyContentSoon)
-                    : _UpiRow(upiId: upiId),
-              ),
-            ],
+                const SizedBox(height: AGQSpacing.md),
+                StaggerIn(
+                  index: 1,
+                  onceId: 'donation-1',
+                  child: ScriptTitle(
+                    text: l10n.donationSupportTitle,
+                    latinStyle: AGQTypography.h1,
+                    align: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: AGQSpacing.md),
+                StaggerIn(
+                  index: 2,
+                  onceId: 'donation-2',
+                  child: Text(
+                    l10n.donationSupportBody,
+                    textAlign: TextAlign.center,
+                    style: AGQTypography.bodyLg.copyWith(
+                      color: AGQColors.fgSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AGQSpacing.section),
+                StaggerIn(
+                  index: 3,
+                  onceId: 'donation-3',
+                  child: _QrPlate(pendingMessage: l10n.donationQrPending),
+                ),
+                const SizedBox(height: AGQSpacing.section),
+                StaggerIn(
+                  index: 4,
+                  onceId: 'donation-4',
+                  child: upiId == null
+                      ? _EmptyState(message: l10n.emptyContentSoon)
+                      : _UpiRow(upiId: upiId),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -124,10 +130,14 @@ class _QrPlate extends StatelessWidget {
             children: [
               const Icon(Icons.qr_code_2, size: 96, color: AGQColors.bg),
               const SizedBox(height: AGQSpacing.lg),
-              Text(
-                pendingMessage,
-                textAlign: TextAlign.center,
-                style: AGQTypography.caption.copyWith(color: AGQColors.bg),
+              // The LTR pin above protects the QR itself, but this caption is
+              // prose: in Urdu it is a mixed run («… QR کوڈ …») that reorders
+              // wrongly under a forced LTR base. It gets its own direction.
+              ScriptBody(
+                text: pendingMessage,
+                latinStyle: AGQTypography.caption,
+                color: AGQColors.bg,
+                align: TextAlign.center,
               ),
             ],
           ),
@@ -198,7 +208,23 @@ class _UpiRow extends StatelessWidget {
             // Copy is a confirmation moment — haptics are permitted here
             // (restraint rule 7); surfaces stay silent.
             haptic: true,
-            onTap: () => Clipboard.setData(ClipboardData(text: upiId)),
+            // Haptics alone are silent on desktop and unfelt by many phones:
+            // a copy the member cannot verify is a copy they will re-tap.
+            onTap: () async {
+              await Clipboard.setData(ClipboardData(text: upiId));
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: ScriptBody(
+                    text: l10n.actionCopied,
+                    color: AGQColors.fg,
+                  ),
+                  backgroundColor: AGQColors.surface3,
+                  behavior: SnackBarBehavior.floating,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            },
             child: Container(
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsetsDirectional.symmetric(
@@ -247,11 +273,7 @@ class _EmptyState extends StatelessWidget {
               color: AGQColors.fgQuaternary,
             ),
             const SizedBox(height: AGQSpacing.lg),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
-            ),
+            ScriptBody(text: message, align: TextAlign.center),
           ],
         ),
       ),

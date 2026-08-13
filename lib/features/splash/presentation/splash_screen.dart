@@ -81,16 +81,22 @@ class _SplashScreenState extends State<SplashScreen>
       curve: const Interval(_textStart, _textEnd, curve: AGQCurve.entrance),
     );
     _c.addStatusListener((status) {
-      if (status == AnimationStatus.completed) _handoff();
+      // ONLY the full-motion path may hand off on completion. animateTo
+      // reports `completed` when ANY forward simulation finishes, not just
+      // one that reached 1.0 — and with OS animations disabled Flutter also
+      // scales the duration by 0.05, so the reduced path's 150 ms fade ends
+      // in ~8 ms. Handing off there would flash the splash for one frame
+      // and break FR-061's 1400 ms floor for exactly the users who most
+      // need a steady screen.
+      if (status == AnimationStatus.completed && !_reduced) _handoff();
     });
-    // (reduced path never reaches completed; its delayed hold calls
-    // _handoff, which self-guards against double fire.)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (MotionScope.of(context).reduced) {
         // Drawn complete, faded in over 150 ms - then HELD: FR-061's
         // 1400 ms minimum applies to every path, so the handoff beat is
         // identical with and without motion.
+        _reduced = true;
         _c.value = _settleEnd;
         _c.animateTo(_textEnd, duration: const Duration(milliseconds: 150));
         Future<void>.delayed(const Duration(milliseconds: 1400), () {
@@ -102,6 +108,9 @@ class _SplashScreenState extends State<SplashScreen>
     });
   }
 
+  /// Set before the reduced-motion animation starts, so the status listener
+  /// can tell the two paths apart.
+  bool _reduced = false;
   bool _handedOff = false;
 
   void _handoff() {

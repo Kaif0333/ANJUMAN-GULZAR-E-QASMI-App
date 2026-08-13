@@ -83,5 +83,16 @@
   "donationUpiLabel": "UPI ID",
   "actionCopy": "کاپی",
   "donationQrPending": "عطیات کا QR کوڈ کمیٹی کی تفصیلات کے ساتھ آئے گا۔",
-  "sampleTag": "نمونہ"
+  "sampleTag": "نمونہ",
+  "nohaLibraryTitle": "نوحہ لائبریری",
+  "nohaScriptEnglish": "انگریزی",
+  "nohaLyricsPending": "اس نوحے کا متن کمیٹی کے شامل کرتے ہی یہاں دکھائی دے گا۔",
+  "nohaNoMatch": "”{query}“ سے کوئی نوحہ نہیں ملا۔",
+  "nohaSavedEmpty": "ابھی کچھ محفوظ نہیں۔ کسی نوحے پر دل کا نشان چھوئیں۔",
+  "actionClear": "صاف کریں",
+  "statusRejected": "درخواست منظور نہیں ہوئی",
+  "applicationRejectedTitle": "آپ کی درخواست منظور نہیں ہوئی",
+  "applicationRejectedBody": "کمیٹی اس بار آپ کی درخواست منظور نہ کر سکی۔ آپ کمیٹی کے کسی رکن سے بات کر کے دوبارہ درخواست دے سکتے ہیں۔ نوحہ لائبریری اور گیلری آپ کے لیے کھلی رہیں گی۔",
+  "actionReapply": "دوبارہ درخواست دیں",
+  "actionCopied": "نقل ہو گیا"
 }
