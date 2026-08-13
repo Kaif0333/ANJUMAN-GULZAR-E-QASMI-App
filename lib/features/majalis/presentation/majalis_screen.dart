@@ -3,6 +3,7 @@ import 'dart:async' show Timer;
 import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
+import '../../../core/widgets/backdrops.dart';
 import '../../../core/widgets/sanad_frame.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/agq_tokens.dart';
@@ -148,32 +149,41 @@ class _ScrubHeroDelegate extends SliverPersistentHeaderDelegate {
                       colors: [AGQColors.surface3, AGQColors.bg],
                     ),
                   ),
-                  child: Align(
-                    // The watermark drifts at HALF the scrub rate — the
-                    // parallax layer that sells the depth.
-                    alignment: Alignment(0.9, -0.2 + 0.8 * s),
-                    child: IgnorePointer(
-                      child: Directionality(
-                        textDirection: TextDirection.rtl,
-                        child: SizedBox(
-                          height: 120,
-                          child: FittedBox(
-                            fit: BoxFit.contain,
-                            child: Text(
-                              l10n.navMajalis,
-                              style: TextStyle(
-                                fontFamily: AGQFonts.gulzar,
-                                fontFamilyFallback: const [
-                                  AGQFonts.nastaliqFallback,
-                                ],
-                                fontSize: 64,
-                                color: AGQColors.hairlineStrong,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const Opacity(
+                        opacity: 0.45,
+                        child: ScenePaint(kind: BackdropKind.flags),
+                      ),
+                      Align(
+                        // The watermark drifts at HALF the scrub rate — the
+                        // parallax layer that sells the depth.
+                        alignment: Alignment(0.9, -0.2 + 0.8 * s),
+                        child: IgnorePointer(
+                          child: Directionality(
+                            textDirection: TextDirection.rtl,
+                            child: SizedBox(
+                              height: 120,
+                              child: FittedBox(
+                                fit: BoxFit.contain,
+                                child: Text(
+                                  l10n.navMajalis,
+                                  style: TextStyle(
+                                    fontFamily: AGQFonts.gulzar,
+                                    fontFamilyFallback: const [
+                                      AGQFonts.nastaliqFallback,
+                                    ],
+                                    fontSize: 64,
+                                    color: AGQColors.hairlineStrong,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),

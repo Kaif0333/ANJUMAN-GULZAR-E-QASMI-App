@@ -271,74 +271,78 @@ class _HomeTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final approved = ref.watch(authStateProvider).isApproved;
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: AGQInsets.screen.add(
-          EdgeInsetsDirectional.only(
-            bottom:
-                MediaQuery.paddingOf(context).bottom +
-                AGQSpacing.bottomClearance,
-          ),
-        ),
-        children: [
-          const SizedBox(height: AGQSpacing.xl),
-          // Editorial header: overline eyebrow, then the greeting large,
-          // then the Urdu name as a quiet signature under it.
-          StaggerIn(
-            child: Eyebrow(
-              text: l10n.appTitle,
-              color: AGQColors.accentOn(AGQColors.bg),
+    return SceneBand(
+      kind: BackdropKind.flags,
+      opacity: 0.4,
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: AGQInsets.screen.add(
+            EdgeInsetsDirectional.only(
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AGQSpacing.bottomClearance,
             ),
           ),
-          const SizedBox(height: AGQSpacing.md),
-          StaggerIn(
-            index: 1,
-            child: Text(
-              l10n.greeting,
-              style: AGQTypography.display.copyWith(color: AGQColors.fg),
-            ),
-          ),
-          const SizedBox(height: AGQSpacing.sm),
-          StaggerIn(
-            index: 2,
-            child: Directionality(
-              textDirection: TextDirection.rtl,
-              child: Text(
-                l10n.brandNameUrdu,
-                textAlign: TextAlign.end,
-                style: AGQTokens.of(
-                  context,
-                ).typography.urLabel.copyWith(color: AGQColors.fgTertiary),
+          children: [
+            const SizedBox(height: AGQSpacing.xl),
+            // Editorial header: overline eyebrow, then the greeting large,
+            // then the Urdu name as a quiet signature under it.
+            StaggerIn(
+              child: Eyebrow(
+                text: l10n.appTitle,
+                color: AGQColors.accentOn(AGQColors.bg),
               ),
             ),
-          ),
-          const SizedBox(height: AGQSpacing.section),
-          StaggerIn(
-            index: 4,
-            rise: 24,
-            duration: AGQDur.emphasised,
-            child: approved
-                ? const _ContentSoonCard()
-                : const _EmberStatusCard(),
-          ),
-          if (!approved) ...[
-            const SizedBox(height: AGQSpacing.section),
-            StaggerIn(index: 6, child: const _BannerCard()),
+            const SizedBox(height: AGQSpacing.md),
+            StaggerIn(
+              index: 1,
+              child: Text(
+                l10n.greeting,
+                style: AGQTypography.display.copyWith(color: AGQColors.fg),
+              ),
+            ),
+            const SizedBox(height: AGQSpacing.sm),
+            StaggerIn(
+              index: 2,
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Text(
+                  l10n.brandNameUrdu,
+                  textAlign: TextAlign.end,
+                  style: AGQTokens.of(
+                    context,
+                  ).typography.urLabel.copyWith(color: AGQColors.fgTertiary),
+                ),
+              ),
+            ),
             const SizedBox(height: AGQSpacing.section),
             StaggerIn(
-              index: 7,
-              child: Text(
-                l10n.freeResources,
-                style: AGQTypography.h2.copyWith(color: AGQColors.fg),
-              ),
+              index: 4,
+              rise: 24,
+              duration: AGQDur.emphasised,
+              child: approved
+                  ? const _ContentSoonCard()
+                  : const _EmberStatusCard(),
             ),
-            const SizedBox(height: AGQSpacing.lg),
-            StaggerIn(index: 8, child: const _ResourceTiles()),
-            const SizedBox(height: AGQSpacing.section),
-            StaggerIn(index: 9, child: const _QuickRows()),
+            if (!approved) ...[
+              const SizedBox(height: AGQSpacing.section),
+              StaggerIn(index: 6, child: const _BannerCard()),
+              const SizedBox(height: AGQSpacing.section),
+              StaggerIn(
+                index: 7,
+                child: Text(
+                  l10n.freeResources,
+                  style: AGQTypography.h2.copyWith(color: AGQColors.fg),
+                ),
+              ),
+              const SizedBox(height: AGQSpacing.lg),
+              StaggerIn(index: 8, child: const _ResourceTiles()),
+              const SizedBox(height: AGQSpacing.section),
+              StaggerIn(index: 9, child: const _QuickRows()),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -9,6 +9,7 @@ import '../../../theme/tokens/durations.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
+import '../../../core/widgets/backdrops.dart';
 import '../../../ui/ui.dart';
 
 /// `NTF` — the Notifications feed.
@@ -25,51 +26,55 @@ class NotificationsScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final items = _seedNotifications(l10n);
 
-    return SafeArea(
-      bottom: false, // content rides beneath the floating nav
-      child: items.isEmpty
-          ? _EmptyState(message: l10n.emptyContentSoon)
-          : ListView(
-              key: const PageStorageKey('notifications-list'),
-              padding: AGQInsets.screen.add(
-                EdgeInsetsDirectional.only(
-                  top: AGQSpacing.xl,
-                  bottom:
-                      MediaQuery.paddingOf(context).bottom +
-                      AGQSpacing.bottomClearance,
-                ),
-              ),
-              children: [
-                // Editorial header: overline eyebrow, then the screen title
-                // large — the app_shell home-tab pattern.
-                StaggerIn(
-                  child: Eyebrow(
-                    text: l10n.appTitle,
-                    color: AGQColors.accentOn(AGQColors.bg),
+    return SceneBand(
+      kind: BackdropKind.skyline,
+      opacity: 0.35,
+      child: SafeArea(
+        bottom: false, // content rides beneath the floating nav
+        child: items.isEmpty
+            ? _EmptyState(message: l10n.emptyContentSoon)
+            : ListView(
+                key: const PageStorageKey('notifications-list'),
+                padding: AGQInsets.screen.add(
+                  EdgeInsetsDirectional.only(
+                    top: AGQSpacing.xl,
+                    bottom:
+                        MediaQuery.paddingOf(context).bottom +
+                        AGQSpacing.bottomClearance,
                   ),
                 ),
-                const SizedBox(height: AGQSpacing.md),
-                StaggerIn(
-                  index: 1,
-                  child: Text(
-                    l10n.notificationsTitle,
-                    style: AGQTypography.h1.copyWith(color: AGQColors.fg),
-                  ),
-                ),
-                const SizedBox(height: AGQSpacing.lg),
-                const StaggerIn(index: 2, child: _FilterChips()),
-                const SizedBox(height: AGQSpacing.xl),
-                for (var i = 0; i < items.length; i++) ...[
-                  if (i > 0) const SizedBox(height: AGQSpacing.md),
+                children: [
+                  // Editorial header: overline eyebrow, then the screen title
+                  // large — the app_shell home-tab pattern.
                   StaggerIn(
-                    index: 3 + i,
-                    lazy: i > 6,
-                    onceId: 'notif-$i',
-                    child: _NotificationRow(item: items[i]),
+                    child: Eyebrow(
+                      text: l10n.appTitle,
+                      color: AGQColors.accentOn(AGQColors.bg),
+                    ),
                   ),
+                  const SizedBox(height: AGQSpacing.md),
+                  StaggerIn(
+                    index: 1,
+                    child: Text(
+                      l10n.notificationsTitle,
+                      style: AGQTypography.h1.copyWith(color: AGQColors.fg),
+                    ),
+                  ),
+                  const SizedBox(height: AGQSpacing.lg),
+                  const StaggerIn(index: 2, child: _FilterChips()),
+                  const SizedBox(height: AGQSpacing.xl),
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (i > 0) const SizedBox(height: AGQSpacing.md),
+                    StaggerIn(
+                      index: 3 + i,
+                      lazy: i > 6,
+                      onceId: 'notif-$i',
+                      child: _NotificationRow(item: items[i]),
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
+      ),
     );
   }
 }

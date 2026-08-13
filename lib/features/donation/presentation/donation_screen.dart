@@ -8,6 +8,7 @@ import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
+import '../../../core/widgets/backdrops.dart';
 import '../../../ui/ui.dart';
 
 /// Dev-only sample UPI ID, visibly marked with `sampleTag` in the UI.
@@ -28,61 +29,68 @@ class DonationScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final upiId = _sampleUpiId();
 
-    return SafeArea(
-      bottom: false, // content rides beneath the floating nav
-      child: SingleChildScrollView(
-        key: const PageStorageKey('donation'),
-        padding: AGQInsets.screen.add(
-          EdgeInsetsDirectional.only(
-            top: AGQSpacing.xl,
-            bottom:
-                MediaQuery.paddingOf(context).bottom +
-                AGQSpacing.bottomClearance,
+    return SceneBand(
+      kind: BackdropKind.flags,
+      opacity: 0.35,
+      child: SafeArea(
+        bottom: false, // content rides beneath the floating nav
+        child: SingleChildScrollView(
+          key: const PageStorageKey('donation'),
+          padding: AGQInsets.screen.add(
+            EdgeInsetsDirectional.only(
+              top: AGQSpacing.xl,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AGQSpacing.bottomClearance,
+            ),
           ),
-        ),
-        child: Column(
-          children: [
-            StaggerIn(
-              onceId: 'donation-0',
-              child: Eyebrow(text: l10n.moreDonation, align: TextAlign.center),
-            ),
-            const SizedBox(height: AGQSpacing.md),
-            StaggerIn(
-              index: 1,
-              onceId: 'donation-1',
-              child: Text(
-                l10n.donationSupportTitle,
-                textAlign: TextAlign.center,
-                style: AGQTypography.h1.copyWith(color: AGQColors.fg),
-              ),
-            ),
-            const SizedBox(height: AGQSpacing.md),
-            StaggerIn(
-              index: 2,
-              onceId: 'donation-2',
-              child: Text(
-                l10n.donationSupportBody,
-                textAlign: TextAlign.center,
-                style: AGQTypography.bodyLg.copyWith(
-                  color: AGQColors.fgSecondary,
+          child: Column(
+            children: [
+              StaggerIn(
+                onceId: 'donation-0',
+                child: Eyebrow(
+                  text: l10n.moreDonation,
+                  align: TextAlign.center,
                 ),
               ),
-            ),
-            const SizedBox(height: AGQSpacing.section),
-            StaggerIn(
-              index: 3,
-              onceId: 'donation-3',
-              child: _QrPlate(pendingMessage: l10n.donationQrPending),
-            ),
-            const SizedBox(height: AGQSpacing.section),
-            StaggerIn(
-              index: 4,
-              onceId: 'donation-4',
-              child: upiId == null
-                  ? _EmptyState(message: l10n.emptyContentSoon)
-                  : _UpiRow(upiId: upiId),
-            ),
-          ],
+              const SizedBox(height: AGQSpacing.md),
+              StaggerIn(
+                index: 1,
+                onceId: 'donation-1',
+                child: Text(
+                  l10n.donationSupportTitle,
+                  textAlign: TextAlign.center,
+                  style: AGQTypography.h1.copyWith(color: AGQColors.fg),
+                ),
+              ),
+              const SizedBox(height: AGQSpacing.md),
+              StaggerIn(
+                index: 2,
+                onceId: 'donation-2',
+                child: Text(
+                  l10n.donationSupportBody,
+                  textAlign: TextAlign.center,
+                  style: AGQTypography.bodyLg.copyWith(
+                    color: AGQColors.fgSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AGQSpacing.section),
+              StaggerIn(
+                index: 3,
+                onceId: 'donation-3',
+                child: _QrPlate(pendingMessage: l10n.donationQrPending),
+              ),
+              const SizedBox(height: AGQSpacing.section),
+              StaggerIn(
+                index: 4,
+                onceId: 'donation-4',
+                child: upiId == null
+                    ? _EmptyState(message: l10n.emptyContentSoon)
+                    : _UpiRow(upiId: upiId),
+              ),
+            ],
+          ),
         ),
       ),
     );

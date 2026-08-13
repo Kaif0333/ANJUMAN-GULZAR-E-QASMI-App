@@ -7,6 +7,7 @@ import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
+import '../../../core/widgets/backdrops.dart';
 import '../../../ui/ui.dart';
 
 /// Leading thumbnail width (dp). 16:9 at this width lands the row at ~74 dp,
@@ -29,36 +30,40 @@ class VideosScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final videos = _sampleVideos(l10n);
 
-    return SafeArea(
-      bottom: false, // content rides beneath the floating nav
-      child: videos.isEmpty
-          ? _EmptyState(message: l10n.emptyContentSoon)
-          : ListView.separated(
-              key: const PageStorageKey('videos-list'),
-              padding: AGQInsets.screen.add(
-                EdgeInsetsDirectional.only(
-                  top: AGQSpacing.xl,
-                  bottom:
-                      MediaQuery.paddingOf(context).bottom +
-                      AGQSpacing.bottomClearance,
+    return SceneBand(
+      kind: BackdropKind.flames,
+      opacity: 0.35,
+      child: SafeArea(
+        bottom: false, // content rides beneath the floating nav
+        child: videos.isEmpty
+            ? _EmptyState(message: l10n.emptyContentSoon)
+            : ListView.separated(
+                key: const PageStorageKey('videos-list'),
+                padding: AGQInsets.screen.add(
+                  EdgeInsetsDirectional.only(
+                    top: AGQSpacing.xl,
+                    bottom:
+                        MediaQuery.paddingOf(context).bottom +
+                        AGQSpacing.bottomClearance,
+                  ),
                 ),
+                // Item 0 is the editorial header; rows follow.
+                itemCount: videos.length + 1,
+                separatorBuilder: (_, i) => SizedBox(
+                  // Header-to-content is the section rhythm; row-to-row is md.
+                  height: i == 0 ? AGQSpacing.section : AGQSpacing.md,
+                ),
+                itemBuilder: (context, i) {
+                  if (i == 0) return const _Header();
+                  return StaggerIn(
+                    index: i + 1, // header consumed stagger steps 0–1
+                    lazy: i > 6,
+                    onceId: 'videos-$i',
+                    child: _VideoRow(video: videos[i - 1]),
+                  );
+                },
               ),
-              // Item 0 is the editorial header; rows follow.
-              itemCount: videos.length + 1,
-              separatorBuilder: (_, i) => SizedBox(
-                // Header-to-content is the section rhythm; row-to-row is md.
-                height: i == 0 ? AGQSpacing.section : AGQSpacing.md,
-              ),
-              itemBuilder: (context, i) {
-                if (i == 0) return const _Header();
-                return StaggerIn(
-                  index: i + 1, // header consumed stagger steps 0–1
-                  lazy: i > 6,
-                  onceId: 'videos-$i',
-                  child: _VideoRow(video: videos[i - 1]),
-                );
-              },
-            ),
+      ),
     );
   }
 }

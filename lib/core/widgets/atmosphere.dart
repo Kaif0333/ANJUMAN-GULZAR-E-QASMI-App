@@ -1,4 +1,5 @@
 import '../../theme/tokens/colors.dart';
+import 'backdrops.dart';
 import '../../theme/tokens/gradients.dart';
 import '../../ui/ui.dart';
 
@@ -34,6 +35,20 @@ class Atmosphere extends StatelessWidget {
                   center: Alignment(0, -1.2),
                   radius: 1.1,
                   colors: [AGQColors.hairlineFaint, AGQColors.transparent],
+                ),
+              ),
+            ),
+            // The city on the horizon: every content screen carries the
+            // faint dusk skyline at its base — atmosphere without noise.
+            const PositionedDirectional(
+              start: 0,
+              end: 0,
+              bottom: 0,
+              height: 220,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.35,
+                  child: ScenePaint(kind: BackdropKind.skyline),
                 ),
               ),
             ),

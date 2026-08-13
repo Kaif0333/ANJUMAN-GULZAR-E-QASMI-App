@@ -213,3 +213,76 @@ class _BackdropPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BackdropPainter old) => old.kind != kind;
 }
+
+/// Bare scene painting, for embedding inside an existing surface (e.g. the
+/// majlis scrub plate).
+class ScenePaint extends StatelessWidget {
+  const ScenePaint({super.key, required this.kind});
+
+  final BackdropKind kind;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _BackdropPainter(kind), size: Size.infinite);
+}
+
+/// A faded scene band behind a screen's content: the scene occupies one
+/// edge and dissolves into the ground, so lists stay readable while every
+/// screen carries atmosphere.
+class SceneBand extends StatelessWidget {
+  const SceneBand({
+    super.key,
+    required this.kind,
+    this.height = 260,
+    this.bottom = false,
+    this.opacity = 0.5,
+    required this.child,
+  });
+
+  final BackdropKind kind;
+  final double height;
+  final bool bottom;
+  final double opacity;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        PositionedDirectional(
+          top: bottom ? null : 0,
+          bottom: bottom ? 0 : null,
+          start: 0,
+          end: 0,
+          height: height,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: opacity,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CustomPaint(painter: _BackdropPainter(kind)),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: bottom
+                            ? Alignment.bottomCenter
+                            : Alignment.topCenter,
+                        end: bottom
+                            ? Alignment.topCenter
+                            : Alignment.bottomCenter,
+                        colors: const [AGQColors.transparent, AGQColors.bg],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
