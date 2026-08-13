@@ -80,7 +80,8 @@ void main() {
     expect(
       find.textContaining('Zainab ki ghareebi par thoda to taras khaao'),
       findsOneWidget,
-      reason: 'the reader opens on the text EXACTLY as the committee '
+      reason:
+          'the reader opens on the text EXACTLY as the committee '
           'supplied it, whatever the app language is',
     );
     expect(find.byType(BackButton), findsOneWidget);
