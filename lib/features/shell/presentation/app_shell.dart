@@ -273,7 +273,8 @@ class _HomeTab extends ConsumerWidget {
     final approved = ref.watch(authStateProvider).isApproved;
     return SceneBand(
       kind: BackdropKind.flags,
-      opacity: 0.4,
+      image: 'home_band.jpg',
+      opacity: 0.5,
       child: SafeArea(
         bottom: false,
         child: ListView(
@@ -370,6 +371,7 @@ class _BannerCard extends StatelessWidget {
       ),
       child: Backdrop(
         kind: BackdropKind.flags,
+        image: 'home_banner.jpg',
         child: Center(
           child: Directionality(
             textDirection: TextDirection.rtl,

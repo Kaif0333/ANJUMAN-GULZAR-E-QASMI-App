@@ -5,6 +5,7 @@ import '../../../core/motion/motion_scope.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/perf/perf.dart';
 import '../../../core/shaders/shader_cache.dart';
+import '../../../core/widgets/backdrops.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/curves.dart';
@@ -137,9 +138,9 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Scaffold(
       backgroundColor: AGQColors.bgMarketing,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AGQGradients.azadari),
-        position: DecorationPosition.background,
+      body: Backdrop(
+        kind: BackdropKind.skyline,
+        image: 'splash_bg.jpg',
         child: Center(
           child: AnimatedBuilder(
             animation: _c,

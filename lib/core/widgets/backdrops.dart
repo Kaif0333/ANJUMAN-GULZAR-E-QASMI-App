@@ -20,10 +20,20 @@ enum BackdropKind {
 }
 
 /// A full-bleed backdrop with the scrim that makes text sit on it.
+///
+/// [image] names a photo slot under assets/images/ (see
+/// docs/IMAGE-PROMPTS.md): when the file exists it IS the scene; until then
+/// the painted fallback renders. Dropping the file in is the only step.
 class Backdrop extends StatelessWidget {
-  const Backdrop({super.key, required this.kind, required this.child});
+  const Backdrop({
+    super.key,
+    required this.kind,
+    this.image,
+    required this.child,
+  });
 
   final BackdropKind kind;
+  final String? image;
   final Widget child;
 
   @override
@@ -34,7 +44,7 @@ class Backdrop extends StatelessWidget {
         const DecoratedBox(
           decoration: BoxDecoration(gradient: AGQGradients.azadari),
         ),
-        CustomPaint(painter: _BackdropPainter(kind)),
+        SceneLayer(kind: kind, image: image),
         // The readability scrim: content always sits on near-black.
         const DecoratedBox(
           decoration: BoxDecoration(
@@ -214,16 +224,41 @@ class _BackdropPainter extends CustomPainter {
   bool shouldRepaint(_BackdropPainter old) => old.kind != kind;
 }
 
-/// Bare scene painting, for embedding inside an existing surface (e.g. the
-/// majlis scrub plate).
-class ScenePaint extends StatelessWidget {
-  const ScenePaint({super.key, required this.kind});
+/// Bare scene layer: the photo slot when its file exists, the painted scene
+/// until then. Embeddable inside any surface (e.g. the majlis scrub plate).
+class SceneLayer extends StatelessWidget {
+  const SceneLayer({super.key, required this.kind, this.image});
 
   final BackdropKind kind;
+  final String? image;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _BackdropPainter(kind), size: Size.infinite);
+  Widget build(BuildContext context) {
+    final painted = CustomPaint(
+      painter: _BackdropPainter(kind),
+      size: Size.infinite,
+    );
+    final name = image;
+    if (name == null) return painted;
+    return Image.asset(
+      'assets/images/$name',
+      fit: BoxFit.cover,
+      // Until the client drops the file in, the painted scene stands in —
+      // same frame, zero code changes when the image lands.
+      errorBuilder: (_, _, _) => painted,
+    );
+  }
+}
+
+/// Back-compat name used by embedding sites.
+class ScenePaint extends StatelessWidget {
+  const ScenePaint({super.key, required this.kind, this.image});
+
+  final BackdropKind kind;
+  final String? image;
+
+  @override
+  Widget build(BuildContext context) => SceneLayer(kind: kind, image: image);
 }
 
 /// A faded scene band behind a screen's content: the scene occupies one
@@ -233,6 +268,7 @@ class SceneBand extends StatelessWidget {
   const SceneBand({
     super.key,
     required this.kind,
+    this.image,
     this.height = 260,
     this.bottom = false,
     this.opacity = 0.5,
@@ -240,6 +276,7 @@ class SceneBand extends StatelessWidget {
   });
 
   final BackdropKind kind;
+  final String? image;
   final double height;
   final bool bottom;
   final double opacity;
@@ -262,7 +299,7 @@ class SceneBand extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CustomPaint(painter: _BackdropPainter(kind)),
+                  SceneLayer(kind: kind, image: image),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

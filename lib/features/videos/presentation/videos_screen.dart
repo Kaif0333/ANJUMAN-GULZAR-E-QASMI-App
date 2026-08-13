@@ -32,6 +32,7 @@ class VideosScreen extends StatelessWidget {
 
     return SceneBand(
       kind: BackdropKind.flames,
+      image: 'videos_band.jpg',
       opacity: 0.35,
       child: SafeArea(
         bottom: false, // content rides beneath the floating nav

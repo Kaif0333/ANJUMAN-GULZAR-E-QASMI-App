@@ -207,6 +207,7 @@ class _WelcomePage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Backdrop(
       kind: BackdropKind.skyline,
+      image: 'welcome_bg.jpg',
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           child: ConstrainedBox(
@@ -525,6 +526,11 @@ class _SlidePage extends StatelessWidget {
 
     return Backdrop(
       kind: backdrop,
+      image: switch (backdrop) {
+        BackdropKind.flags => 'slide_majalis.jpg',
+        BackdropKind.skyline => 'slide_nohas.jpg',
+        BackdropKind.flames => 'slide_gallery.jpg',
+      },
       child: Stack(
         children: [
           PositionedDirectional(

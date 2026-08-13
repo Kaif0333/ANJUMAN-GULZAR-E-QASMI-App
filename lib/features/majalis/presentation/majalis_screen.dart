@@ -153,8 +153,11 @@ class _ScrubHeroDelegate extends SliverPersistentHeaderDelegate {
                     fit: StackFit.expand,
                     children: [
                       const Opacity(
-                        opacity: 0.45,
-                        child: ScenePaint(kind: BackdropKind.flags),
+                        opacity: 0.55,
+                        child: ScenePaint(
+                          kind: BackdropKind.flags,
+                          image: 'majalis_hero.jpg',
+                        ),
                       ),
                       Align(
                         // The watermark drifts at HALF the scrub rate — the

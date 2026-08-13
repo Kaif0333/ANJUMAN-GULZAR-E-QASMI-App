@@ -28,6 +28,7 @@ class NotificationsScreen extends StatelessWidget {
 
     return SceneBand(
       kind: BackdropKind.skyline,
+      image: 'notifications_band.jpg',
       opacity: 0.35,
       child: SafeArea(
         bottom: false, // content rides beneath the floating nav

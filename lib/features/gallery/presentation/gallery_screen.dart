@@ -106,17 +106,27 @@ class _GalleryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final n = (index % 6) + 1;
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: index.isEven ? AGQColors.surface3 : AGQColors.surface2,
         borderRadius: BorderRadius.circular(AGQRadii.card),
         border: Border.all(color: AGQColors.hairline),
       ),
       alignment: Alignment.center,
-      child: const Icon(
-        Icons.image_outlined,
-        size: 32,
-        color: AGQColors.fgQuaternary,
+      // Photo slot gallery_0N.jpg (docs/IMAGE-PROMPTS.md); placeholder tile
+      // until the file exists. Real album photos replace these via backend.
+      child: Image.asset(
+        'assets/images/gallery_0$n.jpg',
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        errorBuilder: (_, _, _) => const Icon(
+          Icons.image_outlined,
+          size: 32,
+          color: AGQColors.fgQuaternary,
+        ),
       ),
     );
   }

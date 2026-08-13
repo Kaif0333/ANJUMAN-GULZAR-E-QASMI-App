@@ -31,6 +31,7 @@ class DonationScreen extends StatelessWidget {
 
     return SceneBand(
       kind: BackdropKind.flags,
+      image: 'donation_band.jpg',
       opacity: 0.35,
       child: SafeArea(
         bottom: false, // content rides beneath the floating nav

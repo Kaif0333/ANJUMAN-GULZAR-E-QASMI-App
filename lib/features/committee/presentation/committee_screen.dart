@@ -23,6 +23,7 @@ class CommitteeScreen extends StatelessWidget {
 
     return SceneBand(
       kind: BackdropKind.skyline,
+      image: 'committee_band.jpg',
       opacity: 0.35,
       child: SafeArea(
         bottom: false, // content rides beneath the floating nav

@@ -74,6 +74,7 @@ flutter:
 
   assets:
     - assets/licenses/
+    - assets/images/
 
   # These asset keys are canonical — they come from docs/07-MOTION-3D-SPEC.md,
   # which names each shader's uniforms and its per-tier fallback.
