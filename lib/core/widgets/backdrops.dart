@@ -263,23 +263,46 @@ class ScenePanel extends StatelessWidget {
     super.key,
     required this.kind,
     this.image,
-    this.opacity = 0.5,
+    this.opacity = 1.0,
     this.alignment = Alignment.center,
+    this.lift = 1.0,
     required this.child,
   });
 
   final BackdropKind kind;
   final String? image;
 
-  /// How present the scene is. Content legibility wins: the scrim below is
-  /// applied on top of this, never instead of it.
+  /// How present the scene is. Prefer leaving this at 1.0 and letting the
+  /// scrim do the readability work — dimming a night photograph and then
+  /// scrimming it multiplies into pure black.
   final double opacity;
 
-  /// Which part of the photograph to favour — `topCenter` keeps a dome in
-  /// frame when the panel is much wider than it is tall.
+  /// Which slice of the photograph survives the cover crop. Night scenes
+  /// carry their subject in the middle band and empty sky at the edges, so
+  /// the default is `center`, not `topCenter`.
   final Alignment alignment;
 
+  /// Exposure lift for scenes shot near-black. 1.0 is untouched; ~1.6 gives
+  /// a night shrine enough presence to read behind content without turning
+  /// the sky grey.
+  final double lift;
+
   final Widget child;
+
+  /// Raises exposure without touching hue: a plain per-channel gain, so the
+  /// crimson stays crimson and only the darkness gives way.
+  Widget _lifted(Widget scene) {
+    if (lift == 1.0) return scene;
+    return ColorFiltered(
+      colorFilter: ColorFilter.matrix(<double>[
+        lift, 0, 0, 0, 0, //
+        0, lift, 0, 0, 0, //
+        0, 0, lift, 0, 0, //
+        0, 0, 0, 1, 0, //
+      ]),
+      child: scene,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -295,25 +318,30 @@ class ScenePanel extends StatelessWidget {
                 children: [
                   Opacity(
                     opacity: opacity,
-                    child: _AlignedScene(
-                      kind: kind,
-                      image: image,
-                      alignment: alignment,
+                    child: _lifted(
+                      _AlignedScene(
+                        kind: kind,
+                        image: image,
+                        alignment: alignment,
+                      ),
                     ),
                   ),
-                  // Readability scrim: solid enough in the middle band that
-                  // titles and the countdown never fight the photograph,
-                  // dissolving at both edges so the panel has no seam.
+                  // Readability scrim. Light in the middle band on purpose:
+                  // the scene has to actually be SEEN there. The cards on
+                  // top carry their own surface and hairline, so they hold
+                  // against a lit dome without needing the photograph
+                  // crushed to black. Both edges still dissolve into the
+                  // page so the panel has no seam.
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        stops: [0.0, 0.22, 0.78, 1.0],
+                        stops: [0.0, 0.18, 0.82, 1.0],
                         colors: [
                           AGQColors.bg,
-                          Color(0xB3000000),
-                          Color(0xB3000000),
+                          Color(0x40000000),
+                          Color(0x40000000),
                           AGQColors.bg,
                         ],
                       ),

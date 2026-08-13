@@ -711,8 +711,12 @@ class _ContentSoonCard extends StatelessWidget {
         ScenePanel(
           kind: BackdropKind.skyline,
           image: 'splash_bg.jpg',
-          opacity: 0.42,
-          alignment: Alignment.topCenter,
+          // Centre, not top: this photograph's domes sit in its middle band
+          // and its top fifth is empty night sky (mean luminance 0.7/255).
+          // Full opacity with a 1.7x lift — the source averages 10/255, so
+          // anything less renders as a black rectangle.
+          alignment: Alignment.center,
+          lift: 1.7,
           child: Padding(
             padding: const EdgeInsetsDirectional.symmetric(
               vertical: AGQSpacing.xl,
