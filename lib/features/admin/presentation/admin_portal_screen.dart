@@ -11,6 +11,7 @@ import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 import '../data/admin_repository.dart';
 import 'admin_widgets.dart';
+import 'admin_content_screen.dart';
 import 'applications_queue_screen.dart';
 
 /// The row that opens the admin portal from the More tab.
@@ -146,6 +147,51 @@ class AdminPortalScreen extends ConsumerWidget {
           child: AdminNotice(
             icon: Icons.schedule_outlined,
             message: l10n.adminApplicationsAim,
+          ),
+        ),
+        const SizedBox(height: AGQSpacing.section),
+        // The content hub. It was built and then left unreachable — the
+        // editors existed as files that nothing linked to, so an admin saw
+        // only the applications queue and the app would have stayed empty
+        // forever with no way to fill it.
+        AdminFadeIn(
+          onceId: 'admin-portal-content',
+          child: AdminPanel(
+            padding: AGQInsets.cardHero,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AdminContentScreen(),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.library_books_outlined,
+                  size: 24,
+                  color: AGQColors.fgTertiary,
+                ),
+                const SizedBox(width: AGQSpacing.lg),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Eyebrow(text: l10n.adminSectionContent),
+                      const SizedBox(height: AGQSpacing.sm),
+                      ScriptTitle(
+                        text: l10n.adminContentTitle,
+                        latinStyle: AGQTypography.h2,
+                        align: TextAlign.start,
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: AGQColors.fgQuaternary,
+                ),
+              ],
+            ),
           ),
         ),
       ],

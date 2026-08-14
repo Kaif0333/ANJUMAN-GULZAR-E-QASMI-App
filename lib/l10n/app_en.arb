@@ -1380,5 +1380,9 @@
   "consentWithdrawNote": "You can change the optional ones at any time in Settings. Turning one off later is as easy as turning it on now.",
   "@consentWithdrawNote": {
     "description": "Note under the registration consent block; withdrawal must be as easy as granting (DPDP)"
+  },
+  "adminSectionContent": "Content",
+  "@adminSectionContent": {
+    "description": "Overline on the admin portal card that opens the content hub"
   }
 }

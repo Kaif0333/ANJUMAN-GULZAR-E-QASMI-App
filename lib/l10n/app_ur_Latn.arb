@@ -333,5 +333,6 @@
   "donationUseTitle": "Atiyat kahan istemal hote hain",
   "donationUseBody": "Anjuman atiyat ko khairati, mazhabi, taleemi, falah-e-aama, intezami aur deegar jaiz kaamon mein istemal kar sakti hai.",
   "donationDisclaimer": "Atiya razakarana hai. Yeh kisi cheez ya khidmat ki qeemat nahin, aur is app mein kuch bhi nahin kholta.",
-  "consentWithdrawNote": "Ikhtiyari ijazatein aap kabhi bhi Settings mein badal sakte hain. Baad mein band karna itna hi aasan hai jitna abhi kholna."
+  "consentWithdrawNote": "Ikhtiyari ijazatein aap kabhi bhi Settings mein badal sakte hain. Baad mein band karna itna hi aasan hai jitna abhi kholna.",
+  "adminSectionContent": "Mawad"
 }
