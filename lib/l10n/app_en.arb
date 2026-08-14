@@ -176,35 +176,87 @@
   "@actionLogin": {
     "description": "Primary button on the login screen"
   },
-  "otpTitle": "Check your email",
-  "@otpTitle": {
-    "description": "OTP screen title"
+  "fieldCountryCode": "Code",
+  "@fieldCountryCode": {
+    "description": "Label: the country-code half of the phone field, prefilled +91. Deliberately one short word — it sits in a narrow field and must not clip at 200% text scale"
   },
-  "otpSubtitle": "We sent a 6-digit code to {email}. Also check your spam folder.",
-  "@otpSubtitle": {
-    "description": "OTP screen subtitle; {email} is the address the code went to",
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
+  "fieldPhoneHelp": "Include your country code. For India it is +91.",
+  "@fieldPhoneHelp": {
+    "description": "Helper text under the phone field explaining the country code"
   },
-  "actionVerify": "Verify",
-  "@actionVerify": {
-    "description": "Primary button on the OTP screen"
+  "fieldConfirmPassword": "Confirm password",
+  "@fieldConfirmPassword": {
+    "description": "Label: the second password field on registration"
   },
-  "resendCode": "Resend code",
-  "@resendCode": {
-    "description": "Button to resend the OTP"
+  "actionForgotPassword": "Forgot password?",
+  "@actionForgotPassword": {
+    "description": "Text button on the login screen that opens the password-reset screen"
   },
-  "resendIn": "Resend in {seconds}s",
-  "@resendIn": {
-    "description": "Disabled resend label with countdown; {seconds} is a number",
+  "loginNewHere": "New here? Apply for membership",
+  "@loginNewHere": {
+    "description": "Text button on the login screen leading to registration (spec 02 §4.3)"
+  },
+  "committeeSignIn": "Committee sign-in",
+  "@committeeSignIn": {
+    "description": "Text button at the foot of the login screen, and the title of that same form when opened through it (FR-101)"
+  },
+  "committeeSignInNote": "Committee members sign in with the same email and password. Admin access is granted by the committee, never by this screen.",
+  "@committeeSignInNote": {
+    "description": "Note shown on the committee sign-in form, making clear it grants nothing by itself"
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Accessibility label for the password visibility toggle when the password is hidden"
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Accessibility label for the password visibility toggle when the password is showing"
+  },
+  "fpwTitle": "Reset your password",
+  "@fpwTitle": {
+    "description": "Title of the forgot-password screen"
+  },
+  "fpwBody": "Enter the email you registered with. We will send a link to set a new password.",
+  "@fpwBody": {
+    "description": "Body copy on the forgot-password screen"
+  },
+  "actionSendResetLink": "Send reset link",
+  "@actionSendResetLink": {
+    "description": "Primary button on the forgot-password screen"
+  },
+  "fpwSent": "If an account exists for that address, a reset link is on its way. Check your inbox, and your spam folder.",
+  "@fpwSent": {
+    "description": "Confirmation after a reset request. Deliberately identical whether or not the account exists (FR-105 — no account enumeration)"
+  },
+  "fpwCooldown": "Please wait {seconds}s before asking for another link.",
+  "@fpwCooldown": {
+    "description": "Client-side 60 s reset cooldown (FR-106); {seconds} is the time remaining",
     "placeholders": {
       "seconds": {
         "type": "int"
       }
     }
+  },
+  "fpwTooMany": "You have asked for several reset links already. Please try again in an hour.",
+  "@fpwTooMany": {
+    "description": "Client-side hourly cap on reset requests (FR-106)"
+  },
+  "loginLockedFor": "Too many attempts. Try again in {seconds}s.",
+  "@loginLockedFor": {
+    "description": "Sign-in throttle after 5 consecutive failures (FR-104); {seconds} counts down",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "regApplicationNotSent": "Your account was created, but your application did not reach the committee. Fill the form once more and send it.",
+  "@regApplicationNotSent": {
+    "description": "Persistent banner when the Auth account exists but submitRegistration failed (FR-086)"
+  },
+  "actionSendApplication": "Send application",
+  "@actionSendApplication": {
+    "description": "Primary button in the recovery state, when only the application still has to be sent"
   },
   "errRequired": "This field is required.",
   "@errRequired": {
@@ -228,7 +280,47 @@
   },
   "errAdultRequired": "Membership requires you to be 18 or older.",
   "@errAdultRequired": {
-    "description": "Validation: 18+ declaration unchecked"
+    "description": "Validation: 18+ declaration unchecked, and the year-of-birth field when the year implies an age under 18"
+  },
+  "errPasswordMismatch": "The two passwords do not match.",
+  "@errPasswordMismatch": {
+    "description": "Validation: password and confirm-password differ"
+  },
+  "errCountryCode": "Start the code with a plus, like +91.",
+  "@errCountryCode": {
+    "description": "Validation: malformed country code"
+  },
+  "errEmailInUse": "An account already exists for this email. Sign in instead.",
+  "@errEmailInUse": {
+    "description": "Registration failed: Firebase email-already-in-use"
+  },
+  "errPasswordWeak": "That password is too easy to guess. Use at least 8 characters.",
+  "@errPasswordWeak": {
+    "description": "Registration failed: Firebase weak-password"
+  },
+  "errNetwork": "No connection. Your details are still here — try again when you are back online.",
+  "@errNetwork": {
+    "description": "The offline state of every auth form: the request could not reach the server. Says plainly that nothing typed was lost"
+  },
+  "errTooManyRequests": "Too many attempts from this device. Please wait a few minutes and try again.",
+  "@errTooManyRequests": {
+    "description": "Firebase too-many-requests, on any auth form"
+  },
+  "errAlreadyApplied": "You have already applied. Sign in to see where your application stands.",
+  "@errAlreadyApplied": {
+    "description": "The submitRegistration callable returned already_registered"
+  },
+  "errSignInFailed": "Email or password is not correct.",
+  "@errSignInFailed": {
+    "description": "Sign-in failed. One message for wrong-password, user-not-found and invalid-credential alike, so it never discloses whether the account exists (FR-103)"
+  },
+  "errUserDisabled": "This account has been closed. Please speak to a committee member.",
+  "@errUserDisabled": {
+    "description": "Sign-in failed: the Auth account is disabled"
+  },
+  "errUnknown": "Something went wrong. Please try again.",
+  "@errUnknown": {
+    "description": "Fallback for any auth failure we do not have specific copy for"
   },
   "backendPending": "Almost there — accounts open shortly. Your details are safe to enter again soon.",
   "@backendPending": {
@@ -402,5 +494,887 @@
   "nohaOriginalRoman": "As supplied",
   "@nohaOriginalRoman": {
     "description": "Marks the Roman script position as the text exactly as the committee supplied it"
+  },
+  "consentTitle": "Your consent",
+  "@consentTitle": {
+    "description": "Title of the DPDP consent screen, shown after registration and re-openable from Settings"
+  },
+  "consentIntro": "Indian data protection law asks us to seek your agreement for each purpose on its own, so there is no single box that covers everything. Decide each one below. You can change any of them later in Settings.",
+  "@consentIntro": {
+    "description": "Standalone Rule 3 notice preamble on the consent screen. Explains why the five decisions are separate."
+  },
+  "consentRequiredLabel": "Required",
+  "@consentRequiredLabel": {
+    "description": "Badge on a consent purpose that cannot be withdrawn while the account exists"
+  },
+  "consentOptionalLabel": "Optional",
+  "@consentOptionalLabel": {
+    "description": "Badge on a consent purpose the member may grant or withdraw freely"
+  },
+  "consentRequiredNote": "This is the basis on which we hold your membership, so it lasts as long as your account does. Deleting your account ends it.",
+  "@consentRequiredNote": {
+    "description": "Caption under the two required consent purposes, pointing to account deletion as the way to withdraw"
+  },
+  "consentPurposeMembershipTitle": "Membership record",
+  "@consentPurposeMembershipTitle": {
+    "description": "Title of the membership_record consent purpose. Part of the hashed consent evidence - change it and the purpose version must be bumped."
+  },
+  "consentPurposeMembershipNotice": "We store your name, email address, phone number, postal address and year of birth as your membership record, so the committee can identify you, decide your application, and contact you about the Anjuman.",
+  "@consentPurposeMembershipNotice": {
+    "description": "Rule 3 notice for membership_record. Hashed by the server as evidence of what was agreed to, so it must match the text on screen exactly."
+  },
+  "consentPurposeAgeTitle": "Age declaration",
+  "@consentPurposeAgeTitle": {
+    "description": "Title of the age_declaration consent purpose. Part of the hashed consent evidence."
+  },
+  "consentPurposeAgeNotice": "We record your declaration that you are 18 years of age or older, together with your year of birth. Membership is for adults only. We never ask for your full date of birth.",
+  "@consentPurposeAgeNotice": {
+    "description": "Rule 3 notice for age_declaration. Hashed by the server as evidence."
+  },
+  "consentPurposePushTitle": "Notifications",
+  "@consentPurposePushTitle": {
+    "description": "Title of the push_notifications consent purpose. Part of the hashed consent evidence."
+  },
+  "consentPurposePushNotice": "We store a notification token for this device so we can send you majlis reminders, announcements, and news about your application. Turn this off and the token for this device is deleted.",
+  "@consentPurposePushNotice": {
+    "description": "Rule 3 notice for push_notifications. Hashed by the server as evidence."
+  },
+  "consentPurposeGalleryTitle": "Photographs in the gallery",
+  "@consentPurposeGalleryTitle": {
+    "description": "Title of the gallery_appearance consent purpose. Part of the hashed consent evidence."
+  },
+  "consentPurposeGalleryNotice": "Photographs taken at Anjuman gatherings may show you, and we publish them in the gallery, where only members can see them. Turn this off and we will not knowingly publish a new photograph of you. To have a photograph already published removed, write to the committee.",
+  "@consentPurposeGalleryNotice": {
+    "description": "Rule 3 notice for gallery_appearance. Hashed by the server as evidence."
+  },
+  "consentPurposeDirectoryTitle": "Member directory",
+  "@consentPurposeDirectoryTitle": {
+    "description": "Title of the directory_listing consent purpose. Part of the hashed consent evidence."
+  },
+  "consentPurposeDirectoryNotice": "We show your name and photograph to other approved members in the member directory. The directory is not built yet, so this decides whether you appear in it when it arrives. The membership list is never shared outside the Anjuman.",
+  "@consentPurposeDirectoryNotice": {
+    "description": "Rule 3 notice for directory_listing. Says plainly that the directory is a later phase (spec FR-296)."
+  },
+  "consentContinueAction": "Save my choices",
+  "@consentContinueAction": {
+    "description": "Primary button on the consent screen when it is shown as the step after registration"
+  },
+  "consentRequiredMissing": "Both required purposes must be agreed before you can continue.",
+  "@consentRequiredMissing": {
+    "description": "Validation message when the member tries to continue without the two required consents"
+  },
+  "consentSaved": "Your choices are saved.",
+  "@consentSaved": {
+    "description": "Confirmation after consent decisions are written"
+  },
+  "consentSaveFailed": "We could not save your choices. Nothing was changed.",
+  "@consentSaveFailed": {
+    "description": "Error shown when the setConsent call fails; the toggle reverts"
+  },
+  "consentOffline": "You are offline, so nothing was saved. Reconnect and try again.",
+  "@consentOffline": {
+    "description": "Offline state for a consent change - consent is a callable and cannot be queued"
+  },
+  "consentWithdrawTitle": "This one cannot be turned off here",
+  "@consentWithdrawTitle": {
+    "description": "Heading of the sheet shown when a member taps a required consent purpose"
+  },
+  "consentWithdrawBody": "Your membership record and your age declaration are the basis on which we hold everything else, so they end only when your account ends. You can delete your account at any time, and we will remove your record.",
+  "@consentWithdrawBody": {
+    "description": "Body of the required-consent sheet. Must be calm and must name the way out."
+  },
+  "consentWithdrawAction": "Delete my account instead",
+  "@consentWithdrawAction": {
+    "description": "Action on the required-consent sheet that opens account deletion"
+  },
+  "consentAgreedOn": "Agreed on {date}",
+  "@consentAgreedOn": {
+    "description": "State line under a granted consent purpose; {date} is an ISO calendar date",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "consentNotAgreed": "Not agreed",
+  "@consentNotAgreed": {
+    "description": "State line under a consent purpose that has never been granted, or has been withdrawn"
+  },
+  "consentLoadFailed": "We could not load your choices.",
+  "@consentLoadFailed": {
+    "description": "Error state when the consent register cannot be read"
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Settings screen title"
+  },
+  "settingsSectionPrivacy": "Privacy",
+  "@settingsSectionPrivacy": {
+    "description": "Settings section heading above the consent row"
+  },
+  "settingsSectionAccount": "Your account",
+  "@settingsSectionAccount": {
+    "description": "Settings section heading above the data-export and deletion rows"
+  },
+  "settingsSectionLegal": "Documents",
+  "@settingsSectionLegal": {
+    "description": "Settings section heading above the privacy policy and deletion page addresses"
+  },
+  "settingsConsentRow": "Consent preferences",
+  "@settingsConsentRow": {
+    "description": "Settings row that reopens the consent screen"
+  },
+  "settingsConsentSubtitle": "See and change what you agreed to",
+  "@settingsConsentSubtitle": {
+    "description": "Subtitle of the consent preferences row"
+  },
+  "settingsDownloadData": "Download my data",
+  "@settingsDownloadData": {
+    "description": "Settings row for the DPDP access right"
+  },
+  "settingsDownloadDataSubtitle": "See everything we hold about you",
+  "@settingsDownloadDataSubtitle": {
+    "description": "Subtitle of the download-my-data row"
+  },
+  "settingsDeleteAccount": "Delete my account",
+  "@settingsDeleteAccount": {
+    "description": "Settings row for the DPDP erasure right"
+  },
+  "settingsDeleteAccountSubtitle": "Remove your membership record permanently",
+  "@settingsDeleteAccountSubtitle": {
+    "description": "Subtitle of the delete-my-account row. Honest, not alarming."
+  },
+  "settingsPrivacyPolicy": "Privacy policy",
+  "@settingsPrivacyPolicy": {
+    "description": "Settings row holding the public privacy policy web address"
+  },
+  "settingsDeletionPage": "Account deletion page",
+  "@settingsDeletionPage": {
+    "description": "Settings row holding the public account-deletion web address required by Play"
+  },
+  "settingsLinkCopyHint": "Tap to copy the web address.",
+  "@settingsLinkCopyHint": {
+    "description": "Caption under the two document rows. The app has no browser launcher, so a tap copies the address."
+  },
+  "settingsLinkUnavailable": "This address is not set in this build. Ask the committee for it.",
+  "@settingsLinkUnavailable": {
+    "description": "Shown in place of a web address when the build carries no web base URL"
+  },
+  "settingsSignInRequired": "Sign in to see and manage the information we hold about you.",
+  "@settingsSignInRequired": {
+    "description": "Note in place of the privacy and account sections when nobody is signed in"
+  },
+  "exportTitle": "My data",
+  "@exportTitle": {
+    "description": "Title of the screen rendering the exportMyData result"
+  },
+  "exportIntro": "Everything the Anjuman holds about you, shown exactly as it is stored.",
+  "@exportIntro": {
+    "description": "Preamble on the my-data screen"
+  },
+  "exportEmpty": "We hold nothing about you yet.",
+  "@exportEmpty": {
+    "description": "Empty state when the export contains no records"
+  },
+  "exportFailed": "We could not fetch your data.",
+  "@exportFailed": {
+    "description": "Error state on the my-data screen"
+  },
+  "exportSectionUser": "Membership record",
+  "@exportSectionUser": {
+    "description": "Section heading for the users document in the data export"
+  },
+  "exportSectionApplication": "Your application",
+  "@exportSectionApplication": {
+    "description": "Section heading for the applications document in the data export"
+  },
+  "exportSectionConsents": "Your consents",
+  "@exportSectionConsents": {
+    "description": "Section heading for the consent register in the data export"
+  },
+  "exportSectionFavourites": "Saved nohas",
+  "@exportSectionFavourites": {
+    "description": "Section heading for the favourites list in the data export"
+  },
+  "exportSectionDevices": "Devices",
+  "@exportSectionDevices": {
+    "description": "Section heading for the trusted-devices list in the data export"
+  },
+  "exportCopyAction": "Copy everything",
+  "@exportCopyAction": {
+    "description": "Copies the whole export to the clipboard as text"
+  },
+  "deleteTitle": "Delete your account",
+  "@deleteTitle": {
+    "description": "Title of the account deletion screen"
+  },
+  "deleteIntro": "This happens straight away and cannot be undone.",
+  "@deleteIntro": {
+    "description": "Lead line on the deletion screen. Plain, not alarming."
+  },
+  "deleteWhatGoesTitle": "What is deleted",
+  "@deleteWhatGoesTitle": {
+    "description": "Heading of the itemised deletion list"
+  },
+  "deleteWhatGoesBody": "Your membership record — name, email address, phone number, postal address and year of birth. Your application and its history. Your saved nohas, your notifications, and the notification token for every device. Your sign-in account.",
+  "@deleteWhatGoesBody": {
+    "description": "Itemised list of what the deleteAccount cascade removes"
+  },
+  "deleteWhatStaysTitle": "What we keep, and why",
+  "@deleteWhatStaysTitle": {
+    "description": "Heading of the retention list on the deletion screen"
+  },
+  "deleteWhatStaysBody": "Your consent records stay, because data protection law requires us to be able to show what you agreed to and when. They hold no contact details. Photographs already published in the gallery also stay, because we cannot tell who is in a photograph — write to the committee to ask for one to be removed.",
+  "@deleteWhatStaysBody": {
+    "description": "What survives erasure and why. Consent records are legal evidence (docs/12 section 8)."
+  },
+  "deleteConfirmPrompt": "To confirm, type your email address {email} below.",
+  "@deleteConfirmPrompt": {
+    "description": "Typed-confirmation instruction; {email} is the signed-in address, bidi-isolated",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteConfirmMismatch": "That does not match your email address.",
+  "@deleteConfirmMismatch": {
+    "description": "Validation message when the typed confirmation does not match"
+  },
+  "deleteAction": "Delete my account",
+  "@deleteAction": {
+    "description": "Primary button that performs the deletion"
+  },
+  "deleteCancelAction": "Keep my account",
+  "@deleteCancelAction": {
+    "description": "Secondary button that leaves the deletion screen without deleting"
+  },
+  "deleteFailed": "We could not delete your account. Nothing was changed.",
+  "@deleteFailed": {
+    "description": "Error state after a failed deleteAccount call"
+  },
+  "deleteDone": "Your account has been deleted.",
+  "@deleteDone": {
+    "description": "Confirmation after the account is deleted and the session is signed out"
+  },
+  "errOffline": "You are offline. Reconnect and try again.",
+  "@errOffline": {
+    "description": "Generic offline message for an action that needs the network"
+  },
+  "errSignedOut": "You are signed out. Sign in again to continue.",
+  "@errSignedOut": {
+    "description": "Shown when a privacy action fails because the session has ended"
+  },
+  "adminPortalTitle": "Admin portal",
+  "@adminPortalTitle": {
+    "description": "Title of the committee admin portal, and the label of the row that opens it from the More tab. Visible only to admins."
+  },
+  "adminPortalIntro": "Every decision you make here is recorded against your name and the time.",
+  "@adminPortalIntro": {
+    "description": "Standing note on the admin portal home, from the admin guide section 1. Not a warning - a statement of how the record works."
+  },
+  "adminPortalScopeNote": "This build covers membership applications. The rest of the portal follows.",
+  "@adminPortalScopeNote": {
+    "description": "Honest statement of what the admin portal contains in this build, so an admin never taps a section that is not there."
+  },
+  "adminApplicationsTitle": "Applications",
+  "@adminApplicationsTitle": {
+    "description": "Title of the membership applications queue screen, and the label of the card that opens it."
+  },
+  "adminApplicationsWaiting": "Waiting for a decision",
+  "@adminApplicationsWaiting": {
+    "description": "Subtitle under the Applications card on the admin portal, above the count of pending applications."
+  },
+  "adminApplicationsEmpty": "No applications are waiting.",
+  "@adminApplicationsEmpty": {
+    "description": "Designed empty state of the applications queue when nothing is pending. A good state, not a failure."
+  },
+  "adminQueueOldestFirst": "Oldest first, so nobody waits longest by accident.",
+  "@adminQueueOldestFirst": {
+    "description": "Explains the sort order of the pending applications queue to the admin."
+  },
+  "adminAppliedToday": "Applied today",
+  "@adminAppliedToday": {
+    "description": "Relative time on an application row when it was submitted today."
+  },
+  "adminAppliedYesterday": "Applied yesterday",
+  "@adminAppliedYesterday": {
+    "description": "Relative time on an application row when it was submitted yesterday."
+  },
+  "adminAppliedDaysAgo": "Applied {count} days ago",
+  "@adminAppliedDaysAgo": {
+    "description": "Relative time on an application row; {count} is a whole number of days, always two or more",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminAppliedDateUnknown": "Date not recorded yet",
+  "@adminAppliedDateUnknown": {
+    "description": "Shown in place of the submitted date while the server timestamp has not yet landed on the application record."
+  },
+  "adminApplicantTitle": "Applicant",
+  "@adminApplicantTitle": {
+    "description": "Title of the screen showing one applicant full record, opened from the queue."
+  },
+  "adminCheckBeforeDeciding": "Ring the applicant before you decide. The committee verifies people; the app does not.",
+  "@adminCheckBeforeDeciding": {
+    "description": "Standing instruction on the applicant record screen, from the admin guide section 4.3. The single most important sentence on the screen."
+  },
+  "adminFieldAppliedOn": "Applied on",
+  "@adminFieldAppliedOn": {
+    "description": "Label for the date a membership application was submitted."
+  },
+  "adminAgeApprox": "about {age} years old",
+  "@adminAgeApprox": {
+    "description": "Age worked out from the year of birth, shown beside it as a sanity check; {age} is a whole number of years",
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "adminPreviousRemarks": "Reason given last time",
+  "@adminPreviousRemarks": {
+    "description": "Label above the remarks from an earlier decision, shown when somebody applies again. The admin guide says to read it first."
+  },
+  "adminActionApprove": "Approve",
+  "@adminActionApprove": {
+    "description": "The approve action on a membership application."
+  },
+  "adminActionReject": "Reject",
+  "@adminActionReject": {
+    "description": "The reject action on a membership application. Opens the reason sheet; it never decides on its own."
+  },
+  "adminHoldToApprove": "Hold to approve",
+  "@adminHoldToApprove": {
+    "description": "Label on the hold-to-confirm approve control. The admin must press and hold, not tap."
+  },
+  "adminHoldToSend": "Hold to send",
+  "@adminHoldToSend": {
+    "description": "Label on the hold-to-confirm control that sends a rejection with its written reason."
+  },
+  "adminHoldExplain": "Hold for three seconds. A membership decision should never happen from a mis-tap.",
+  "@adminHoldExplain": {
+    "description": "Explains why the decision controls need a press and hold rather than a tap."
+  },
+  "adminRejectReasonTitle": "Reason for rejection",
+  "@adminRejectReasonTitle": {
+    "description": "Heading of the sheet where the admin writes why an application was not approved."
+  },
+  "adminRejectReasonNotice": "The applicant reads this word for word, on their status screen and in their email. Write what was missing and what would change your mind.",
+  "@adminRejectReasonNotice": {
+    "description": "The core instruction of the rejection sheet, from the admin guide section 4.5. It must be visible while the admin types, not before."
+  },
+  "adminRejectReasonLabel": "Your reason",
+  "@adminRejectReasonLabel": {
+    "description": "Field label in the rejection reason sheet."
+  },
+  "adminRejectReasonTooShort": "Write at least 10 characters. A rejection with no reason is refused.",
+  "@adminRejectReasonTooShort": {
+    "description": "Inline guidance while the written reason is too short to send."
+  },
+  "adminDecisionOffline": "Admin changes need a connection.",
+  "@adminDecisionOffline": {
+    "description": "Shown when the portal is serving cached records; every decision control is disabled. A queued approval that applies hours later would be worse than a blocked button."
+  },
+  "adminErrorSelfDecision": "You cannot decide your own application. Ask another committee admin.",
+  "@adminErrorSelfDecision": {
+    "description": "The server refuses an admin deciding their own application. Shown before they try, and again if the call is refused."
+  },
+  "adminErrorNotAdmin": "Your account no longer has admin rights. Sign in again, then try once more.",
+  "@adminErrorNotAdmin": {
+    "description": "The decision callable answered permission-denied because the caller is not an admin."
+  },
+  "adminErrorNoApplication": "This application is no longer there. Another admin may have decided it already.",
+  "@adminErrorNoApplication": {
+    "description": "The decision callable answered not-found. Two admins working the same queue is the normal cause."
+  },
+  "adminErrorSignInRequired": "Your session has ended. Please sign in again.",
+  "@adminErrorSignInRequired": {
+    "description": "The decision callable answered unauthenticated."
+  },
+  "adminErrorUnreachable": "The decision did not reach the committee records. Nothing was changed.",
+  "@adminErrorUnreachable": {
+    "description": "The decision call never got a server answer. It must be clear that nothing was applied."
+  },
+  "adminErrorGeneric": "The decision was not sent, and nothing was changed. Code: {code}",
+  "@adminErrorGeneric": {
+    "description": "Fallback decision failure; {code} is the raw server status so support can trace it",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "adminApproved": "Approved. Their app opens within a few seconds.",
+  "@adminApproved": {
+    "description": "Confirmation after a successful approval. States the real effect, without celebration."
+  },
+  "adminRejectedRecorded": "Recorded. The applicant can read your reason and apply again.",
+  "@adminRejectedRecorded": {
+    "description": "Confirmation after a rejection. A rejection is never final, and the copy says so."
+  },
+  "adminBackToApplications": "Back to applications",
+  "@adminBackToApplications": {
+    "description": "Returns to the queue after a decision has been recorded."
+  },
+  "adminQueueLoadError": "The queue could not be loaded.",
+  "@adminQueueLoadError": {
+    "description": "Error state of the applications queue, shown with a retry action."
+  },
+  "adminRecordLoadError": "This record could not be loaded.",
+  "@adminRecordLoadError": {
+    "description": "Error state of the applicant record screen, shown with a retry action."
+  },
+  "adminShowMore": "Show more",
+  "@adminShowMore": {
+    "description": "Loads the next page of the applications queue."
+  },
+  "adminBackendUnavailable": "The portal cannot reach the committee records on this device.",
+  "@adminBackendUnavailable": {
+    "description": "Shown when the app is running without a configured backend, so no admin data can be read at all."
+  },
+  "adminContentTitle": "Content",
+  "@adminContentTitle": {
+    "description": "Admin portal section holding the majalis, announcement and committee editors"
+  },
+  "adminContentSubtitle": "Everything members see is entered here.",
+  "@adminContentSubtitle": {
+    "description": "Subtitle under the content section title"
+  },
+  "adminSectionAnnouncements": "Announcements",
+  "@adminSectionAnnouncements": {
+    "description": "Admin portal section: the announcements editor"
+  },
+  "adminNewMajlis": "New majlis",
+  "@adminNewMajlis": {
+    "description": "Action that opens an empty majlis editor"
+  },
+  "adminNewAnnouncement": "New announcement",
+  "@adminNewAnnouncement": {
+    "description": "Action that opens an empty announcement editor"
+  },
+  "adminNewCommitteeMember": "Add a committee member",
+  "@adminNewCommitteeMember": {
+    "description": "Action that opens an empty committee entry editor"
+  },
+  "adminEditMajlis": "Edit majlis",
+  "@adminEditMajlis": {
+    "description": "Title of the majlis editor when editing an existing entry"
+  },
+  "adminEditAnnouncement": "Edit announcement",
+  "@adminEditAnnouncement": {
+    "description": "Title of the announcement editor when editing an existing entry"
+  },
+  "adminEditCommitteeMember": "Edit committee member",
+  "@adminEditCommitteeMember": {
+    "description": "Title of the committee editor when editing an existing entry"
+  },
+  "adminStatusDraft": "Draft",
+  "@adminStatusDraft": {
+    "description": "Content status: visible only to the committee"
+  },
+  "adminStatusPublished": "Published",
+  "@adminStatusPublished": {
+    "description": "Content status: visible to approved members"
+  },
+  "adminStatusCancelled": "Cancelled",
+  "@adminStatusCancelled": {
+    "description": "Content status of a majlis that was cancelled but stays visible to members"
+  },
+  "adminStatusArchived": "Archived",
+  "@adminStatusArchived": {
+    "description": "Content status of an announcement hidden from members without being deleted"
+  },
+  "adminSaveDraft": "Save as draft",
+  "@adminSaveDraft": {
+    "description": "Primary action in an editor for an entry that is not published yet"
+  },
+  "adminSaveChanges": "Save changes",
+  "@adminSaveChanges": {
+    "description": "Primary action in an editor for an entry that is already published"
+  },
+  "adminPublishAction": "Hold to publish",
+  "@adminPublishAction": {
+    "description": "Hold-to-confirm label that publishes an entry to members"
+  },
+  "adminUnpublishAction": "Hold to return to draft",
+  "@adminUnpublishAction": {
+    "description": "Hold-to-confirm label that hides a published entry from members again"
+  },
+  "adminCancelMajlisAction": "Hold to cancel this majlis",
+  "@adminCancelMajlisAction": {
+    "description": "Hold-to-confirm label that marks a published majlis as cancelled"
+  },
+  "adminArchiveAction": "Hold to archive",
+  "@adminArchiveAction": {
+    "description": "Hold-to-confirm label that archives an announcement"
+  },
+  "adminDeleteAction": "Hold to delete",
+  "@adminDeleteAction": {
+    "description": "Hold-to-confirm label that deletes an entry permanently"
+  },
+  "adminDraftExplains": "A draft is visible only to the committee. Members see nothing until you publish it.",
+  "@adminDraftExplains": {
+    "description": "Explains the draft state in an editor, so an admin never assumes members can already see the entry"
+  },
+  "adminPublishExplains": "Publishing makes this visible to every approved member.",
+  "@adminPublishExplains": {
+    "description": "Explains what the publish action does, shown above the hold-to-confirm control"
+  },
+  "adminMemberVisible": "Members can see this now.",
+  "@adminMemberVisible": {
+    "description": "Shown in an editor when the entry being edited is already published"
+  },
+  "adminNotifyLabel": "Notify members when this is published",
+  "@adminNotifyLabel": {
+    "description": "Label of the notifyOnPublish switch"
+  },
+  "adminNotifyOnExplains": "Every approved member receives one notification the first time this is published. A notification cannot be recalled.",
+  "@adminNotifyOnExplains": {
+    "description": "Consequence text shown while the notify switch is on. It must be explicit: a push cannot be undone."
+  },
+  "adminNotifyOffExplains": "This will be published quietly. No notification is sent.",
+  "@adminNotifyOffExplains": {
+    "description": "Consequence text shown while the notify switch is off"
+  },
+  "adminCancelMajlisExplains": "A cancelled majlis stays visible to members, marked as cancelled. Somebody may already be on their way.",
+  "@adminCancelMajlisExplains": {
+    "description": "Explains why cancelling a majlis is not the same as deleting it"
+  },
+  "adminDeleteMajlisExplains": "Deleting removes this permanently. Only a draft or a cancelled majlis can be deleted.",
+  "@adminDeleteMajlisExplains": {
+    "description": "Explains the delete rule in the majlis editor"
+  },
+  "adminDeleteEntryExplains": "Deleting removes this permanently.",
+  "@adminDeleteEntryExplains": {
+    "description": "Explains the delete action in the announcement and committee editors"
+  },
+  "adminArchiveExplains": "Archiving hides this from members without deleting it.",
+  "@adminArchiveExplains": {
+    "description": "Explains the archive action in the announcement editor"
+  },
+  "adminUnpublishExplains": "Returning this to draft hides it from members immediately.",
+  "@adminUnpublishExplains": {
+    "description": "Explains the unpublish action"
+  },
+  "adminEnglishRequired": "English is required. It is what a member sees when their own language is empty.",
+  "@adminEnglishRequired": {
+    "description": "Helper under a trilingual field group while the English tab is empty"
+  },
+  "adminFallbackNotice": "Members using a language you leave empty will see the English text.",
+  "@adminFallbackNotice": {
+    "description": "Helper under a trilingual field group once English is filled in; states the fallback chain plainly"
+  },
+  "adminOfflineNotice": "Admin changes need a connection. The controls return when you are back online.",
+  "@adminOfflineNotice": {
+    "description": "Shown above an admin content list when Firestore answered from its cache; every write control is disabled"
+  },
+  "adminSaved": "Saved.",
+  "@adminSaved": {
+    "description": "Confirmation after a successful admin content write"
+  },
+  "adminDeleted": "Deleted.",
+  "@adminDeleted": {
+    "description": "Confirmation after a successful admin content delete"
+  },
+  "adminSaveRefused": "The server refused this change. Check that you are still an administrator, then try again.",
+  "@adminSaveRefused": {
+    "description": "Shown when a content write fails with permission-denied"
+  },
+  "adminSaveOffline": "This change did not reach the server. Do not enter it again — check the list once you are back online.",
+  "@adminSaveOffline": {
+    "description": "Shown when a content write times out. The wording must not claim the edit was lost, because Firestore may still deliver it."
+  },
+  "adminSaveFailed": "The change was not saved. Error: {code}",
+  "@adminSaveFailed": {
+    "description": "Generic content write failure; {code} is the provider error code, shown verbatim so it can be reported",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNotSignedIn": "Sign in again to make changes.",
+  "@adminNotSignedIn": {
+    "description": "Shown when the admin session expired mid-edit"
+  },
+  "adminFixFields": "Some fields still need attention.",
+  "@adminFixFields": {
+    "description": "Shown when save is attempted while a field is still invalid"
+  },
+  "adminLoadFailed": "This list could not be loaded.",
+  "@adminLoadFailed": {
+    "description": "Error state of an admin content list"
+  },
+  "adminEmptyMajalis": "No majalis yet. The first one you create is what members will see on Home.",
+  "@adminEmptyMajalis": {
+    "description": "Empty state of the majalis editor list"
+  },
+  "adminEmptyAnnouncements": "No announcements yet.",
+  "@adminEmptyAnnouncements": {
+    "description": "Empty state of the announcements editor list"
+  },
+  "adminEmptyCommittee": "No committee members yet.",
+  "@adminEmptyCommittee": {
+    "description": "Empty state of the committee editor list"
+  },
+  "adminUntitled": "Untitled",
+  "@adminUntitled": {
+    "description": "Row label for an entry that has no readable title in any language"
+  },
+  "adminFieldTitle": "Title",
+  "@adminFieldTitle": {
+    "description": "Editor field label: the title of a majlis or announcement"
+  },
+  "adminFieldDescription": "Description",
+  "@adminFieldDescription": {
+    "description": "Editor field label: the optional long description of a majlis"
+  },
+  "adminFieldSpeaker": "Zakir or Khateeb",
+  "@adminFieldSpeaker": {
+    "description": "Editor field label: who is addressing the majlis. A name, rendered in the script it was entered in, never translated."
+  },
+  "adminFieldVenue": "Venue",
+  "@adminFieldVenue": {
+    "description": "Editor field label: where the majlis is held"
+  },
+  "adminFieldStarts": "Starts",
+  "@adminFieldStarts": {
+    "description": "Editor field label: start date and time of a majlis"
+  },
+  "adminFieldEnds": "Ends",
+  "@adminFieldEnds": {
+    "description": "Editor field label: end date and time of a majlis"
+  },
+  "adminFieldTimeZone": "Time zone",
+  "@adminFieldTimeZone": {
+    "description": "Editor field label: the venue time zone"
+  },
+  "adminTimeZoneFixed": "Times are venue times in Allahabad. Phase 1 supports this one time zone.",
+  "@adminTimeZoneFixed": {
+    "description": "Helper under the time zone field explaining that all times are venue times, never the times of whoever is reading"
+  },
+  "adminFieldHijri": "Hijri date",
+  "@adminFieldHijri": {
+    "description": "Editor field label: the Hijri date of a majlis"
+  },
+  "adminHijriExplains": "The date the committee enters is what members see. The app never calculates it — in India the date follows the local sighting.",
+  "@adminHijriExplains": {
+    "description": "Helper under the Hijri block. Local moon sighting, not calculation, is authoritative."
+  },
+  "adminHijriDay": "Day",
+  "@adminHijriDay": {
+    "description": "Hijri day input label"
+  },
+  "adminHijriMonth": "Month",
+  "@adminHijriMonth": {
+    "description": "Hijri month input label"
+  },
+  "adminHijriYear": "Year",
+  "@adminHijriYear": {
+    "description": "Hijri year input label"
+  },
+  "adminFieldOccasion": "Occasion",
+  "@adminFieldOccasion": {
+    "description": "Editor field label: the name of the night or occasion, which is what members search for"
+  },
+  "adminOccasionHelper": "What people call this night: Shab-e-Ashur, Chehlum, Sham-e-Ghareeban.",
+  "@adminOccasionHelper": {
+    "description": "Helper under the occasion field, with examples"
+  },
+  "adminFieldMapLink": "Map link",
+  "@adminFieldMapLink": {
+    "description": "Editor field label: an optional Google Maps link for the venue"
+  },
+  "adminMapLinkHelper": "Optional. Paste a Google Maps link that begins with https.",
+  "@adminMapLinkHelper": {
+    "description": "Helper under the map link field"
+  },
+  "adminFieldPriority": "Priority",
+  "@adminFieldPriority": {
+    "description": "Editor field label: announcement priority"
+  },
+  "adminPriorityNormal": "Normal",
+  "@adminPriorityNormal": {
+    "description": "Announcement priority 0"
+  },
+  "adminPriorityImportant": "Important",
+  "@adminPriorityImportant": {
+    "description": "Announcement priority 1"
+  },
+  "adminPriorityUrgent": "Urgent",
+  "@adminPriorityUrgent": {
+    "description": "Announcement priority 2"
+  },
+  "adminPriorityHelper": "Priority changes only where this appears. It never plays a sound and never overrides what a member has chosen to receive.",
+  "@adminPriorityHelper": {
+    "description": "Helper under the priority control. Priority is presentation only."
+  },
+  "adminFieldBody": "Message",
+  "@adminFieldBody": {
+    "description": "Editor field label: the body of an announcement"
+  },
+  "adminFieldName": "Name",
+  "@adminFieldName": {
+    "description": "Editor field label: a committee member name"
+  },
+  "adminFieldDesignation": "Designation",
+  "@adminFieldDesignation": {
+    "description": "Editor field label: a committee member designation, such as Sadr or Secretary"
+  },
+  "adminFieldPhoneNumber": "Phone number",
+  "@adminFieldPhoneNumber": {
+    "description": "Editor field label: the committee member phone number"
+  },
+  "adminFieldWhatsapp": "WhatsApp number",
+  "@adminFieldWhatsapp": {
+    "description": "Editor field label: the committee member WhatsApp number"
+  },
+  "adminPhoneConsentWarning": "Never publish a number without the agreement of the person it belongs to.",
+  "@adminPhoneConsentWarning": {
+    "description": "Standing warning above the phone fields in the committee editor"
+  },
+  "adminCommitteeNotAccount": "A committee entry is content, not an account. It gives nobody a login and nobody admin rights.",
+  "@adminCommitteeNotAccount": {
+    "description": "Explains that adding a committee entry does not create a member account"
+  },
+  "adminFieldOrder": "Order",
+  "@adminFieldOrder": {
+    "description": "Editor field label: the position of a committee member in the roster"
+  },
+  "adminOrderHelper": "Protocol order, not alphabetical. A smaller number appears first.",
+  "@adminOrderHelper": {
+    "description": "Helper under the committee order field"
+  },
+  "adminCommunityDay": "Community day",
+  "@adminCommunityDay": {
+    "description": "Read-only value in the majlis editor: the day the majlis is filed under"
+  },
+  "adminCommunityDayHelper": "The day this majlis is listed under. A programme starting before 4 am belongs to the evening before.",
+  "@adminCommunityDayHelper": {
+    "description": "Explains the four in the morning community-day boundary"
+  },
+  "adminCrossesMidnight": "This programme runs past midnight. Members will see both dates.",
+  "@adminCrossesMidnight": {
+    "description": "Shown in the majlis editor when the end date differs from the start date"
+  },
+  "adminPickDate": "Choose a date",
+  "@adminPickDate": {
+    "description": "Accessibility label of the date button in the majlis editor"
+  },
+  "adminPickTime": "Choose a time",
+  "@adminPickTime": {
+    "description": "Accessibility label of the time button in the majlis editor"
+  },
+  "adminErrEndBeforeStart": "The end must be after the start.",
+  "@adminErrEndBeforeStart": {
+    "description": "Validation: the end time is not after the start time"
+  },
+  "adminErrSpanTooLong": "A majlis cannot run longer than 18 hours.",
+  "@adminErrSpanTooLong": {
+    "description": "Validation: the majlis span exceeds the limit the data model sets"
+  },
+  "adminErrHijriRange": "Enter a Hijri day between 1 and 30 and a month between 1 and 12.",
+  "@adminErrHijriRange": {
+    "description": "Validation: the Hijri day or month is out of range"
+  },
+  "adminErrMapLink": "Enter a link that begins with https, or leave it empty.",
+  "@adminErrMapLink": {
+    "description": "Validation: the map link is not an https URL"
+  },
+  "adminErrTooLong": "This is longer than the limit.",
+  "@adminErrTooLong": {
+    "description": "Validation: a localised field exceeds its per-language character cap"
+  },
+  "adminErrEnglishMissing": "Enter the English text.",
+  "@adminErrEnglishMissing": {
+    "description": "Validation: a required trilingual field has no English value"
+  },
+  "adminUnsavedTitle": "Leave without saving?",
+  "@adminUnsavedTitle": {
+    "description": "Title of the confirmation shown when leaving an editor with unsaved changes"
+  },
+  "adminUnsavedBody": "The changes on this screen have not been saved.",
+  "@adminUnsavedBody": {
+    "description": "Body of the unsaved-changes confirmation"
+  },
+  "adminDiscard": "Discard",
+  "@adminDiscard": {
+    "description": "Confirms leaving an editor and losing the changes"
+  },
+  "adminKeepEditing": "Keep editing",
+  "@adminKeepEditing": {
+    "description": "Cancels leaving an editor with unsaved changes"
+  },
+  "hijriMonth1": "Muharram",
+  "@hijriMonth1": {
+    "description": "Islamic month 1. A proper noun: transliterated in every locale, never translated."
+  },
+  "hijriMonth2": "Safar",
+  "@hijriMonth2": {
+    "description": "Islamic month 2"
+  },
+  "hijriMonth3": "Rabi ul Awwal",
+  "@hijriMonth3": {
+    "description": "Islamic month 3"
+  },
+  "hijriMonth4": "Rabi us Sani",
+  "@hijriMonth4": {
+    "description": "Islamic month 4"
+  },
+  "hijriMonth5": "Jumada al Awwal",
+  "@hijriMonth5": {
+    "description": "Islamic month 5"
+  },
+  "hijriMonth6": "Jumada as Sani",
+  "@hijriMonth6": {
+    "description": "Islamic month 6"
+  },
+  "hijriMonth7": "Rajab",
+  "@hijriMonth7": {
+    "description": "Islamic month 7"
+  },
+  "hijriMonth8": "Shaban",
+  "@hijriMonth8": {
+    "description": "Islamic month 8"
+  },
+  "hijriMonth9": "Ramzan",
+  "@hijriMonth9": {
+    "description": "Islamic month 9"
+  },
+  "hijriMonth10": "Shawwal",
+  "@hijriMonth10": {
+    "description": "Islamic month 10"
+  },
+  "hijriMonth11": "Zilqad",
+  "@hijriMonth11": {
+    "description": "Islamic month 11"
+  },
+  "hijriMonth12": "Zilhaj",
+  "@hijriMonth12": {
+    "description": "Islamic month 12"
+  },
+  "donationPayeeLabel": "Donations go to",
+  "@donationPayeeLabel": {
+    "description": "Label above the payee name on the donation screen"
+  },
+  "donationPayeeName": "Gulzar e Qasimi",
+  "@donationPayeeName": {
+    "description": "The legal name funds are received under, matching the bundled QR payee"
+  },
+  "donationUseTitle": "How donations are used",
+  "@donationUseTitle": {
+    "description": "Heading for how donations are used"
+  },
+  "donationUseBody": "Donations may be used by the Anjuman for charitable, religious, educational, community welfare, administrative, and other lawful activities.",
+  "@donationUseBody": {
+    "description": "Client-supplied statement of how donations are used"
+  },
+  "donationDisclaimer": "Donations are voluntary. They are not payment for any product or service, and they unlock nothing in this app.",
+  "@donationDisclaimer": {
+    "description": "Client-supplied voluntary-donation disclaimer; also the Play tax-exempt-donation posture"
   }
 }

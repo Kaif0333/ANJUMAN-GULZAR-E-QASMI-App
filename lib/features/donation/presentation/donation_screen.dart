@@ -100,6 +100,33 @@ class DonationScreen extends StatelessWidget {
                   onceId: 'donation-4',
                   child: const _UpiRow(upiId: upiId),
                 ),
+                const SizedBox(height: AGQSpacing.lg),
+                // Who the money actually reaches. It matches the payee
+                // encoded in the QR exactly, so a member who reads the name
+                // in their UPI app sees the same words they saw here.
+                StaggerIn(
+                  index: 5,
+                  onceId: 'donation-5',
+                  child: _PayeeRow(
+                    label: l10n.donationPayeeLabel,
+                    name: l10n.donationPayeeName,
+                  ),
+                ),
+                const SizedBox(height: AGQSpacing.section),
+                // Required on this screen: what the funds are for, and that
+                // giving is voluntary and buys nothing. The second half is
+                // also what keeps the screen inside Play's tax-exempt
+                // donation carve-out and Apple 3.2.2(iv) — a donation that
+                // unlocked anything would be an in-app purchase.
+                StaggerIn(
+                  index: 6,
+                  onceId: 'donation-6',
+                  child: _NoteBlock(
+                    title: l10n.donationUseTitle,
+                    body: l10n.donationUseBody,
+                    disclaimer: l10n.donationDisclaimer,
+                  ),
+                ),
               ],
             ),
           ),
@@ -155,6 +182,85 @@ class _QrPlate extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Who the donation reaches. Deliberately its own row rather than a line of
+/// small print: a member about to send money should not have to hunt for the
+/// name it is going to.
+class _PayeeRow extends StatelessWidget {
+  const _PayeeRow({required this.label, required this.name});
+
+  final String label;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: AGQSpacing.rowMin),
+      padding: AGQInsets.card,
+      decoration: BoxDecoration(
+        color: AGQColors.surface2,
+        borderRadius: BorderRadius.circular(AGQRadii.card),
+        border: Border.all(color: AGQColors.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ScriptBody(text: label, compact: true, color: AGQColors.fgTertiary),
+          const SizedBox(height: AGQSpacing.xs),
+          // Branches script: the name is written in Nastaliq in the ur
+          // locale and in Latin elsewhere, never tracked either way.
+          ScriptTitle(
+            text: name,
+            latinStyle: AGQTypography.h3,
+            color: AGQColors.fg,
+            align: TextAlign.start,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The two statements this screen is required to carry: what the funds are
+/// used for, and that giving is voluntary. Quiet by design — this is
+/// information a giver is entitled to, not a legal shield shouted at them.
+class _NoteBlock extends StatelessWidget {
+  const _NoteBlock({
+    required this.title,
+    required this.body,
+    required this.disclaimer,
+  });
+
+  final String title;
+  final String body;
+  final String disclaimer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Eyebrow(text: title),
+        const SizedBox(height: AGQSpacing.md),
+        ScriptBody(text: body, color: AGQColors.fgSecondary),
+        const SizedBox(height: AGQSpacing.lg),
+        Container(
+          padding: AGQInsets.card,
+          decoration: BoxDecoration(
+            color: AGQColors.surface2,
+            borderRadius: BorderRadius.circular(AGQRadii.card),
+            border: Border.all(color: AGQColors.hairline),
+          ),
+          child: ScriptBody(
+            text: disclaimer,
+            compact: true,
+            color: AGQColors.fgTertiary,
+          ),
+        ),
+      ],
     );
   }
 }
