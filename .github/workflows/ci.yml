@@ -120,10 +120,66 @@ jobs:
             --project=anjuman-rules-test \
             "npm run test:rules"
 
+  # The gap that let two critical defects ship on 2026-08-14: functions/ had no
+  # tests at all, so nothing could see that requireVerified() gated on
+  # email_verified after ADR-0020 removed every verification step (which killed
+  # the entire approval pipeline), or that enforceAppCheck was true while the
+  # App Check rollout is at stage 0 and the app sends no token (which would have
+  # rejected every call from our own client). Neither is visible to the rules
+  # tests, to `flutter analyze`, or to a green deploy — both live in the
+  # callable pipeline, which only this job exercises.
+  functions-tests:
+    name: Cloud Functions (emulator)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # firebase-tools no longer supports a JDK before 21. The Android
+          # build pins 17; they are different jobs, so the two never collide.
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install
+        working-directory: functions
+        run: npm ci
+
+      # The same two gates the deploy runs as predeploy hooks, so a failure
+      # surfaces here rather than half way through `firebase deploy`.
+      - name: Lint
+        working-directory: functions
+        run: npm run lint
+
+      - name: Compile
+        working-directory: functions
+        run: npm run build
+
+      # tsconfig.json compiles src only, so the suite would otherwise never be
+      # type-checked — and a test that does not compile is a test that silently
+      # does nothing.
+      - name: Type-check the test suite
+        working-directory: functions
+        run: npm run test:types
+
+      - name: Run the callable suite against the emulators
+        working-directory: functions
+        run: |
+          npx firebase-tools emulators:exec \
+            --only firestore,auth \
+            --project=anjuman-functions-test \
+            "npm test"
+
   build-android:
     name: Build Android (prod release)
     runs-on: ubuntu-latest
-    needs: [analyze-and-test, rules-tests]
+    needs: [analyze-and-test, rules-tests, functions-tests]
     steps:
       - uses: actions/checkout@v4
 

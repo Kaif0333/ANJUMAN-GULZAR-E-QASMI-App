@@ -1,0 +1,14 @@
+{
+  "//": "Type-checks the test suite (and src through it) without emitting. The main tsconfig.json compiles src ONLY, so nothing here reaches lib/ or a deploy.",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "sourceMap": false,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "resolveJsonModule": true
+  },
+  "include": ["**/*.ts", "../src/**/*.ts"]
+}

@@ -7,6 +7,7 @@ import '../core/l10n/app_language.dart';
 import '../core/prefs/prefs.dart';
 import '../core/motion/motion_scope.dart';
 import '../core/perf/perf.dart';
+import '../features/auth/data/auth_form_repository.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/onboarding/presentation/onboarding_flow.dart';
 import '../features/shell/presentation/app_shell.dart';
@@ -14,6 +15,7 @@ import '../features/splash/presentation/splash_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/nastaliq_metrics.dart';
+import '../theme/tokens/colors.dart';
 import '../ui/ui.dart';
 
 /// Root widget.
@@ -49,18 +51,11 @@ class _AgqAppState extends ConsumerState<AgqApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) => widget.onReady?.call());
   }
 
-  /// REG → OTP → shell. Static routes; the auth state machine replaces these
-  /// with go_router redirects once the backend lands (TODO(day-3-backend)).
-  void _toOtp(String email) {
-    _navigator.currentState!.push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            OtpScreen(email: email, onVerified: () => _toShell(email)),
-      ),
-    );
-  }
-
-  void _toShell(String email) {
+  /// REG → shell, and LOG → shell. There is no step between them: ADR-0020
+  /// removed every verification screen, so a member who registers is signed in
+  /// and the auth stream alone decides what the shell then shows them
+  /// (`applicationPending` until the committee decides).
+  void _toShell() {
     _navigator.currentState!.pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const AppShell()),
       (route) => false,
@@ -117,12 +112,12 @@ class _AgqAppState extends ConsumerState<AgqApp> {
           final seen =
               ref.read(sharedPreferencesProvider).getBool('onboardingSeen') ??
               false;
-          if (seen) return const AppShell();
+          if (seen) return _ReturningMember(onSignedIn: _toShell);
           return OnboardingFlow(
             onDone: (register) => Navigator.of(context).pushReplacement(
               MaterialPageRoute<void>(
                 builder: (_) => register
-                    ? RegisterScreen(onSubmitted: _toOtp)
+                    ? RegisterScreen(onSubmitted: _toShell)
                     : LoginScreen(onSubmitted: _toShell),
               ),
             ),
@@ -132,7 +127,7 @@ class _AgqAppState extends ConsumerState<AgqApp> {
                     ref
                         .read(devTierOverrideProvider.notifier)
                         .set(AppAuthState.approved);
-                    _toShell('');
+                    _toShell();
                   },
           );
         },
@@ -141,5 +136,76 @@ class _AgqAppState extends ConsumerState<AgqApp> {
 
     final perf = widget.perf;
     return perf == null ? app : PerfScope(perf: perf, child: app);
+  }
+}
+
+/// Where a member who has already seen onboarding lands once the splash
+/// clears.
+///
+/// This cannot simply open the shell. FR-003 gives the unauthenticated state
+/// onboarding, register and login and nothing else, so a member who signed out
+/// — or whose session was revoked after a rejection — would otherwise land
+/// inside a tiered shell with no tier.
+///
+/// The decision is taken ONCE and then held. The auth stream keeps emitting
+/// afterwards (the approval heartbeat, every token refresh); a gate that
+/// re-decided on each emission would tear a member out of whatever they were
+/// doing the moment the committee pressed approve.
+class _ReturningMember extends ConsumerStatefulWidget {
+  const _ReturningMember({required this.onSignedIn});
+
+  final VoidCallback onSignedIn;
+
+  @override
+  ConsumerState<_ReturningMember> createState() => _ReturningMemberState();
+}
+
+class _ReturningMemberState extends ConsumerState<_ReturningMember> {
+  Widget? _destination;
+
+  @override
+  Widget build(BuildContext context) {
+    final held = _destination;
+    if (held != null) return held;
+
+    final auth = ref.watch(authStateProvider);
+    if (auth.isLoading) {
+      // The gap between the splash clearing and Firebase reporting the
+      // restored session: a fraction of a second of the app's own black,
+      // continuous with the splash that was just on screen. Deliberately not a
+      // spinner — there is nothing here worth announcing to a member.
+      return const Scaffold(backgroundColor: AGQColors.bg);
+    }
+
+    // A stream error means the tier could not be resolved — Firestore
+    // unreachable on a cold cache, typically. That says nothing about whether
+    // a session exists, and `currentUser` answers that with no network call,
+    // so we ask it rather than dumping a signed-in member back at the login
+    // screen because their wifi is bad.
+    final signedIn = auth.hasValue
+        ? auth.requireValue != AppAuthState.unauthenticated
+        : ref.read(authFormRepositoryProvider).isSignedIn;
+
+    final destination = signedIn
+        ? _signedIn()
+        : LoginScreen(onSubmitted: widget.onSignedIn);
+    _destination = destination;
+    return destination;
+  }
+
+  Widget _signedIn() {
+    final repo = ref.read(authFormRepositoryProvider);
+    final unsent =
+        ref.read(sharedPreferencesProvider).getBool(kApplicationNotSentPref) ??
+        false;
+    // FR-086 across a restart: the Auth account exists but the application
+    // never reached the committee, so finish that before anything else. Left
+    // alone, this member would sit in a pending shell forever waiting on a
+    // decision about an application nobody ever received.
+    if (!unsent) return const AppShell();
+    return RegisterScreen(
+      onSubmitted: widget.onSignedIn,
+      resumeEmail: repo.signedInEmail ?? '',
+    );
   }
 }

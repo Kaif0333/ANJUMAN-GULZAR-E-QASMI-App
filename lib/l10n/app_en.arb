@@ -773,9 +773,9 @@
   "@adminPortalIntro": {
     "description": "Standing note on the admin portal home, from the admin guide section 1. Not a warning - a statement of how the record works."
   },
-  "adminPortalScopeNote": "This build covers membership applications. The rest of the portal follows.",
-  "@adminPortalScopeNote": {
-    "description": "Honest statement of what the admin portal contains in this build, so an admin never taps a section that is not there."
+  "adminApplicationsAim": "Clear this queue within 48 hours. Until you decide, a new member sees only the Noha library and the Gallery.",
+  "@adminApplicationsAim": {
+    "description": "The standing target from the admin guide section 3, with the reason it matters from section 4.1: a pending member is limited until somebody decides."
   },
   "adminApplicationsTitle": "Applications",
   "@adminApplicationsTitle": {
@@ -1376,5 +1376,9 @@
   "donationDisclaimer": "Donations are voluntary. They are not payment for any product or service, and they unlock nothing in this app.",
   "@donationDisclaimer": {
     "description": "Client-supplied voluntary-donation disclaimer; also the Play tax-exempt-donation posture"
+  },
+  "consentWithdrawNote": "You can change the optional ones at any time in Settings. Turning one off later is as easy as turning it on now.",
+  "@consentWithdrawNote": {
+    "description": "Note under the registration consent block; withdrawal must be as easy as granting (DPDP)"
   }
 }

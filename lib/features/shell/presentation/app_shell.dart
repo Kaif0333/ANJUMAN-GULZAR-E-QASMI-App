@@ -26,6 +26,7 @@ import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 import '../../../core/widgets/backdrops.dart';
+import '../../admin/presentation/admin_portal_screen.dart';
 import '../../committee/presentation/committee_screen.dart';
 import '../../donation/presentation/donation_screen.dart';
 import '../../gallery/presentation/gallery_screen.dart';
@@ -1042,6 +1043,11 @@ class _MoreTab extends ConsumerWidget {
               showLicensePage(context: context, applicationName: l10n.appTitle);
             },
           ),
+          // The committee's own door. It draws NOTHING unless the tier is
+          // `admin`, so this line is inert for every member — and the gate it
+          // represents is cosmetic either way: `firestore.rules` and
+          // `requireAdmin()` are the real boundary (docs/05 §2 rule 3).
+          const AdminPortalEntry(),
           if (Env.flavor == Flavor.dev)
             row(
               Icons.science_outlined,

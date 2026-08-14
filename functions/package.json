@@ -9,21 +9,27 @@
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
-    "lint": "eslint --ext .ts src",
+    "lint": "eslint --ext .ts src test",
     "serve": "npm run build && firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "test": "vitest run"
+    "test": "vitest run --config test/vitest.config.ts",
+    "test:watch": "vitest --config test/vitest.config.ts",
+    "test:types": "tsc -p test/tsconfig.json --noEmit",
+    "test:emu": "npx firebase-tools emulators:exec --only firestore,auth --project=anjuman-functions-test \"npm test\""
   },
   "dependencies": {
     "firebase-admin": "^13.0.0",
     "firebase-functions": "^6.0.0"
   },
   "devDependencies": {
+    "@types/express": "^4.17.25",
     "@types/node": "^22.0.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
     "eslint": "^8.57.0",
+    "express": "^4.22.2",
+    "firebase-functions-test": "^3.5.0",
     "typescript": "^5.6.0",
     "vitest": "^2.0.0"
   }

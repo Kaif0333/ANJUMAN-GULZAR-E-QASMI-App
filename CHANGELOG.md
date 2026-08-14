@@ -50,6 +50,205 @@ this sits in the plan. **No release has been made. No build has been uploaded to
 
 ### Added
 
+**Admin portal entry and the membership applications queue — `ADA` (docs/02 §6.1, §6.3; docs/14 §4)**
+
+- `lib/features/admin/data/admin_repository.dart` — the applications repository. Streams
+  `applications where status == 'pending' orderBy submittedAt asc limit 25` (composite index #25,
+  already in `firestore.indexes.json`), counts the queue with a Firestore aggregation `count()`
+  (FR-280), loads one applicant from `users/{uid}` + `applications/{uid}`, and calls
+  `decideApplication({uid, approve, remarks?})`. Every `FirebaseFunctionsException` is mapped to an
+  `AdminDecisionError` enum — `no_self_decision`, `admin_required`, `no_application`,
+  `rejection_needs_reason`, `sign_in_required` — so no screen names a Firebase type and the
+  wire-code → sentence mapping is testable. **Reads the payload shape from
+  `functions/src/membership.ts`, which uses `approve: bool`, not the `decision` string in
+  02 §6.3 FR-285; the deployed callable wins and the spec line should be corrected.**
+- `lib/features/admin/presentation/admin_portal_screen.dart` — `AdminPortalEntry` (the More-tab row,
+  which renders `SizedBox.shrink()` for every tier except `admin`, with the waiting count as a quiet
+  pill) and `AdminPortalScreen`.
+- `lib/features/admin/presentation/applications_queue_screen.dart` — the queue, the applicant record
+  and the rejection-reason sheet. Approve and send-rejection are hold-to-confirm at 3000 ms with
+  haptics at 25/50/75 % and a heavy impact on completion (FR-274, docs/14 §4.4). The rejection sheet
+  carries the "the applicant reads this word for word" notice **above the field while the admin
+  types**, and its send control stays disabled below 10 characters (docs/14 §4.5).
+- `lib/features/admin/presentation/admin_widgets.dart` — the portal's chrome: `AdminScaffold`,
+  `AdminPanel`, `AdminNotice`, `AdminFieldRow`, `AdminStatePanel`, `AdminSkeletonRows`,
+  `AdminHoldToConfirm`. Fade-only entrances, no ambient layers, no shaders (FR-270).
+- `test/admin_applications_test.dart` — 14 tests: waiting-time wording, the queue's empty / loaded /
+  cached / failed states, the portal row hidden for every non-admin tier, the self-decision and
+  offline guards disabling the decision control, and all three locales at 200 % text scale with no
+  overflow (`en` LTR, `ur` RTL, `ur_Latn` LTR).
+- 39 ARB keys under the `admin*` prefix in `app_en.arb`, `app_ur.arb` and `app_ur_Latn.arb`.
+
+**Admin content CMS — majalis, announcements, committee (`ADE`/`ADN`/`ADC`, docs/02 §6.5, §6.6, §6.9)**
+
+Without this the app ships empty: every demo row was removed on 2026-08-14, so the member-facing
+majalis, announcements and committee lists render their designed empty state until a committee
+member types the real thing here.
+
+- `lib/features/admin/data/admin_content_repository.dart` — the one place the CMS touches Firestore.
+  Streams `events orderBy startAt desc`, `announcements orderBy createdAt desc` and
+  `committee orderBy sortOrder`, each with a `limit()` that grows 25 at a time (FR-278). Writes are
+  built key-for-key against **`firestore.rules`**: creates use `set()` with every `hasAll` key,
+  edits use `update()` so the merged document still satisfies `hasOnly` while `imageUrl`, `geo` and
+  `createdAt` survive untouched. `updatedAt` is always `FieldValue.serverTimestamp()` (the rules
+  demand `== request.time`), `updatedBy` is the caller's uid, `schemaVersion` is `1`. Cleared
+  optional `i18n` fields are removed with `FieldValue.delete()`, never written as `{}`, which the
+  `i18n()` rule rejects. Errors map to an `AdminFailure` enum, so no screen names a Firebase type.
+- `lib/features/admin/data/admin_search_tokens.dart` — the `02 §9.2` normalisation pipeline and
+  `searchTokens` generation (FR-390/391), capped at 120. **The admin client is currently the only
+  writer of `searchTokens`, `localDayKey` and `crossesMidnight`**: FR-300/FR-393 give them to a
+  write trigger that does not exist in `functions/src` yet, while the deployed rules require valid
+  values on every write. Two documented approximations: no NFKC (Dart ships no Unicode
+  normalisation) and hamza carriers dropped rather than resolved by position. **This file must be
+  lifted to `lib/core/search/tokenizer.dart` when the member-side search lands — the query side has
+  to fold identically or recall collapses silently.**
+- `lib/features/admin/data/admin_time.dart` — venue wall clock ⇄ UTC instant, the **04:00
+  community-day boundary** (`04 §6.2`) and `crossesMidnight`. Phase 1 supports **one** zone,
+  `Asia/Kolkata`: the `timezone` package is approved but not installed, and hard-coding other IANA
+  offsets from memory is the invented-fact failure contract §2.3 exists to prevent.
+- `lib/features/admin/data/localized_draft.dart`, `admin_text.dart`, `admin_models.dart` — the
+  `L10n` draft with the `04 §2` fallback chain, bidi-control and Persian/Arabic-digit hygiene on
+  every stored string, E.164 normalisation identical to enrolment (FR-331, without the uniqueness
+  check), and the three drafts with their own validation.
+- `lib/features/admin/presentation/editor_kit.dart` — **the trilingual field group (FR-272)**:
+  three tabs `English · اردو · Roman Urdu`, a completeness pip each, the Urdu tab RTL in Nastaliq in
+  an unbounded box, the Roman tab forced LTR. English is required; leaving a language empty is
+  allowed and the helper says exactly what that member will see instead.
+- `lib/features/admin/presentation/majalis_editor_screen.dart`,
+  `announcements_editor_screen.dart`, `committee_editor_screen.dart`, `admin_content_screen.dart` —
+  the three editors and their hub. Draft-first (FR-276); publish, cancel, archive, unpublish and
+  delete are all hold-to-confirm (FR-274) with the consequence stated above the control, including
+  that a notification cannot be recalled. A majlis can be deleted only from `draft` or `cancelled`
+  (FR-305); cancelling keeps it visible to members (FR-304). Offline, every write control is
+  disabled with `adminOfflineNotice` (FR-279) — admin writes are never queued optimistically.
+- `test/admin_content_test.dart` (25 tests) — AC-FRM-2 phone normalisation, the Roman and Urdu
+  folds, the 120-token cap, the 04:00 boundary, the wall-clock round trip, the fallback chain and
+  every draft validation rule. `test/admin_content_widget_test.dart` (7 tests) — empty state,
+  offline state, a populated row, the committee consent notice, and the majlis editor at **200 %
+  text scale in all three locales** with no overflow (this caught a real overflow in the locale
+  tabs, now fixed with `Flexible`).
+- 100 ARB keys under the `admin*` and `hijriMonth*` prefixes across all three ARB files.
+
+**Registration and sign-in against the live backend (docs/02 §4.1, §4.3, §4.4)**
+
+- `lib/features/auth/data/auth_form_repository.dart` — the auth feature's repository. It wraps
+  `core/auth/auth_repository.dart` and converts every `FirebaseAuthException` and
+  `FirebaseFunctionsException` into an `AuthFailure` enum, so no screen names a Firebase type and
+  the wire-code → sentence mapping is testable. `invalid-credential`, `wrong-password` and
+  `user-not-found` collapse to ONE value (FR-103) so the sign-in form cannot be used as an
+  account-existence oracle; `sendPasswordReset` reports success for everything except a malformed
+  address, a dead network and Firebase's own throttle (FR-105). It also owns the one call
+  `AuthRepository` does not expose alone — `submitRegistration` by itself — which the FR-086
+  recovery needs.
+- `RegisterScreen` now calls `AuthRepository.register` for real: full name, email, country code +
+  phone assembled to E.164 against the callable's own `^\+[1-9][0-9]{7,14}$`, address, **year of
+  birth only** (ADR-0007), password + confirm, and the 18+ declaration that gates submit. A year
+  implying an age under 18 is refused client-side as well (AC-REG-3). `localePref` is taken from
+  `localeControllerProvider`, which already produces exactly `en` / `ur` / `urLatn`.
+- **FR-086 made durable.** If `createUserWithEmailAndPassword` succeeds but `submitRegistration`
+  does not, the screen keeps the session, shows the persistent notice and switches its button to
+  *Send application* — and writes `applicationNotSent` to SharedPreferences, so killing the app at
+  that moment does not strand a member in a pending shell waiting on an application the committee
+  never received. `_ReturningMember` in `lib/app/app.dart` reads the flag after the splash and
+  routes back to `REG` in its recovery state. No personal data is persisted by the flag; the member
+  re-enters the form.
+- `LoginScreen` — email + password with a visibility toggle, a 5-failures-per-address / 30 s
+  client throttle (FR-104), *Forgot password?*, *New here? Apply for membership* (spec §4.3), and
+  the *Committee sign-in* entry (FR-101), which is the same form with a different heading and a
+  note saying plainly that it grants nothing.
+- `ForgotPasswordScreen` (`FPW`) — `sendPasswordResetEmail` with the identical confirmation
+  whether or not the address exists (FR-105, AC-FPW-1) and the client-side 60 s / 3-per-hour
+  cooldown (FR-106, AC-FPW-2).
+- `AsciiDigitsFormatter` — phone, country-code and year inputs accept Eastern (٠-٩) and Extended
+  (۰-۹) Arabic-Indic digits and normalise them to ASCII as typed, mirroring `toAsciiDigits()` on
+  the server. `FilteringTextInputFormatter.digitsOnly` silently swallowed every keystroke from an
+  Urdu numeric keyboard. The caret is carried across the rewrite rather than dropped at the end.
+- `test/auth_flow_test.dart` — 15 tests: the formatter (including caret carry), the 18+ gate, the
+  under-18 year, password mismatch, the FR-086 recovery state, the login links, and a
+  three-locale × 200 %-text-scale × 360 dp-wide render of `REG`/`LOG`/`FPW` asserting the resolved
+  text direction (`ur` RTL, `ur_Latn` LTR) with no overflow.
+
+**DPDP consent and the privacy rights (docs/12 §3–§5)**
+
+- `lib/features/consent/` — the unbundled consent experience. `domain/consent_purpose.dart` holds
+  the five `purposeId`s together with their Rule 3 notices, because `evidenceText` (title + `\n` +
+  notice) is the exact string `setConsent` hashes into `noticeVersionHash`; splitting the id from
+  the copy would silently turn that evidence into a claim about text nobody saw.
+  `data/consent_repository.dart` reads `users/{uid}/consents` live (bounded `.limit(5)`) and writes
+  only through the callable — the rules deny every client write.
+  `presentation/consent_screen.dart` runs in two modes from one set of notices: post-registration
+  (five unticked checkboxes, none pre-ticked, writes refusals as well as grants) and
+  Settings preferences (one-tap withdrawal, `AC-SET-2`). `membership_record` and `age_declaration`
+  are never drawn as a switch that does nothing — they carry a `Required` badge and route to
+  account deletion.
+- `lib/features/settings/` — `settings_screen.dart` (language · consent preferences · download my
+  data · delete my account · the privacy-policy and account-deletion addresses from
+  `Env.webBaseUrl`), `my_data_screen.dart` (renders `exportMyData` as stored, with
+  `{_seconds,_nanoseconds}` timestamps humanised and a copy-everything action),
+  `delete_account_screen.dart` (itemised what-goes / what-stays, typed email confirmation, signs
+  out afterwards), `data/privacy_repository.dart`, and `presentation/language_sheet.dart` — a
+  public `showLanguageSheet` so Settings and the More tab share one control.
+- 66 ARB keys across `app_en.arb`, `app_ur.arb` and `app_ur_Latn.arb`.
+- `test/consent_purposes_test.dart` — asserts the five client ids equal the `PURPOSES` list parsed
+  out of `functions/src/consent.ts`, and that `evidenceText` is exactly title + notice in all three
+  locales.
+
+  Verified by `flutter analyze --fatal-infos` (clean for these files), `dart format`, and the tests
+  above. **Not** run on a device, and not checked at 200 % text scale on hardware.
+
+### Removed
+
+- **`OtpScreen` and every route to it (ADR-0020).** `lib/app/app.dart` no longer has `_toOtp`;
+  registration goes straight to the shell because the auth stream now drives the tier. The ARB keys
+  `otpTitle`, `otpSubtitle`, `actionVerify`, `resendCode` and `resendIn` are gone from all three
+  files. `AppAuthState.otpPending` is left in place, already documented as unreachable.
+
+### Fixed
+
+- Form labels and validation errors branched to the Latin type scale in every locale, applying
+  negative `letterSpacing` to Urdu — which severs joined Arabic letters (06 §9.3). `_Field` now
+  routes Urdu chrome to `urLabel` (Naskh).
+
+### Known gaps at the end of this session
+
+- The auth screens were exercised only in widget tests. **No registration or sign-in has been run
+  against the live `anjuman-gulzar-e-qasimi` project from a device**, so the `AuthFailure` mapping
+  for `FirebaseFunctionsException` (our `HttpsError` code arriving in `.message`) is reasoned from
+  `functions/src/membership.ts`, not observed.
+- There is no connectivity plugin on the approved list, so *offline* is inferred from
+  `network-request-failed` / `unavailable` after an attempt rather than pre-empted: the submit
+  button is live when offline and the failure explains itself. Spec §4.1 wants the button disabled
+  with a caption ahead of time; that needs a dependency decision.
+- `backendPending` in the ARB files is now dead copy ("accounts open shortly") and left only
+  because another session may be mid-edit on those files. It should be deleted.
+- **The applications queue has never been run against the live project.** All 14 of its tests use
+  overridden Riverpod providers; no `decideApplication` call has been observed returning, so the
+  `AdminDecisionError` mapping is reasoned from `functions/src/membership.ts` rather than watched.
+  The first live approval is the thing to try before the event.
+- `docs/02` §6.3 FR-285 says the callable takes `{uid, decision, remarks}`; the deployed
+  `decideApplication` takes `{uid, approve: bool, remarks?}`. The client follows the deployed
+  contract. **The spec line should be corrected**, not the code.
+- `docs/04` §5 gives `applications/{uid}` a frozen `formData` map plus `history[]` and `locale`;
+  the deployed `submitRegistration` writes `uid`, `displayName`, `status`, `submittedAt`,
+  `decidedAt`, `decidedBy`, `remarks`, `schemaVersion` and no `formData` at all. The repository
+  reads `formData` when present and falls back to the live shape, so it is correct against both —
+  but the two shapes must be reconciled in `04 §5` before anything else is built on that document.
+  Consequences today: the applicant record is read from `users/{uid}` rather than from a frozen
+  snapshot, and the `history[]` timeline in `02 §6.3` cannot be rendered because nothing writes it.
+- Riverpod 3 retries a failing provider ten times with backoff and reports `AsyncLoading`
+  throughout, which would have hidden every admin error state behind ~30 s of skeleton rows. The
+  three admin providers pass `retry: _noAutoRetry`. **Any other provider in the app that has a
+  designed error state has the same defect and has not been audited.**
+- The admin portal shows only the applications queue. `AdminContentScreen` (the events /
+  announcements / committee CMS, written in parallel this session) is not reachable from it yet —
+  someone has to add its row to `AdminPortalScreen`.
+- The 3000 ms hold in `AdminHoldToConfirm` is a `Duration` literal, not an `AGQDur` token, because
+  no token is that long and the value is a specification requirement (FR-274) rather than a motion
+  choice. If a second hold-to-confirm control is written, promote it to `lib/theme/tokens/`.
+- Rejection remarks are a single free-text field, not the trilingual field group of FR-272, because
+  `applications.remarks` is a plain string in `04 §5` and the callable takes one string. If the
+  committee wants a trilingual rejection, both the model and the callable have to change first.
+
 **Research corpus — the factual foundation**
 
 - `docs/16-RESEARCH-FINDINGS.md` — verified external facts from three parallel investigations
@@ -356,6 +555,24 @@ Recorded here rather than left as silent `TODO`s (contract §2.7). Full detail i
 - The Firebase CLI is not installed, so no emulator suite and no `RT-` rules tests can run yet.
 - `lib/bootstrap.dart` carries one explicit `TODO(day-2)` — forward `FlutterError.onError` to the
   logger and Crashlytics.
+- **Settings is not reachable from the app yet.** `lib/features/shell/presentation/app_shell.dart`
+  has no `Settings` row; it needs one pointing at `SettingsScreen`, and its private
+  `_showLanguageSheet` should be replaced by the public `showLanguageSheet` in
+  `lib/features/settings/presentation/language_sheet.dart` so the two do not drift.
+- **The post-registration consent step is not wired.** `ConsentScreen(onCompleted: …)` is the
+  contract for the auth flow to call once `submitRegistration` succeeds. Until it is called, no
+  consent record is written at registration and the register reads empty.
+- **No browser launcher.** `url_launcher` is approved (contract §4) but absent from `pubspec.yaml`,
+  and adding a dependency is an architectural decision, not an implementation detail — so Settings
+  shows the privacy-policy and account-deletion addresses in full and copies them on tap rather
+  than opening them. `AC-ABT-2` ("both URLs open in an external browser") is **not** met yet.
+- **`FR-250` password re-authentication is not implemented on `DEL`.** Deletion is gated on typed
+  confirmation of the signed-in email address instead. `AuthRepository` exposes no
+  `reauthenticate`, and the `deleteAccount` callable itself requires no recent login; adding the
+  re-auth needs a new repository method.
+- **`FR-226` side effects are not implemented client-side.** Withdrawing `push_notifications`
+  records the consent but does not yet delete `users/{uid}/tokens/{token}` — that belongs with the
+  messaging feature that creates the token.
 - Fonts and shaders are declared as commented-out blocks in `pubspec.yaml` and are added on Day 1.
 - The Day-0 `prodRelease` AAB in `build/` was produced by hand and carries `versionCode 2001`. It
   **must never be uploaded**; nothing has reached Play, so CI starts cleanly at 1001
