@@ -136,7 +136,7 @@ A right that exists only in a policy document is not implemented.
 | Right | DPDP | Surface | Response window |
 |---|---|---|---|
 | **Access** (s.11) | Summary of data processed, the processing activities, and who it was shared with | `PRF` renders every field held about the member; `APS` shows the full application history; the Privacy notice enumerates sub-processors (§13) | Immediate, in-app |
-| **Correction / completion** (s.12) | Correct inaccurate, complete incomplete, update | `EPF` (edit profile). `email` is not self-editable — it is the OTP identity and an `emailIndex` key — so it routes to the committee | Immediate, except email: **7 working days** |
+| **Correction / completion** (s.12) | Correct inaccurate, complete incomplete, update | `PRF` (profile), edited in place. **Self-service: name, address, photograph, language.** **Committee-mediated: email, phone, year of birth** — email is the sign-in identity and an `emailIndex` key; phone is a `phoneIndex` key whose move is a server transaction; year of birth carries the 18+ floor. Each of those rows names the route in the app rather than failing silently | Immediate when self-service; **7 working days** for the three committee-mediated fields |
 | **Erasure** (s.12(3)) | Erase unless retention is legally required | `DEL` in-app **and** the public web URL required by Play (§A3). One `deleteAccount` callable, cascade order fixed in [04-DATA-MODEL.md](04-DATA-MODEL.md) §11, immediate, no undo | Immediate |
 | **Grievance redressal** (s.13) | A readily available means, exhausted before approaching the Board | Named contact in the notice, the policy and the app's About screen (§6) | **Acknowledge 3 working days, resolve 30 days** |
 | **Nomination** (s.14) | Nominate someone to exercise the rights on death or incapacity | **Not built in Phase 1** — open question 3 | — |
@@ -239,7 +239,7 @@ exist for us, by design.
 | Control | Implementation |
 |---|---|
 | Year of birth only | No full date of birth is collected anywhere (client decision 9) |
-| 18+ gate | `isAdult` must be `true`; `yearOfBirth` implying an age under 18 is rejected **on both client and server** (`AC-EPF-2`) |
+| 18+ gate | `isAdult` must be `true`; `yearOfBirth` implying an age under 18 is rejected **on both client and server** at registration (`AC-REG-*`). It cannot later be edited around: `yearOfBirth` is not client-writable at all (02 §5.13 FR-232, FR-234) |
 | Recorded as a declaration | `consents/age_declaration` with its own notice hash — evidence, not a checkbox |
 | Minors exist only as `familyMembers[]` | `{name, relation, yearOfBirth?}` on a parent's record. **No child email, phone, photo, account, login or notification token** |
 | Target audience | Declared **18 and over only** in Play; no Families policy surface, no child-appealing design |

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/localized_text.dart';
-import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/backdrops.dart';
 import '../../../core/widgets/eyebrow.dart';
@@ -23,10 +22,11 @@ import '../data/about_repository.dart';
 /// an introduction to a community organisation, and it is the first thing a
 /// member taps when they want to know who is behind the app.
 ///
-/// The open-source notices still ship — the OFL that the bundled Nastaliq
-/// faces are licensed under REQUIRES the notice to accompany them — but they
-/// live one deliberate tap away at the bottom, where somebody looking for them
-/// can find them and nobody else has to read them.
+/// There is NO open-source notices link here, by client instruction. The
+/// bundled fonts' OFL obligation is met the way the licence actually requires
+/// — the licence text ships as an asset and is registered with the framework's
+/// licence registry at startup (see `bootstrap.dart`) — rather than by putting
+/// a developer-facing document in a member's path.
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
 
@@ -159,45 +159,6 @@ class AboutScreen extends ConsumerWidget {
                 index: 5,
                 onceId: 'about-version',
                 child: _VersionRow(),
-              ),
-
-              const SizedBox(height: AGQSpacing.md),
-              // The OFL obligation, satisfied without putting a wall of
-              // licence text in front of a member who wanted to read about
-              // their own organisation.
-              StaggerIn(
-                index: 6,
-                onceId: 'about-licences',
-                child: PressableScale(
-                  semanticLabel: l10n.aboutOpenSource,
-                  onTap: () => showLicensePage(
-                    context: context,
-                    applicationName: l10n.appTitle,
-                    applicationLegalese: l10n.establishedLine,
-                  ),
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      minHeight: AGQSpacing.rowMin,
-                    ),
-                    padding: AGQInsets.card,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: ScriptBody(
-                            text: l10n.aboutOpenSource,
-                            compact: true,
-                            color: AGQColors.fgTertiary,
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right,
-                          size: 20,
-                          color: AGQColors.fgQuaternary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ),
             ],
           ),

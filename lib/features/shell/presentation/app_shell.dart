@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/app_restart.dart';
 import '../../../core/auth/auth_state.dart';
 import '../../../core/env/flavor.dart';
-import '../../../core/l10n/app_language.dart';
 import '../../../core/l10n/localized_text.dart';
 import '../../../core/prefs/prefs.dart';
 import '../../../core/motion/motion_scope.dart';
@@ -51,6 +50,8 @@ import '../../majalis/presentation/majlis_detail_screen.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../../nohas/presentation/noha_library_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
+import '../../profile/presentation/profile_screen.dart';
+import '../../settings/presentation/language_sheet.dart';
 import '../../videos/presentation/videos_screen.dart';
 import 'approval_ceremony.dart';
 
@@ -353,138 +354,155 @@ class _HomeTab extends ConsumerWidget {
       kind: BackdropKind.flags,
       image: 'home_band.jpg',
       opacity: 0.5,
-      child: SafeArea(
-        bottom: false,
-        child: ListView(
-          // Home is the tab members return to most; without this its scroll
-          // offset resets on every tab switch (the other four keep theirs).
-          key: const PageStorageKey('home-list'),
-          padding: AGQInsets.screen.add(
-            EdgeInsetsDirectional.only(
-              bottom:
-                  MediaQuery.paddingOf(context).bottom +
-                  AGQSpacing.bottomClearance,
+      // The shrine, filling everything below the countdown down to the
+      // navigation bar — the client asked for it to run the full height
+      // rather than sit in a panel behind the event cards.
+      //
+      // Bottom-anchored and sized from the viewport rather than from the
+      // content, so it reaches the bar whether the programme holds five
+      // majalis or none. Its own top edge fades out, so it meets the
+      // countdown plate without a seam. The exposure lift is baked into the
+      // asset; at this size a per-frame ColorFiltered layer would be paid on
+      // every scroll frame on a ₹8,000 phone.
+      child: SceneBand(
+        kind: BackdropKind.skyline,
+        image: 'home_events_bg.jpg',
+        bottom: true,
+        height: MediaQuery.sizeOf(context).height * 0.62,
+        opacity: 0.85,
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            // Home is the tab members return to most; without this its scroll
+            // offset resets on every tab switch (the other four keep theirs).
+            key: const PageStorageKey('home-list'),
+            padding: AGQInsets.screen.add(
+              EdgeInsetsDirectional.only(
+                bottom:
+                    MediaQuery.paddingOf(context).bottom +
+                    AGQSpacing.bottomClearance,
+              ),
             ),
-          ),
-          children: [
-            const SizedBox(height: AGQSpacing.xl),
-            // Editorial header: overline eyebrow, then the greeting large,
-            // then the Urdu name as a quiet signature under it. The two
-            // quick actions ride the eyebrow's baseline at the far end —
-            // reachable without a trip through More.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Padding(
-                    // Optically centres the overline against the 44 dp
-                    // action row beside it.
-                    padding: const EdgeInsetsDirectional.only(
-                      top: AGQSpacing.md,
-                    ),
-                    child: StaggerIn(
-                      onceId: 'home-eyebrow',
-                      child: Eyebrow(
-                        text: l10n.appTitle,
-                        color: AGQColors.accentOn(AGQColors.bg),
+            children: [
+              const SizedBox(height: AGQSpacing.xl),
+              // Editorial header: overline eyebrow, then the greeting large,
+              // then the Urdu name as a quiet signature under it. The two
+              // quick actions ride the eyebrow's baseline at the far end —
+              // reachable without a trip through More.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      // Optically centres the overline against the 44 dp
+                      // action row beside it.
+                      padding: const EdgeInsetsDirectional.only(
+                        top: AGQSpacing.md,
+                      ),
+                      child: StaggerIn(
+                        onceId: 'home-eyebrow',
+                        child: Eyebrow(
+                          text: l10n.appTitle,
+                          color: AGQColors.accentOn(AGQColors.bg),
+                        ),
                       ),
                     ),
                   ),
+                  StaggerIn(
+                    index: 1,
+                    onceId: 'home-actions',
+                    child: const _HomeActions(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AGQSpacing.md),
+              StaggerIn(
+                index: 1,
+                onceId: 'home-greeting',
+                child: Text(
+                  l10n.greeting,
+                  style: AGQTypography.display.copyWith(color: AGQColors.fg),
                 ),
+              ),
+              const SizedBox(height: AGQSpacing.sm),
+              StaggerIn(
+                index: 2,
+                onceId: 'home-signature',
+                child: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    l10n.brandNameUrdu,
+                    textAlign: TextAlign.end,
+                    style: AGQTokens.of(
+                      context,
+                    ).typography.urLabel.copyWith(color: AGQColors.fgTertiary),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AGQSpacing.section),
+              // ADMIN QUICK ACTIONS, above everything else on Home.
+              //
+              // The committee adds a majlis on the day it is announced, often
+              // minutes before it matters, sometimes standing in a hall. Making
+              // that four taps deep through More → Admin portal → Content →
+              // Majalis is the wrong shape for the one job that is always
+              // urgent. Renders only for admins, and like every other admin
+              // affordance it is presentation: the rules and the callables are
+              // the boundary (docs/05 §2 rule 3).
+              if (auth.isAdmin) ...[
                 StaggerIn(
-                  index: 1,
-                  onceId: 'home-actions',
-                  child: const _HomeActions(),
+                  index: 3,
+                  onceId: 'home-admin-actions',
+                  child: const _AdminQuickActions(),
+                ),
+                const SizedBox(height: AGQSpacing.section),
+              ],
+              StaggerIn(
+                index: 4,
+                rise: 24,
+                duration: AGQDur.emphasised,
+                onceId: 'home-status',
+                child: approved
+                    ? const _NextMajlisCard()
+                    : _EmberStatusCard(rejected: auth == AppAuthState.rejected),
+              ),
+              if (!approved) ...[
+                const SizedBox(height: AGQSpacing.section),
+                StaggerIn(
+                  index: 6,
+                  onceId: 'home-banner',
+                  child: const _BannerCard(),
                 ),
               ],
-            ),
-            const SizedBox(height: AGQSpacing.md),
-            StaggerIn(
-              index: 1,
-              onceId: 'home-greeting',
-              child: Text(
-                l10n.greeting,
-                style: AGQTypography.display.copyWith(color: AGQColors.fg),
-              ),
-            ),
-            const SizedBox(height: AGQSpacing.sm),
-            StaggerIn(
-              index: 2,
-              onceId: 'home-signature',
-              child: Directionality(
-                textDirection: TextDirection.rtl,
+              // Blocks 3-6 of the approved composition and blocks 3-5 of the
+              // pending one are the SAME two blocks: what is open to you now,
+              // and the two things members reach for between majalis. They
+              // render for every tier and each row carries its own gate, so a
+              // member always sees what membership brings (FR-260) and an
+              // approved member is never sent through More for a donation QR.
+              const SizedBox(height: AGQSpacing.section),
+              StaggerIn(
+                index: 7,
+                onceId: 'home-resources-title',
                 child: Text(
-                  l10n.brandNameUrdu,
-                  textAlign: TextAlign.end,
-                  style: AGQTokens.of(
-                    context,
-                  ).typography.urLabel.copyWith(color: AGQColors.fgTertiary),
+                  l10n.freeResources,
+                  style: AGQTypography.h2.copyWith(color: AGQColors.fg),
                 ),
               ),
-            ),
-            const SizedBox(height: AGQSpacing.section),
-            // ADMIN QUICK ACTIONS, above everything else on Home.
-            //
-            // The committee adds a majlis on the day it is announced, often
-            // minutes before it matters, sometimes standing in a hall. Making
-            // that four taps deep through More → Admin portal → Content →
-            // Majalis is the wrong shape for the one job that is always
-            // urgent. Renders only for admins, and like every other admin
-            // affordance it is presentation: the rules and the callables are
-            // the boundary (docs/05 §2 rule 3).
-            if (auth.isAdmin) ...[
+              const SizedBox(height: AGQSpacing.lg),
               StaggerIn(
-                index: 3,
-                onceId: 'home-admin-actions',
-                child: const _AdminQuickActions(),
+                index: 8,
+                onceId: 'home-tiles',
+                child: const _ResourceTiles(),
               ),
               const SizedBox(height: AGQSpacing.section),
-            ],
-            StaggerIn(
-              index: 4,
-              rise: 24,
-              duration: AGQDur.emphasised,
-              onceId: 'home-status',
-              child: approved
-                  ? const _NextMajlisCard()
-                  : _EmberStatusCard(rejected: auth == AppAuthState.rejected),
-            ),
-            if (!approved) ...[
-              const SizedBox(height: AGQSpacing.section),
               StaggerIn(
-                index: 6,
-                onceId: 'home-banner',
-                child: const _BannerCard(),
+                index: 9,
+                onceId: 'home-quick',
+                child: const _QuickRows(),
               ),
             ],
-            // Blocks 3-6 of the approved composition and blocks 3-5 of the
-            // pending one are the SAME two blocks: what is open to you now,
-            // and the two things members reach for between majalis. They
-            // render for every tier and each row carries its own gate, so a
-            // member always sees what membership brings (FR-260) and an
-            // approved member is never sent through More for a donation QR.
-            const SizedBox(height: AGQSpacing.section),
-            StaggerIn(
-              index: 7,
-              onceId: 'home-resources-title',
-              child: Text(
-                l10n.freeResources,
-                style: AGQTypography.h2.copyWith(color: AGQColors.fg),
-              ),
-            ),
-            const SizedBox(height: AGQSpacing.lg),
-            StaggerIn(
-              index: 8,
-              onceId: 'home-tiles',
-              child: const _ResourceTiles(),
-            ),
-            const SizedBox(height: AGQSpacing.section),
-            StaggerIn(
-              index: 9,
-              onceId: 'home-quick',
-              child: const _QuickRows(),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -918,11 +936,9 @@ class _AdminQuickActions extends ConsumerWidget {
 /// asked for by name. Declared once because it must be identical whether
 /// there are majalis or not; the two paths drifting apart is exactly how it
 /// disappeared from the empty state before.
-const String _eventsBackdrop = 'home_events_bg.jpg';
 
 /// The source averages 9/255 — a night photograph of a lit dome. Without the
 /// lift it composites to a black rectangle behind the cards.
-const double _eventsBackdropLift = 1.7;
 
 class _NextMajlisCard extends ConsumerWidget {
   const _NextMajlisCard();
@@ -940,32 +956,25 @@ class _NextMajlisCard extends ConsumerWidget {
       // existed — and the committee saw a plain grey card and thought the
       // backdrop had been removed. It is part of how Home looks, not a
       // by-product of having data.
-      return ScenePanel(
-        kind: BackdropKind.skyline,
-        image: _eventsBackdrop,
-        alignment: Alignment.center,
-        lift: _eventsBackdropLift,
-        child: Container(
-          padding: AGQInsets.cardHero,
-          decoration: BoxDecoration(
-            color: AGQColors.surface2.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(AGQRadii.cardLg),
-            border: Border.all(color: AGQColors.hairline),
-          ),
-          // "Still loading" must never render as "the Anjuman has no majalis":
-          // the empty copy waits for a real answer, and the card keeps its
-          // geometry so nothing jumps when the programme lands. With no backend
-          // on this host we cannot promise a notification either, so the copy
-          // falls back to the generic line.
-          child: Text(
-            async.isLoading
-                ? ''
-                : (async.hasError ||
-                          ref.watch(majalisRepositoryProvider) == null
-                      ? l10n.emptyContentSoon
-                      : l10n.majalisEmptyUpcoming),
-            style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
-          ),
+      return Container(
+        padding: AGQInsets.cardHero,
+        decoration: BoxDecoration(
+          color: AGQColors.surface2.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+          border: Border.all(color: AGQColors.hairline),
+        ),
+        // "Still loading" must never render as "the Anjuman has no majalis":
+        // the empty copy waits for a real answer, and the card keeps its
+        // geometry so nothing jumps when the programme lands. With no backend
+        // on this host we cannot promise a notification either, so the copy
+        // falls back to the generic line.
+        child: Text(
+          async.isLoading
+              ? ''
+              : (async.hasError || ref.watch(majalisRepositoryProvider) == null
+                    ? l10n.emptyContentSoon
+                    : l10n.majalisEmptyUpcoming),
+          style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
         ),
       );
     }
@@ -1039,25 +1048,18 @@ class _NextMajlisCard extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AGQSpacing.section),
-        // The shrine stands behind the coming programme — the same scene
-        // that opens the app, so Home answers the splash. It sits BELOW the
-        // countdown deliberately: the timer keeps its clean plate, and the
-        // events read against the dome. Scrimmed by ScenePanel, so the
-        // cards stay fully legible on top of it.
-        ScenePanel(
-          kind: BackdropKind.skyline,
-          image: _eventsBackdrop,
-          alignment: Alignment.center,
-          lift: _eventsBackdropLift,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              vertical: AGQSpacing.xl,
-            ),
-            // Spec HOM block 4: the next five, not the whole programme.
-            child: MajlisCoverFlow(
-              majalis: majalis.take(5).toList(growable: false),
-              onTap: open,
-            ),
+        // The shrine is no longer a panel around this block: the whole lower
+        // half of Home now carries it, from below the countdown to the
+        // navigation bar (see the SceneBand in _HomeTab). Two shrine layers
+        // over one another would double the exposure.
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+            vertical: AGQSpacing.xl,
+          ),
+          // Spec HOM block 4: the next five, not the whole programme.
+          child: MajlisCoverFlow(
+            majalis: majalis.take(5).toList(growable: false),
+            onTap: open,
           ),
         ),
       ],
@@ -1309,18 +1311,20 @@ class _MoreTab extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsetsDirectional.only(top: AGQSpacing.lg),
         children: [
-          // The profile screen arrives with the backend that owns the member
-          // record; until then the row states that honestly rather than
-          // swallowing the tap in silence.
+          // `PRF` — the member's own record, and the app's only sign-out.
+          // Never gated: a member still under review has more reason to check
+          // what the committee received than an approved one does.
           row(
             Icons.person_outline,
             l10n.moreProfile,
-            onTap: () => _showContentSoonSheet(context),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+            ),
           ),
           row(
             Icons.language,
             l10n.settingsLanguage,
-            onTap: () => _showLanguageSheet(context, ref),
+            onTap: () => showLanguageSheet(context, ref),
           ),
           row(
             Icons.play_circle_outline,
@@ -1365,88 +1369,6 @@ class _MoreTab extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// A destination whose backend has not landed yet says so, calmly. Silence
-/// on tap reads as a broken app; this reads as an app that is honest.
-void _showContentSoonSheet(BuildContext context) {
-  final l10n = AppLocalizations.of(context);
-  showModalBottomSheet<void>(
-    context: context,
-    builder: (context) => Padding(
-      padding: AGQInsets.cardHero,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.hourglass_empty,
-            size: 32,
-            color: AGQColors.fgTertiary,
-          ),
-          const SizedBox(height: AGQSpacing.lg),
-          ScriptBody(text: l10n.emptyContentSoon, align: TextAlign.center),
-          const SizedBox(height: AGQSpacing.lg),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Real feature: one-tap language switch, reachable from More (FR: switch
-/// anywhere). Options render in their own script and direction, as at
-/// onboarding.
-void _showLanguageSheet(BuildContext context, WidgetRef ref) {
-  final l10n = AppLocalizations.of(context);
-  showModalBottomSheet<void>(
-    context: context,
-    builder: (sheet) => SafeArea(
-      child: Padding(
-        padding: AGQInsets.card,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.chooseLanguageTitle,
-              style: AGQTypography.h3.copyWith(color: AGQColors.fg),
-            ),
-            const SizedBox(height: AGQSpacing.lg),
-            for (final (lang, label, rtl) in [
-              (AppLanguage.en, l10n.languageEnglish, false),
-              (AppLanguage.ur, l10n.languageUrdu, true),
-              (AppLanguage.urLatn, l10n.languageRomanUrdu, false),
-            ])
-              InkWell(
-                onTap: () {
-                  ref.read(localeControllerProvider.notifier).set(lang);
-                  Navigator.of(sheet).pop();
-                },
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(minHeight: 52),
-                  padding: AGQInsets.card,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Directionality(
-                    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-                    child: Text(
-                      label,
-                      style: rtl
-                          ? TextStyle(
-                              fontFamily: AGQFonts.gulzar,
-                              fontFamilyFallback: AGQFonts.fallback,
-                              fontSize: 17,
-                              height: 2.0,
-                              color: AGQColors.fg,
-                            )
-                          : AGQTypography.body.copyWith(color: AGQColors.fg),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 /// DEV-ONLY demo panel: simulate the membership states and replay

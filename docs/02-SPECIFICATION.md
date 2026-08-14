@@ -50,7 +50,7 @@ push onto the root navigator unless marked *(sheet)*.
 | `ABT` | About | `/about` | 5 |
 | `SET` | Settings | `/settings` | 5 |
 | `PRF` | Profile | `/profile` | 5 |
-| `EPF` | Edit profile | `/profile/edit` | 5 |
+| ~~`EPF`~~ | ~~Edit profile~~ | — | **Withdrawn 2026-08-15.** Editing is inline on `PRF`; see §5.13 |
 | `NTC` | Notifications centre | `/notifications` | 5 |
 | `DEL` | Account deletion | `/settings/delete-account` | 5 |
 | `MOR` | More (tab root) | `/more` | 5 |
@@ -1441,36 +1441,58 @@ client-side still cannot reach `/admin/**` data (rules unit test). 2. `AC-SET-2`
 exactly one tap. 3. `AC-SET-3` With notifications permanently denied, the settings deep link opens the
 system page.
 
-### 5.13 `PRF` / `EPF` — Profile and edit profile
+### 5.13 `PRF` — Profile (editing is inline; there is no separate `EPF` route)
 
-**`PRF` layout.** The member card: Sanad frame, silver-masked name, `photoUrl` at 88 dp, member since
-`createdAt`, status chip (`Approved` `#C8102E` fill / `Under review` `fgTertiary` / `Not approved`
-`fgTertiary`), then read-only rows: email, phone (LTR-isolated), address, year of birth. Actions:
-**Edit profile**, **My application** (when not approved).
+**Amended 2026-08-15 — what shipped.** Editing happens **in place on `PRF`**, not on a second
+route. The section swaps its read-only rows for a two-field form and back. `EPF` as a pushed screen
+is withdrawn: a member editing two fields does not need a route transition, and one screen means one
+place where the editable/read-only split is decided.
 
-**`EPF` layout.** The same field set as `REG` minus password and consent, plus a **Save** button.
+**`PRF` layout.** The member card: Sanad frame, name, `photoUrl` at 88 dp, member since `createdAt`,
+status chip (`Approved member` `#C8102E` fill / `Under review` `surface3` / `Not approved`
+`surface3`), `Committee admin` beneath it when the account carries the role. Then the held fields as
+rows: full name, email, phone (LTR-isolated), address, year of birth (LTR-isolated). Actions:
+**Change photograph**, **Remove photograph** (only when one is set), **Edit profile**, and — last on
+the screen — **Sign out**.
 
-**FR-230** `email` is **not editable** in Phase 1: it is the OTP identity and an `emailIndex` key.
-The row shows `Contact the committee to change your email address.`
-**FR-231** Editing `phoneE164` runs the same normalisation and duplicate check as registration; the
-server moves the `phoneIndex` sentinel in a transaction and fails with `already-exists` if taken.
-**FR-232** `yearOfBirth` is editable but can never be changed to a value implying an age below 18.
-**FR-233** Changing `photoUrl` uploads a new `profile_photos/{uid}/avatar_{millis}.jpg`, writes
-`photoUrl`, **then** deletes the previous object (EC-076). A failure leaves at most one orphan.
-**FR-234** `status`, `role`, `deceased`, `createdAt` and `isAdult` are **not** client-writable; rules
-deny any client write touching them.
+**FR-229** **Sign out lives here, and it is the app's only exit.** It renders whenever anyone is
+signed in, **independently of whether `users/{uid}` could be read** — a refused, slow or absent
+record must never be able to trap a session on a device. One confirmation sheet precedes it, saying
+in plain words that the membership record is unchanged. `SET` §5.12 repeats the same row and calls
+the same shared sheet.
+**FR-230** `email` is **not editable** in Phase 1: it is the sign-in identity and an `emailIndex`
+key. The row shows `Contact the committee to change your email address.`
+**FR-231** *Deferred past Phase 1.* `phoneE164` is **not** member-editable — the uniqueness move is
+a server transaction and no callable exists for it. `firestore.rules` refuses any client write
+naming the field, and the row shows `Contact the committee to change this.` Reinstating member
+editing requires a `changePhone` callable plus the `phoneIndex` transaction, and this FR rewritten.
+**FR-232** *Deferred past Phase 1*, on the same terms: `yearOfBirth` is server-owned and shows the
+same line. The 18+ floor is therefore enforced only at registration, where it is declared.
+**FR-233** Changing `photoUrl` uploads a new `profile_photos/{uid}/avatar_{millis}.jpg` (re-encoded
+to a 480 px JPEG by `GalleryPhotoPipeline`, well inside the 2 MB storage rule), writes `photoUrl`,
+**then** deletes the previous object (EC-076). A failure leaves at most one orphan. Removing a
+photograph writes `photoUrl: ''` rather than deleting the key, because `chg().hasOnly([...])`
+permits the field and `opt()` accepts an empty string.
+**FR-234** `status`, `role`, `email`, `phoneE164`, `phoneRaw`, `yearOfBirth`, `deceased`,
+`createdAt` and `isAdult` are **not** client-writable; rules deny any client write touching them.
+The owner-writable set is exactly `displayName`, `address`, `photoUrl`, `localePref` (+ `updatedAt`).
 **FR-235** A profile edit **does not** re-open the application or change `status`.
+**FR-236** Rows the member cannot change are **shown, not hidden**, each with one line naming who to
+ask. A member is entitled to see everything held about them (docs/12 §5); hiding the immutable
+fields would defeat that while looking tidier.
 
-**States.** *Loading:* skeleton card. *Empty:* a missing `photoUrl` renders initials on `surface4`.
-*Error:* per-field inline; a failed save keeps the form populated. *Offline:* `EPF` save is disabled
-(the phone-uniqueness check is a server transaction) with
-`You need a connection to save changes.`; `PRF` renders from cache. *RTL:* mirrors; the phone and
-year stay LTR-isolated.
+**States.** *Loading:* skeleton card at the card's own height, so nothing jumps. *Unreadable
+record:* `Your record could not be loaded…` in a panel — **with sign out still beneath it**.
+*Empty:* a missing `photoUrl` renders initials on `surface4`; a missing value renders an em dash
+rather than collapsing the row. *Error:* one snackbar per outcome, distinguishing offline, refused
+by the committee's rules, and an unusable image. *Offline:* `PRF` renders from cache; a save reports
+`You need a connection to save changes.` after 20 s rather than hanging on a future that never
+completes. *RTL:* mirrors; email, phone and year stay LTR-isolated.
 
 **AC:** 1. `AC-PRF-1` A member cannot change their own `status` or `role` by any client path (rules
-unit test). 2. `AC-EPF-1` Changing the phone to one already registered fails with the phone field
-focused and no partial write. 3. `AC-EPF-2` Setting a year of birth implying age 17 is blocked on both
-client and server.
+unit test). 2. `AC-PRF-2` Sign out is reachable when the `users/{uid}` read yields nothing
+(`test/profile_test.dart`). 3. `AC-PRF-3` Every screen reachable from More offers a way back, and
+Profile offers a way out (`test/navigation_smoke_test.dart`).
 
 ### 5.14 `NTC` — Notifications centre
 
@@ -1687,7 +1709,7 @@ is captured now for a Phase 2 feature and is honoured by excluding non-consentin
 future member-facing list. State this plainly in the consent copy.
 **FR-296** There is **no export, no CSV, no bulk share** of member data anywhere in the app. Sharing
 the member list outside the organisation would break the GDPR Art. 9(2)(d) position.
-**FR-297** Admins cannot edit another member's `formData`; corrections are made by the member in `EPF`
+**FR-297** Admins cannot edit another member's `formData`; corrections are made by the member on `PRF`
 or by rejection + re-apply.
 
 **AC:** 1. `AC-ADM-1` No export control exists (grep-verifiable: no CSV/share-all path).

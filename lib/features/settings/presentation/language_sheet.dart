@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_language.dart';
@@ -6,6 +8,7 @@ import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
+import '../../profile/data/profile_repository.dart';
 
 /// The one-tap language switch (FR-065), as a public function so Settings and
 /// the More tab open the *same* control rather than two that drift apart.
@@ -15,11 +18,10 @@ import '../../../ui/ui.dart';
 /// the app is currently set to, because a member switching TO Urdu has to be
 /// able to recognise it.
 ///
-/// NOTE for whoever owns `lib/features/shell/presentation/app_shell.dart`:
-/// that file still carries a private `_showLanguageSheet` with the same body.
-/// Point its language row here and delete the private copy — two copies of a
-/// localisation control is exactly how a locale ends up unreachable from one
-/// of them.
+/// The choice is also mirrored to `users/{uid}.localePref` (docs/04 §3.1),
+/// which is what the server reads when it addresses a member by email or
+/// push. That write is fire-and-forget: the app has already switched, and a
+/// member on bad wifi must not be told their language did not take.
 void showLanguageSheet(BuildContext context, WidgetRef ref) {
   final l10n = AppLocalizations.of(context);
   showModalBottomSheet<void>(
@@ -43,6 +45,9 @@ void showLanguageSheet(BuildContext context, WidgetRef ref) {
               InkWell(
                 onTap: () {
                   ref.read(localeControllerProvider.notifier).set(lang);
+                  unawaited(
+                    ref.read(profileRepositoryProvider).saveLanguage(lang),
+                  );
                   Navigator.of(sheet).pop();
                 },
                 child: Container(

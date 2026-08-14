@@ -132,9 +132,28 @@ void main() {
     // ── Every pushed screen in More must offer the back chevron ──
     await tester.tap(navLabel(l10n.navMore));
     await beat();
-    for (final label in [l10n.moreVideos, l10n.moreCommittee]) {
+    for (final label in [
+      l10n.moreVideos,
+      l10n.moreCommittee,
+      l10n.moreAbout,
+      l10n.moreProfile,
+    ]) {
       await pushAndReturn(find.text(label), label);
     }
+
+    // The way OUT of the app has to be findable. Profile is the screen that
+    // owns it, and it must not be gated behind approval — a member still
+    // under review is exactly who needs to check what was submitted.
+    await tester.tap(find.text(l10n.moreProfile));
+    await beat();
+    expect(
+      find.text(l10n.profileSignOut),
+      findsWidgets,
+      reason: 'a member must always be able to find the way to sign out',
+    );
+    expect(find.text(l10n.profileTitle), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await beat();
 
     // ── Gallery and Majalis carry NO demo content by client direction
     // (2026-08-14): the committee's own photographs and programme arrive

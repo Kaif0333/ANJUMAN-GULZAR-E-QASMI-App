@@ -15,6 +15,7 @@ import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 import '../../consent/presentation/consent_screen.dart';
 import '../../consent/presentation/privacy_message.dart';
+import '../../profile/presentation/profile_screen.dart';
 import 'delete_account_screen.dart';
 import 'language_sheet.dart';
 import 'my_data_screen.dart';
@@ -127,6 +128,25 @@ class SettingsScreen extends ConsumerWidget {
                   child: _Section(title: l10n.settingsSectionAccount),
                 ),
                 const SizedBox(height: AGQSpacing.md),
+                // Profile and sign-out are reachable from More as well. They
+                // are repeated here because "Settings" is where a member goes
+                // looking for the way out, and being right twice costs one
+                // row where being wrong once costs somebody their session on
+                // a borrowed phone.
+                StaggerIn(
+                  index: 9,
+                  child: _SettingsRow(
+                    icon: Icons.person_outline,
+                    label: l10n.moreProfile,
+                    subtitle: l10n.profileTitle,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ProfileScreen(),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AGQSpacing.md),
                 StaggerIn(
                   index: 9,
                   child: _SettingsRow(
@@ -151,6 +171,16 @@ class SettingsScreen extends ConsumerWidget {
                     label: l10n.settingsDeleteAccount,
                     subtitle: l10n.settingsDeleteAccountSubtitle,
                     onTap: () => _openDeletion(context),
+                  ),
+                ),
+                const SizedBox(height: AGQSpacing.md),
+                StaggerIn(
+                  index: 10,
+                  child: _SettingsRow(
+                    icon: Icons.logout,
+                    label: l10n.profileSignOut,
+                    subtitle: l10n.profileSignOutBody,
+                    onTap: () => confirmSignOut(context, ref),
                   ),
                 ),
                 const SizedBox(height: AGQSpacing.section),

@@ -2319,12 +2319,112 @@
   "@aboutContact": {
     "description": "Heading for the committee contact block on About"
   },
-  "aboutOpenSource": "Open-source notices",
-  "@aboutOpenSource": {
-    "description": "Row opening the open-source licence notices, kept off the main About view"
-  },
   "aboutVersion": "App version",
   "@aboutVersion": {
     "description": "Label for the app version on About"
+  },
+  "profileTitle": "Your profile",
+  "@profileTitle": {
+    "description": "PRF title. What the committee holds about this member."
+  },
+  "profileSince": "Member since",
+  "@profileSince": {
+    "description": "Label beside the date the application was filed."
+  },
+  "profileStatusApproved": "Approved member",
+  "@profileStatusApproved": {
+    "description": "Status chip on the profile card."
+  },
+  "profileStatusPending": "Under review",
+  "@profileStatusPending": {
+    "description": "Status chip on the profile card while the committee decides."
+  },
+  "profileStatusRejected": "Not approved",
+  "@profileStatusRejected": {
+    "description": "Status chip on the profile card after a refusal."
+  },
+  "profileRoleAdmin": "Committee admin",
+  "@profileRoleAdmin": {
+    "description": "Shown under the status chip when this account carries the admin role."
+  },
+  "profileSectionDetails": "Your details",
+  "@profileSectionDetails": {
+    "description": "Section heading above the read-only rows."
+  },
+  "profileEdit": "Edit profile",
+  "@profileEdit": {
+    "description": "Opens the editable form."
+  },
+  "profileSave": "Save changes",
+  "@profileSave": {
+    "description": "Submits the profile edit."
+  },
+  "profileSaved": "Your profile has been updated.",
+  "@profileSaved": {
+    "description": "Confirmation after a successful save."
+  },
+  "profileEmailLocked": "Contact the committee to change your email address.",
+  "@profileEmailLocked": {
+    "description": "FR-230 - email is the sign-in identity and is not member-editable."
+  },
+  "profileFieldLocked": "Contact the committee to change this.",
+  "@profileFieldLocked": {
+    "description": "Shown under the phone and year rows, which the committee owns."
+  },
+  "profilePhotoChange": "Change photograph",
+  "@profilePhotoChange": {
+    "description": "Opens the system photo picker for the profile picture."
+  },
+  "profilePhotoRemove": "Remove photograph",
+  "@profilePhotoRemove": {
+    "description": "Clears the profile picture."
+  },
+  "profilePhotoUpdated": "Your photograph has been updated.",
+  "@profilePhotoUpdated": {
+    "description": "Confirmation after a successful avatar upload."
+  },
+  "profilePhotoRemoved": "Your photograph has been removed.",
+  "@profilePhotoRemoved": {
+    "description": "Confirmation after the avatar was cleared."
+  },
+  "profileSignOut": "Sign out",
+  "@profileSignOut": {
+    "description": "Ends the session on this device."
+  },
+  "profileSignOutTitle": "Sign out of this device?",
+  "@profileSignOutTitle": {
+    "description": "Confirmation sheet title before signing out."
+  },
+  "profileSignOutBody": "You will need your email and password to sign in again. Nothing on your membership record changes.",
+  "@profileSignOutBody": {
+    "description": "Reassurance in the sign-out confirmation sheet."
+  },
+  "profileStay": "Stay signed in",
+  "@profileStay": {
+    "description": "The cancelling choice in the sign-out sheet."
+  },
+  "profileErrOffline": "You need a connection to save changes.",
+  "@profileErrOffline": {
+    "description": "Save failed because the device is offline."
+  },
+  "profileErrRefused": "That is kept by the committee and cannot be changed here.",
+  "@profileErrRefused": {
+    "description": "Save was refused by the security rules."
+  },
+  "profileErrPhoto": "That picture could not be used. Choose another one.",
+  "@profileErrPhoto": {
+    "description": "The chosen image could not be read or was too large."
+  },
+  "profileErrUnknown": "That did not save. Try once more.",
+  "@profileErrUnknown": {
+    "description": "Save failed for a reason the app cannot name."
+  },
+  "profileNotSignedIn": "Sign in to see your profile.",
+  "@profileNotSignedIn": {
+    "description": "Shown on the profile screen when nobody is signed in."
+  },
+  "profileUnavailable": "Your record could not be loaded. Check your connection and open this again.",
+  "@profileUnavailable": {
+    "description": "Shown on PRF when the member record could not be read. Sign out stays available beneath it."
   }
 }
