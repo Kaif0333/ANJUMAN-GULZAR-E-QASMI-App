@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'auth_state.dart';
+import 'claims_refresh_service.dart';
 
 /// The ONLY place the app touches Firebase Auth (contract §6 repository
 /// rule). Every screen reads [AppAuthState]; none of them import a Firebase
@@ -64,13 +65,33 @@ class AuthRepository {
   /// Emits on sign-in, sign-out, and token refresh. `idTokenChanges` rather
   /// than `authStateChanges`: the forced refresh after an approval is
   /// precisely a token change, and `authStateChanges` would not fire for it.
+  ///
+  /// The claims watcher is attached here rather than by a screen, so the
+  /// approval heartbeat runs for exactly as long as somebody is signed in.
   Stream<AppAuthState> watch() async* {
+    String? watching;
     await for (final user in _auth.idTokenChanges()) {
-      yield user == null
-          ? AppAuthState.unauthenticated
-          : await resolveState(user);
+      if (user == null) {
+        if (watching != null) {
+          await _claims.dispose();
+          watching = null;
+        }
+        yield AppAuthState.unauthenticated;
+        continue;
+      }
+      if (watching != user.uid) {
+        watching = user.uid;
+        // Fires getIdToken(true) the instant the committee decides, which is
+        // what turns "approved" from an hour-long wait into a few seconds.
+        _claims.watch(user.uid);
+      }
+      yield await resolveState(user);
     }
   }
+
+  final ClaimsRefreshService _claims = ClaimsRefreshService();
+
+  Future<void> dispose() => _claims.dispose();
 
   // ── registration (ADR-0020: no code anywhere) ─────────────────────────────
 

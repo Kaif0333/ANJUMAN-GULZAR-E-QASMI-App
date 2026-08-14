@@ -58,7 +58,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   static const _gated = {1}; // Majalis; More rows gate individually.
 
   void _onDestination(int i) {
-    final approved = ref.read(authStateProvider).isApproved;
+    final approved = ref.read(authTierProvider).isApproved;
     if (!approved && _gated.contains(i)) {
       _showLockedSheet();
       return; // the selection does not move
@@ -106,10 +106,10 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final approved = ref.watch(authStateProvider).isApproved;
+    final approved = ref.watch(authTierProvider).isApproved;
 
     // The approval moment: pending -> approved plays the silver wipe ONCE.
-    ref.listen(authStateProvider, (prev, next) {
+    ref.listen(authTierProvider, (prev, next) {
       if (prev != null && !prev.isApproved && next.isApproved && !_ceremony) {
         setState(() => _ceremony = true);
       }
@@ -271,7 +271,7 @@ class _HomeTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final auth = ref.watch(authStateProvider);
+    final auth = ref.watch(authTierProvider);
     final approved = auth.isApproved;
     return SceneBand(
       kind: BackdropKind.flags,
@@ -502,7 +502,7 @@ class _HomeActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final locked = !ref.watch(authStateProvider).isApproved;
+    final locked = !ref.watch(authTierProvider).isApproved;
 
     Widget plate({
       required IconData icon,
@@ -572,7 +572,7 @@ class _QuickRows extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final locked = !ref.watch(authStateProvider).isApproved;
+    final locked = !ref.watch(authTierProvider).isApproved;
     Widget row(IconData icon, String label, Widget screen) => PressableScale(
       // These two destinations are approved-only (FR-003). The More tab
       // already gates them; a second unguarded door on Home would let a
@@ -954,7 +954,7 @@ class _MoreTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final approved = ref.watch(authStateProvider).isApproved;
+    final approved = ref.watch(authTierProvider).isApproved;
 
     Widget row(
       IconData icon,
@@ -1160,7 +1160,7 @@ void _showDemoSheet(BuildContext context, WidgetRef ref) {
             ])
               InkWell(
                 onTap: () {
-                  ref.read(authStateProvider.notifier).set(state);
+                  ref.read(devTierOverrideProvider.notifier).set(state);
                   Navigator.of(sheet).pop();
                 },
                 child: Container(

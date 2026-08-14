@@ -130,7 +130,7 @@ class _AgqAppState extends ConsumerState<AgqApp> {
                 ? null
                 : () {
                     ref
-                        .read(authStateProvider.notifier)
+                        .read(devTierOverrideProvider.notifier)
                         .set(AppAuthState.approved);
                     _toShell('');
                   },
