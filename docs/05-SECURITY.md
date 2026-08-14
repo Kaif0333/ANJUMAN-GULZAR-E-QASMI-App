@@ -201,10 +201,20 @@ service cloud.firestore {
       allow create, delete: if false;            // submitRegistration / deleteAccount only
       // Owner edits exactly five fields. role, status, email, phoneE164, phoneRaw,
       // yearOfBirth, isAdult, deceased, createdAt are NOT client-writable at any tier.
+      // `opt()` checks a value's TYPE and LENGTH; it does not make the key
+      // optional. Reading a key that is absent is an evaluation ERROR in
+      // rules, which fails the whole condition — so a truly optional field
+      // must be guarded by has() first, exactly as nohaBodies.lyricsRoman
+      // and committee.phoneE164 already are. Without the guard, any member
+      // who has not uploaded a profile photo cannot edit their profile at
+      // all, which is nearly every member. Caught by the §14 suite.
       allow update: if signedIn() && userId == uid()
         && chg().hasOnly(['displayName','address','photoUrl','localePref','updatedAt'])
-        && str(d().displayName, 60) && opt(d().address, 300) && opt(d().photoUrl, 500)
-        && d().localePref in ['en','ur','urLatn'] && stamp('updatedAt');
+        && str(d().displayName, 60)
+        && (!has('address')    || opt(d().address, 300))
+        && (!has('photoUrl')   || opt(d().photoUrl, 500))
+        && (!has('localePref') || d().localePref in ['en','ur','urLatn'])
+        && stamp('updatedAt');
     }
     match /users/{userId}/private/{docId} {      // refreshTime heartbeat
       allow read: if signedIn() && userId == uid();

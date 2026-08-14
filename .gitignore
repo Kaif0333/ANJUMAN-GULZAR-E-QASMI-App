@@ -124,3 +124,4 @@ docs/_audit/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+rules-tests/node_modules/
