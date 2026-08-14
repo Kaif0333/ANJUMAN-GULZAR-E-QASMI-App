@@ -9,9 +9,11 @@ service cloud.firestore {
     function uid()      { return request.auth.uid; }
     // ADR-0020: the app has NO email verification step, so `email_verified`
     // is false for every account and gating on it would lock the whole
-    // product. The tiers gate on being signed in plus the server-set
+    // product. The tiers below gate on being signed in plus the server-set
     // approval, which is the gate that was always doing the real work.
-    function verified() { return signedIn(); }
+    // (There is deliberately no `verified()` helper any more: a function
+    // named "verified" that only checks sign-in would mislead every future
+    // reader of this file.)
     function mirror(f) {
       return exists(/databases/$(database)/documents/roles/$(uid()))
           && get(/databases/$(database)/documents/roles/$(uid())).data[f] == true;
