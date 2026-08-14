@@ -99,6 +99,19 @@
             "value": "no-referrer"
           }
         ]
+      },
+      {
+        "source": "/app/**",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/vnd.android.package-archive"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=300"
+          }
+        ]
       }
     ],
     "redirects": [
