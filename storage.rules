@@ -1,0 +1,50 @@
+// GENERATED FROM docs/05-SECURITY.md §6 — that document is authoritative.
+// Edit the doc first, then re-extract. Hand-editing this file puts the
+// deployed authorization boundary out of step with its specification.
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function mirror(f) {                         // cross-service read of the same mirror
+      return firestore.exists(/databases/(default)/documents/roles/$(request.auth.uid))
+          && firestore.get(/databases/(default)/documents/roles/$(request.auth.uid)).data[f] == true;
+    }
+    function t2() { return verified() && (request.auth.token.approved == true || mirror('approved')); }
+    function t3() { return verified() && (request.auth.token.admin == true    || mirror('admin')); }
+    // image/* narrowed to the three formats the app can decode
+    function isImage(maxBytes) {
+      return request.resource != null && request.resource.size < maxBytes
+          && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+    function safeName(n) { return n.matches('^[A-Za-z0-9._-]{1,128}$'); }
+
+    match /gallery/{albumId}/{fileName} {        // TIER 1 — pending members included
+      allow read:   if verified();
+      allow write:  if t3() && safeName(fileName) && isImage(8 * 1024 * 1024);
+      allow delete: if t3();
+    }
+    match /events/{eventId}/{fileName} {         // TIER 2
+      allow read:   if t2();
+      allow write:  if t3() && safeName(fileName) && isImage(8 * 1024 * 1024);
+      allow delete: if t3();
+    }
+    match /committee/{memberId}/{fileName} {
+      allow read:   if t2();
+      allow write:  if t3() && safeName(fileName) && isImage(2 * 1024 * 1024);
+      allow delete: if t3();
+    }
+    match /config/{fileName} {                   // donation QR remote override
+      allow read:   if t2();
+      allow write:  if t3() && safeName(fileName) && isImage(2 * 1024 * 1024);
+      allow delete: if t3();
+    }
+    match /profile_photos/{userId}/{fileName} {  // no member may read another member's photo
+      allow read:   if signedIn() && (userId == request.auth.uid || t3());
+      allow write:  if signedIn() && userId == request.auth.uid
+                    && safeName(fileName) && isImage(2 * 1024 * 1024);
+      allow delete: if signedIn() && (userId == request.auth.uid || t3());
+    }
+    match /{allPaths=**} { allow read, write: if false; }   // documentation only
+  }
+}

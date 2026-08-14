@@ -1,0 +1,258 @@
+// GENERATED FROM docs/05-SECURITY.md §5 — that document is authoritative.
+// Edit the doc first, then re-extract. Hand-editing this file puts the
+// deployed authorization boundary out of step with its specification.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ── identity & tiers ──────────────────────────────────────────────────────
+    function signedIn() { return request.auth != null; }
+    function uid()      { return request.auth.uid; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function mirror(f) {
+      return exists(/databases/$(database)/documents/roles/$(uid()))
+          && get(/databases/$(database)/documents/roles/$(uid())).data[f] == true;
+    }
+    function t1() { return verified(); }                                  // Nohas + Gallery
+    function t2() { return verified() && (request.auth.token.approved == true || mirror('approved')); }
+    function t3() { return verified() && (request.auth.token.admin == true    || mirror('admin')); }
+
+    // ── shape validators ──────────────────────────────────────────────────────
+    function d()   { return request.resource.data; }
+    function chg() { return d().diff(resource.data).affectedKeys(); }
+    function has(k)  { return d().keys().hasAny([k]); }
+    function str(v, n)  { return v is string && v.size() > 0 && v.size() <= n; }
+    function opt(v, n)  { return v is string && v.size() <= n; }
+    function stamp(f)   { return d()[f] == request.time; }
+    function i18n(v, n) {                       // {en, ur, urLatn}; ≥1 locale, no foreign keys
+      return v is map && v.keys().hasOnly(['en','ur','urLatn']) && v.keys().hasAny(['en','ur','urLatn'])
+        && (!v.keys().hasAny(['en'])     || opt(v.en, n))
+        && (!v.keys().hasAny(['ur'])     || opt(v.ur, n))
+        && (!v.keys().hasAny(['urLatn']) || opt(v.urLatn, n));
+    }
+    function toks(v) { return v is list && v.size() <= 120; }
+    function e164(v) { return v is string && v.matches('^\\+[1-9][0-9]{7,14}$'); }
+
+    // ── users: the anti-scraping core ─────────────────────────────────────────
+    match /users/{userId} {
+      allow get:  if signedIn() && (userId == uid() || t3());
+      allow list: if t3();                       // no member-to-member enumeration, ever
+      allow create, delete: if false;            // submitRegistration / deleteAccount only
+      // Owner edits exactly five fields. role, status, email, phoneE164, phoneRaw,
+      // yearOfBirth, isAdult, deceased, createdAt are NOT client-writable at any tier.
+      allow update: if signedIn() && userId == uid()
+        && chg().hasOnly(['displayName','address','photoUrl','localePref','updatedAt'])
+        && str(d().displayName, 60) && opt(d().address, 300) && opt(d().photoUrl, 500)
+        && d().localePref in ['en','ur','urLatn'] && stamp('updatedAt');
+    }
+    match /users/{userId}/private/{docId} {      // refreshTime heartbeat
+      allow read: if signedIn() && userId == uid();
+      allow write: if false;
+    }
+    match /users/{userId}/tokens/{token} {       // one doc per device
+      allow read, list: if signedIn() && userId == uid();
+      allow create, update: if signedIn() && userId == uid()
+        && d().keys().hasAll(['createdAt','lastSeenAt','platform','appVersion'])
+        && d().keys().hasOnly(['createdAt','lastSeenAt','platform','appVersion'])
+        && d().createdAt is timestamp && stamp('lastSeenAt')
+        && d().platform in ['android','ios'] && str(d().appVersion, 24);
+      allow delete: if signedIn() && userId == uid();
+    }
+    match /users/{userId}/favorites/{nohaId} {   // keyed by a real noha
+      allow read, list: if t1() && userId == uid();
+      allow create: if t1() && userId == uid()
+        && d().keys().hasAll(['createdAt']) && d().keys().hasOnly(['createdAt','titleSnapshot'])
+        && stamp('createdAt') && (!has('titleSnapshot') || opt(d().titleSnapshot, 200))
+        && exists(/databases/$(database)/documents/nohas/$(nohaId));
+      allow delete: if t1() && userId == uid();
+      allow update: if false;
+    }
+    match /users/{userId}/notifications/{notifId} {
+      allow read, list: if signedIn() && userId == uid();
+      // "Mark as read" is a real specified feature (FR-241). Restricting the diff to these two
+      // fields keeps the document server-authored in every other respect, so a client cannot
+      // rewrite a notification's title, route or refId.
+      allow update: if signedIn() && userId == uid()
+        && chg().hasOnly(['read','readAt']) && d().read is bool && stamp('readAt');
+      allow create, delete: if false;            // FCM triggers only
+    }
+    // DPDP consent is legal evidence, not user data. `history[]` is append-only, and a `hasOnly()`
+    // that omitted it would silently strip it on every save — so no client write is permitted at all.
+    match /users/{userId}/consents/{purposeId} { // DPDP record; never deleted
+      allow read, list: if signedIn() && (userId == uid() || t3());
+      allow create, update, delete: if false;    // setConsent (Admin SDK) writes state + history[]
+    }                                            // atomically; a client rewrite would destroy evidence
+
+    // ── authorization mirror: readable by its owner, written by Functions only ─
+    match /roles/{userId} {
+      allow get:  if signedIn() && (userId == uid() || t3());
+      allow list: if t3();
+      allow write: if false;
+    }
+    match /applications/{userId} {
+      allow get:  if signedIn() && (userId == uid() || t3());
+      allow list: if t3();
+      allow write: if false;                     // submitRegistration / decideApplication
+    }
+
+    // ── TIER 1: a verified email is enough. Drafts are invisible to members. ──
+    match /nohas/{nohaId} {
+      allow read: if t3() || (t1() && resource.data.status == 'published');
+      allow create, update: if t3()
+        && d().keys().hasAll(['title','tags','searchTokens','featured','hasRoman','sortOrder',
+             'status','missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
+        && d().keys().hasOnly(['title','poet','reciter','tags','searchTokens','featured','hasRoman',
+             'sortOrder','status','missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
+        && i18n(d().title, 120) && opt(d().poet, 80) && opt(d().reciter, 80)
+        && d().tags is list && d().tags.size() <= 10 && toks(d().searchTokens)
+        && d().featured is bool && d().hasRoman is bool && d().sortOrder is int
+        && d().status in ['draft','published']
+        && d().missingLocales is list && d().createdAt is timestamp
+        && d().updatedBy == uid() && stamp('updatedAt') && d().schemaVersion is int;
+      allow delete: if t3();
+    }
+    // nohaBodies carries no status: it is reachable only by the unguessable auto-ID of a noha that is
+    // itself listed only when published. A get() on the parent would double the reader's read cost for
+    // a document whose leakage §1.1 classes as near-harmless. Deliberate, recorded residual.
+    match /nohaBodies/{nohaId} {
+      allow read: if t1();
+      allow create, update: if t3()
+        && d().keys().hasAll(['lyricsUrdu','updatedAt','schemaVersion'])
+        && d().keys().hasOnly(['lyricsUrdu','lyricsRoman','updatedAt','schemaVersion'])
+        && str(d().lyricsUrdu, 20000) && (!has('lyricsRoman') || opt(d().lyricsRoman, 20000))
+        && stamp('updatedAt') && d().schemaVersion is int;
+      allow delete: if t3();
+    }
+    match /gallery_albums/{albumId} {
+      allow read: if t3() || (t1() && resource.data.status == 'published');
+      allow create, update: if t3()
+        && d().keys().hasAll(['title','itemCount','status','searchTokens','missingLocales',
+             'createdAt','updatedAt','updatedBy','schemaVersion'])
+        && d().keys().hasOnly(['title','coverUrl','itemCount','eventId','status','searchTokens',
+             'missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
+        && i18n(d().title, 120) && opt(d().coverUrl, 800)
+        && d().itemCount is int && d().itemCount >= 0
+        && (!has('eventId') || str(d().eventId, 64))
+        && d().status in ['draft','published'] && toks(d().searchTokens)
+        && d().missingLocales is list && d().createdAt is timestamp
+        && d().updatedBy == uid() && stamp('updatedAt') && d().schemaVersion is int;
+      allow delete: if t3();
+      match /items/{itemId} {
+        allow read: if t1();          // no status field; reachable only via a published album's ID
+        allow create, update: if t3()
+          && d().keys().hasAll(['type','url','sortOrder'])
+          && d().keys().hasOnly(['type','url','thumbUrl','caption','sortOrder'])
+          && d().type in ['photo','youtube','link'] && str(d().url, 800)
+          && (d().type == 'link' || (has('thumbUrl') && str(d().thumbUrl, 800)))
+          && (!has('thumbUrl') || opt(d().thumbUrl, 800))
+          && (!has('caption') || i18n(d().caption, 200)) && d().sortOrder is int;
+        allow delete: if t3();
+      }
+    }
+    // Collection-group read for YTL (02 §5.7). Firestore matches a collectionGroup() query only
+    // against a recursive-wildcard rule; the nested rule above does NOT apply to it. Without this
+    // line the Videos list is denied no matter how the composite index is declared.
+    match /{path=**}/items/{itemId} { allow read: if t1(); }
+
+    // ── TIER 2: approval required. Drafts are invisible to members. ───────────
+    match /events/{eventId} {
+      allow read: if t3() || (t2() && resource.data.status in ['published','cancelled']);
+      allow create, update: if t3()
+        && d().keys().hasAll(['title','venueName','startAt','endAt','tzId','localDayKey',
+             'crossesMidnight','hijri','status','notifyOnPublish','searchTokens','missingLocales',
+             'createdAt','updatedAt','updatedBy','schemaVersion'])
+        && d().keys().hasOnly(['title','description','speaker','venueName','startAt','endAt','tzId',
+             'localDayKey','crossesMidnight','hijri','mapUrl','geo','imageUrl','status',
+             'notifyOnPublish','reminderSentAt','searchTokens','missingLocales',
+             'createdAt','updatedAt','updatedBy','schemaVersion'])
+        && i18n(d().title, 120)
+        && (!has('description') || i18n(d().description, 4000))
+        && (!has('speaker')     || i18n(d().speaker, 120))
+        && i18n(d().venueName, 160)
+        && d().startAt is timestamp && d().endAt is timestamp && d().endAt > d().startAt
+        && str(d().tzId, 64) && d().localDayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d().crossesMidnight is bool
+        && d().hijri is map && d().hijri.keys().hasAll(['y','m','d','source'])
+        && d().hijri.keys().hasOnly(['y','m','d','label','source'])
+        && d().hijri.y is int
+        && d().hijri.m is int && d().hijri.m >= 1 && d().hijri.m <= 12
+        && d().hijri.d is int && d().hijri.d >= 1 && d().hijri.d <= 30
+        && d().hijri.source in ['admin','calculated']
+        && (!d().hijri.keys().hasAny(['label']) || d().hijri.label == null
+            || i18n(d().hijri.label, 120))
+        && d().status in ['draft','published','cancelled'] && d().notifyOnPublish is bool
+        && (!has('reminderSentAt') || d().reminderSentAt == null
+            || d().reminderSentAt is timestamp)
+        && toks(d().searchTokens) && d().missingLocales is list && d().createdAt is timestamp
+        && d().updatedBy == uid() && stamp('updatedAt') && d().schemaVersion is int;
+      allow delete: if t3();
+    }
+    match /announcements/{annId} {
+      allow read: if t3() || (t2() && resource.data.status == 'published');
+      allow create, update: if t3()
+        && d().keys().hasAll(['title','body','priority','status','notifyOnPublish','searchTokens',
+             'missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
+        && d().keys().hasOnly(['title','body','priority','publishedAt','status','notifyOnPublish',
+             'searchTokens','missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
+        && i18n(d().title, 120) && i18n(d().body, 4000)
+        && d().priority is int && d().priority >= 0 && d().priority <= 2
+        && d().status in ['draft','published','archived'] && d().notifyOnPublish is bool
+        && (!has('publishedAt') || d().publishedAt is timestamp)
+        && toks(d().searchTokens) && d().missingLocales is list && d().createdAt is timestamp
+        && d().updatedBy == uid() && stamp('updatedAt') && d().schemaVersion is int;
+      allow delete: if t3();
+    }
+    match /committee/{memberId} {                // phone numbers of named office-holders
+      allow read: if t3() || (t2() && resource.data.status == 'published');
+      allow create, update: if t3()
+        && d().keys().hasAll(['name','designation','sortOrder','status','searchTokens',
+             'missingLocales','updatedAt','updatedBy','schemaVersion'])
+        && d().keys().hasOnly(['name','designation','phoneE164','whatsappE164','photoUrl',
+             'sortOrder','status','searchTokens','missingLocales','updatedAt','updatedBy',
+             'schemaVersion'])
+        && i18n(d().name, 80) && i18n(d().designation, 80)
+        && (!has('phoneE164')    || e164(d().phoneE164))
+        && (!has('whatsappE164') || e164(d().whatsappE164))
+        && opt(d().photoUrl, 800) && d().sortOrder is int
+        && d().status in ['draft','published'] && toks(d().searchTokens)
+        && d().missingLocales is list
+        && d().updatedBy == uid() && stamp('updatedAt') && d().schemaVersion is int;
+      allow delete: if t3();
+    }
+
+    // ── config ────────────────────────────────────────────────────────────────
+    match /config/app {
+      allow read: if true;                       // force-update gate must work pre-auth
+      allow write: if t3()
+        && d().keys().hasOnly(['minSupportedVersion','aboutUs','contact','privacyPolicyUrl','deletionUrl'])
+        && str(d().minSupportedVersion, 24) && i18n(d().aboutUs, 8000) && i18n(d().contact, 2000)
+        && str(d().privacyPolicyUrl, 500) && str(d().deletionUrl, 500);
+    }
+    match /config/donation {
+      allow read: if t2();
+      allow write: if t3()
+        && d().keys().hasOnly(['qrAssetPath','qrRemoteUrl','upiId','payeeName','instructions','registrationNumber'])
+        && str(d().upiId, 120) && str(d().payeeName, 160)
+        && i18n(d().instructions, 4000) && opt(d().registrationNumber, 80);
+    }
+    match /config/calendar {
+      allow read: if t2();
+      allow write: if t3() && d().keys().hasOnly(['hijriOffsetDays','seasonStart','seasonEnd'])
+        && d().hijriOffsetDays is int && d().hijriOffsetDays >= -2 && d().hijriOffsetDays <= 2;
+    }
+    // Any other config/* document is denied by omission.
+
+    match /admin_notifications/{notifId} {
+      allow read, list: if t3();
+      allow update: if t3() && chg().hasOnly(['readBy']);
+      allow create, delete: if false;            // written by triggers
+    }
+
+    // ── server-only zones ─────────────────────────────────────────────────────
+    match /otp_verifications/{email} { allow read, write: if false; }
+    match /mail/{mailId}             { allow read, write: if false; }
+    match /phoneIndex/{e164}         { allow read, write: if false; }
+    match /emailIndex/{emailLower}   { allow read, write: if false; }
+
+    match /{document=**} { allow read, write: if false; }   // documentation only — see §4
+  }
+}
