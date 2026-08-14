@@ -33,7 +33,16 @@ type Purpose = (typeof PURPOSES)[number];
 const HISTORY_CAP = 50;
 
 export const setConsent = onCall(
-  { region: REGION, enforceAppCheck: true },
+  {
+    region: REGION,
+    // docs/05 §7 stages App Check: integrate (1), MONITOR with all
+    // enforcement off (2), flip services one per day (3), and only then
+    // enforceAppCheck on callables (4). We are at stage 0 — the app sends
+    // no token yet — so enforcing here rejects every call from our own
+    // app and the whole backend is unreachable. Flip to true at stage 4,
+    // together with the client change, never before.
+    enforceAppCheck: false,
+  },
   async (req) => {
     const uid = req.auth?.uid;
     if (!uid) throw new HttpsError('unauthenticated', 'sign_in_required');
@@ -111,7 +120,16 @@ export const setConsent = onCall(
  * everything held about them, in the app, without emailing anyone.
  */
 export const exportMyData = onCall(
-  { region: REGION, enforceAppCheck: true },
+  {
+    region: REGION,
+    // docs/05 §7 stages App Check: integrate (1), MONITOR with all
+    // enforcement off (2), flip services one per day (3), and only then
+    // enforceAppCheck on callables (4). We are at stage 0 — the app sends
+    // no token yet — so enforcing here rejects every call from our own
+    // app and the whole backend is unreachable. Flip to true at stage 4,
+    // together with the client change, never before.
+    enforceAppCheck: false,
+  },
   async (req) => {
     const uid = req.auth?.uid;
     if (!uid) throw new HttpsError('unauthenticated', 'sign_in_required');
