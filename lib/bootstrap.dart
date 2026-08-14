@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'core/env/flavor.dart';
+import 'firebase_options_dev.dart' as dev;
+import 'firebase_options_prod.dart' as prod;
 import 'core/perf/perf.dart';
 import 'core/prefs/prefs.dart';
 import 'core/shaders/shader_cache.dart';
@@ -91,7 +94,11 @@ Future<void> bootstrap(Flavor flavor) async {
   // correct rather than corrected.
   final metrics = AGQNastaliqMetrics.probe();
 
-  // TODO(day-3): backend init (Firebase or Supabase — gate decision pending).
+  // Step 8 — the backend. Deliberately non-fatal: a member opening the app in
+  // a basement with no signal, or on a platform we have not configured, must
+  // still reach the Noha library and the Gallery, which are bundled assets.
+  // A backend that cannot start is a degraded app, never a dead one.
+  await _initFirebase(flavor);
 
   runApp(
     ProviderScope(
@@ -103,4 +110,32 @@ Future<void> bootstrap(Flavor flavor) async {
       ),
     ),
   );
+}
+
+/// Brings up Firebase for the running flavour, and refuses to take the app
+/// down with it if anything goes wrong.
+///
+/// Both flavours point at the SAME Firebase project — the client created one,
+/// not the two the architecture assumed — but at different Android
+/// applicationIds (`…app` and `…app.dev`), so their data and their App Check
+/// registrations stay distinct. Splitting into a second project later is a
+/// config change here, not a code change.
+Future<void> _initFirebase(Flavor flavor) async {
+  try {
+    await Firebase.initializeApp(
+      options: flavor == Flavor.dev
+          ? dev.DefaultFirebaseOptions.currentPlatform
+          : prod.DefaultFirebaseOptions.currentPlatform,
+    );
+  } on UnsupportedError catch (e) {
+    // A platform we have not configured (any desktop target other than
+    // Windows today). The bundled content still works; anything needing the
+    // backend surfaces its own offline state.
+    debugPrint(
+      'Firebase not configured for this platform — running '
+      'backend-free. $e',
+    );
+  } catch (e, stack) {
+    debugPrint('Firebase init failed, continuing backend-free: $e\n$stack');
+  }
 }

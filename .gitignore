@@ -50,11 +50,17 @@ lib/l10n/generated/
 *.certSigningRequest
 
 # ── SECRETS — never commit ──
-# Firebase client config is public by design, but we keep it out of git so the
-# dev and prod flavors cannot be mixed up. Distribute via CI secrets.
-**/google-services.json
+# NOTE (2026-08-14): google-services.json and firebase_options*.dart are NOW
+# COMMITTED, deliberately. The original reason for excluding them was not
+# secrecy — they hold no private key, only the project id, app id, package
+# name, API key and bucket, every one of which ships inside the APK and is
+# readable with `unzip`. The reason was to stop the dev and prod configs
+# being mixed up. FlutterFire now writes each into its own flavour source set
+# (android/app/src/{dev,prod}/), so Gradle cannot pick the wrong one, and the
+# `google-services` plugin it added makes the Android build FAIL without the
+# file — which would have broken CI on every push. Authorization rests on
+# firestore.rules and App Check, never on hiding these.
 **/GoogleService-Info.plist
-lib/firebase_options*.dart
 config/*.json
 !config/*.example.json
 .env

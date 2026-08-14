@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "517885268665",
+    "project_id": "anjuman-gulzar-e-qasimi",
+    "storage_bucket": "anjuman-gulzar-e-qasimi.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:517885268665:android:1276ba8a94b95353420168",
+        "android_client_info": {
+          "package_name": "org.anjumangulzareqasmi.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6hDEZ1GEozYG0VigMgPpyZwbofu3RWgc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
