@@ -1,0 +1,35 @@
+# Launcher icons, generated from the Anjuman's own logo.
+#
+# The two source images are produced by a script rather than hand-exported, so
+# the mark's position and scale cannot drift when the logo is revised:
+#   assets/icon/foreground.png  the Alam + badge, transparent, at 62% of the
+#                               canvas so Android's mask cannot clip the blade
+#   assets/icon/icon.png        the same mark, opaque on bg-0, for platforms
+#                               and launchers with no adaptive support
+#
+# adaptive_icon_background is the app's own bg-0 rather than white: this icon
+# sits on a member's home screen beside everything else they own, and a white
+# plate would read as a different product from the one they open.
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+
+  image_path: "assets/icon/icon.png"
+
+  # Android 8+ adaptive icon.
+  adaptive_icon_background: "#0b0b0b"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+
+  # Android 13+ themed icon: the launcher recolours the foreground to the
+  # user's wallpaper palette. Monochrome, so the silver ramp is discarded and
+  # only the SHAPE has to carry the mark — which the Alam does.
+  adaptive_icon_monochrome: "assets/icon/foreground.png"
+
+  # iOS refuses an alpha channel in the app icon; the opaque source is used.
+  remove_alpha_ios: true
+
+  # Windows keeps the desktop review build looking like the product.
+  windows:
+    generate: true
+    image_path: "assets/icon/icon.png"
+    icon_size: 256
