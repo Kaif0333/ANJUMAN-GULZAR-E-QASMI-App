@@ -14,3 +14,15 @@ export {
   setAdminRole,
   deleteAccount,
 } from './membership';
+
+// ADR-0019 — the email code sits at LOGIN, not registration, with
+// remembered devices so members are not asked on every sign-in.
+export {
+  requestLoginCode,
+  verifyLoginCode,
+  revokeTrustedDevice,
+} from './login_otp';
+
+// DPDP consent register + the data-access right. Consent records are legal
+// evidence, so they are server-written only — see docs/12 §4.
+export { setConsent, exportMyData } from './consent';
