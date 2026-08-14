@@ -119,15 +119,27 @@ class GalleryRepository {
     Query<Map<String, dynamic>> query,
     T Function(QueryDocumentSnapshot<Map<String, dynamic>>) map,
     int limit,
-  ) => query.snapshots().map(
-    (snap) => GalleryListState<T>(
-      items: snap.docs.map(map).toList(),
-      // `isFromCache` is the honest offline signal: it says whether THIS query
-      // reached the server, which is what a write is about to need.
-      fromCache: snap.metadata.isFromCache,
-      hasMore: snap.docs.length >= limit,
-    ),
-  );
+  ) => query
+      .snapshots(
+        // includeMetadataChanges is LOAD-BEARING, not a tuning flag. The
+        // offline state is read from `isFromCache`, and a plain snapshots()
+        // stream does NOT re-emit when only metadata changes. So the first
+        // snapshot arrives from cache with isFromCache true, the server
+        // answers a moment later, the document set is identical — and the
+        // listener stays silent. Every admin write control then stays
+        // disabled behind "you are offline" for the whole session, on a
+        // perfect connection.
+        includeMetadataChanges: true,
+      )
+      .map(
+        (snap) => GalleryListState<T>(
+          items: snap.docs.map(map).toList(),
+          // `isFromCache` is the honest offline signal: it says whether THIS query
+          // reached the server, which is what a write is about to need.
+          fromCache: snap.metadata.isFromCache,
+          hasMore: snap.docs.length >= limit,
+        ),
+      );
 
   GalleryAlbum _albumFrom(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data();

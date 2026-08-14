@@ -32,7 +32,15 @@ import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 import '../../../core/widgets/backdrops.dart';
+import '../../about/presentation/about_screen.dart';
 import '../../admin/presentation/admin_portal_screen.dart';
+import '../../admin/data/admin_repository.dart';
+import '../../admin/presentation/announcements_editor_screen.dart';
+import '../../admin/presentation/applications_queue_screen.dart';
+import '../../admin/presentation/committee_editor_screen.dart';
+import '../../admin/presentation/gallery_editor_screen.dart';
+import '../../admin/presentation/majalis_editor_screen.dart';
+import '../../videos/presentation/videos_editor_screen.dart';
 import '../../committee/presentation/committee_screen.dart';
 import '../../donation/presentation/donation_screen.dart';
 import '../../gallery/presentation/gallery_screen.dart';
@@ -415,6 +423,23 @@ class _HomeTab extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AGQSpacing.section),
+            // ADMIN QUICK ACTIONS, above everything else on Home.
+            //
+            // The committee adds a majlis on the day it is announced, often
+            // minutes before it matters, sometimes standing in a hall. Making
+            // that four taps deep through More → Admin portal → Content →
+            // Majalis is the wrong shape for the one job that is always
+            // urgent. Renders only for admins, and like every other admin
+            // affordance it is presentation: the rules and the callables are
+            // the boundary (docs/05 §2 rule 3).
+            if (auth.isAdmin) ...[
+              StaggerIn(
+                index: 3,
+                onceId: 'home-admin-actions',
+                child: const _AdminQuickActions(),
+              ),
+              const SizedBox(height: AGQSpacing.section),
+            ],
             StaggerIn(
               index: 4,
               rise: 24,
@@ -759,6 +784,146 @@ class _QuickRows extends ConsumerWidget {
 /// Falls back to the designed empty card while the committee has entered
 /// nothing, which on launch day is the state this screen opens in. ZERO
 /// infinite animations here — the countdown ticks, it does not loop (07 §1).
+/// The committee's six most-used actions, one tap from launch.
+///
+/// A horizontal rail rather than a grid: it stays one row on a small phone,
+/// it does not push the member's own Home content down the screen, and the
+/// order is the order of urgency — applications first because nobody else
+/// can use the app until those are decided, then a majlis, then the rest.
+class _AdminQuickActions extends ConsumerWidget {
+  const _AdminQuickActions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final waiting = ref.watch(pendingApplicationsCountProvider).value ?? 0;
+
+    final actions = <(IconData, String, Widget, int)>[
+      (
+        Icons.how_to_reg_outlined,
+        l10n.adminApplicationsTitle,
+        const ApplicationsQueueScreen(),
+        waiting,
+      ),
+      (
+        Icons.event_note_outlined,
+        l10n.navMajalis,
+        const MajalisEditorScreen(),
+        0,
+      ),
+      (
+        Icons.campaign_outlined,
+        l10n.adminSectionAnnouncements,
+        const AnnouncementsEditorScreen(),
+        0,
+      ),
+      (
+        Icons.photo_library_outlined,
+        l10n.navGallery,
+        const GalleryEditorScreen(),
+        0,
+      ),
+      (
+        Icons.play_circle_outline,
+        l10n.moreVideos,
+        const VideosEditorScreen(),
+        0,
+      ),
+      (
+        Icons.groups_outlined,
+        l10n.moreCommittee,
+        const CommitteeEditorScreen(),
+        0,
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Eyebrow(
+          text: l10n.adminPortalTitle,
+          color: AGQColors.accentOn(AGQColors.bg),
+        ),
+        const SizedBox(height: AGQSpacing.md),
+        SizedBox(
+          height: 104,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            itemCount: actions.length,
+            separatorBuilder: (_, _) => const SizedBox(width: AGQSpacing.md),
+            itemBuilder: (context, i) {
+              final (icon, label, screen, badge) = actions[i];
+              return PressableScale(
+                semanticLabel: label,
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+                child: SizedBox(
+                  width: 96,
+                  child: Container(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AGQSpacing.sm,
+                      vertical: AGQSpacing.md,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AGQColors.surface2,
+                      borderRadius: BorderRadius.circular(AGQRadii.card),
+                      border: Border.all(color: AGQColors.hairline),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // The waiting count rides the glyph rather than
+                        // sitting beside the label, so the row keeps one
+                        // rhythm whether or not anybody is waiting.
+                        Badge(
+                          isLabelVisible: badge > 0,
+                          backgroundColor: AGQColors.red500,
+                          label: Text(
+                            '$badge',
+                            style: AGQTypography.micro.copyWith(
+                              color: AGQColors.fg,
+                            ),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 24,
+                            color: AGQColors.fgSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: AGQSpacing.sm),
+                        Expanded(
+                          child: ScriptBody(
+                            text: label,
+                            compact: true,
+                            color: AGQColors.fgSecondary,
+                            align: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The shrine behind the coming programme on Home — the client's own image,
+/// asked for by name. Declared once because it must be identical whether
+/// there are majalis or not; the two paths drifting apart is exactly how it
+/// disappeared from the empty state before.
+const String _eventsBackdrop = 'home_events_bg.jpg';
+
+/// The source averages 9/255 — a night photograph of a lit dome. Without the
+/// lift it composites to a black rectangle behind the cards.
+const double _eventsBackdropLift = 1.7;
+
 class _NextMajlisCard extends ConsumerWidget {
   const _NextMajlisCard();
 
@@ -770,25 +935,37 @@ class _NextMajlisCard extends ConsumerWidget {
     final majalis = async.value?.items ?? const <Majlis>[];
 
     if (majalis.isEmpty) {
-      return Container(
-        padding: AGQInsets.cardHero,
-        decoration: BoxDecoration(
-          color: AGQColors.surface2,
-          borderRadius: BorderRadius.circular(AGQRadii.cardLg),
-          border: Border.all(color: AGQColors.hairline),
-        ),
-        // "Still loading" must never render as "the Anjuman has no majalis":
-        // the empty copy waits for a real answer, and the card keeps its
-        // geometry so nothing jumps when the programme lands. With no backend
-        // on this host we cannot promise a notification either, so the copy
-        // falls back to the generic line.
-        child: Text(
-          async.isLoading
-              ? ''
-              : (async.hasError || ref.watch(majalisRepositoryProvider) == null
-                    ? l10n.emptyContentSoon
-                    : l10n.majalisEmptyUpcoming),
-          style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
+      // THE SHRINE STAYS, even with nothing to show. It used to sit further
+      // down, past this early return, so it only appeared once a majlis
+      // existed — and the committee saw a plain grey card and thought the
+      // backdrop had been removed. It is part of how Home looks, not a
+      // by-product of having data.
+      return ScenePanel(
+        kind: BackdropKind.skyline,
+        image: _eventsBackdrop,
+        alignment: Alignment.center,
+        lift: _eventsBackdropLift,
+        child: Container(
+          padding: AGQInsets.cardHero,
+          decoration: BoxDecoration(
+            color: AGQColors.surface2.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+            border: Border.all(color: AGQColors.hairline),
+          ),
+          // "Still loading" must never render as "the Anjuman has no majalis":
+          // the empty copy waits for a real answer, and the card keeps its
+          // geometry so nothing jumps when the programme lands. With no backend
+          // on this host we cannot promise a notification either, so the copy
+          // falls back to the generic line.
+          child: Text(
+            async.isLoading
+                ? ''
+                : (async.hasError ||
+                          ref.watch(majalisRepositoryProvider) == null
+                      ? l10n.emptyContentSoon
+                      : l10n.majalisEmptyUpcoming),
+            style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
+          ),
         ),
       );
     }
@@ -869,13 +1046,9 @@ class _NextMajlisCard extends ConsumerWidget {
         // cards stay fully legible on top of it.
         ScenePanel(
           kind: BackdropKind.skyline,
-          image: 'splash_bg.jpg',
-          // Centre, not top: this photograph's domes sit in its middle band
-          // and its top fifth is empty night sky (mean luminance 0.7/255).
-          // Full opacity with a 1.7x lift — the source averages 10/255, so
-          // anything less renders as a black rectangle.
+          image: _eventsBackdrop,
           alignment: Alignment.center,
-          lift: 1.7,
+          lift: _eventsBackdropLift,
           child: Padding(
             padding: const EdgeInsetsDirectional.symmetric(
               vertical: AGQSpacing.xl,
@@ -1172,7 +1345,9 @@ class _MoreTab extends ConsumerWidget {
             Icons.info_outline,
             l10n.moreAbout,
             onTap: () {
-              showLicensePage(context: context, applicationName: l10n.appTitle);
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const AboutScreen()),
+              );
             },
           ),
           // The committee's own door. It draws NOTHING unless the tier is

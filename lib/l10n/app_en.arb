@@ -2310,5 +2310,21 @@
   "adminAlbumHasVideos": "This album also holds videos. They are managed in Videos, not here.",
   "@adminAlbumHasVideos": {
     "description": "Notice when an album mixes photographs and videos"
+  },
+  "aboutOurStory": "About us",
+  "@aboutOurStory": {
+    "description": "Heading for the committee-authored About text"
+  },
+  "aboutContact": "Contact",
+  "@aboutContact": {
+    "description": "Heading for the committee contact block on About"
+  },
+  "aboutOpenSource": "Open-source notices",
+  "@aboutOpenSource": {
+    "description": "Row opening the open-source licence notices, kept off the main About view"
+  },
+  "aboutVersion": "App version",
+  "@aboutVersion": {
+    "description": "Label for the app version on About"
   }
 }

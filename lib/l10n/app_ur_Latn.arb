@@ -552,5 +552,9 @@
   "pushPermissionDecisionTitle": "Kya committee ke faisle par aap ko ittila dein?",
   "pushPermissionDecisionBody": "Aap ki rukniyat ka faisla hote hi hum ek ittila bhejenge, aur us ke baad sirf usi waqt jab koi majlis ya zaroori elan ho. Is ke ilawa kuch nahin, aur Muharram mein din mein ek baar se zyada kabhi nahin.",
   "adminAlbumVideosOnly": "Is album mein sirf videos hain. Unhein Videos mein sambhalein.",
-  "adminAlbumHasVideos": "Is album mein videos bhi hain. Woh Videos mein sambhali jati hain, yahan nahin."
+  "adminAlbumHasVideos": "Is album mein videos bhi hain. Woh Videos mein sambhali jati hain, yahan nahin.",
+  "aboutOurStory": "Hamare bare mein",
+  "aboutContact": "Rabta",
+  "aboutOpenSource": "Open-source notices",
+  "aboutVersion": "App version"
 }
