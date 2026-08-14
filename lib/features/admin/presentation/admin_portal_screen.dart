@@ -12,6 +12,8 @@ import '../../../ui/ui.dart';
 import '../data/admin_repository.dart';
 import 'admin_widgets.dart';
 import 'admin_content_screen.dart';
+import 'admin_roles_screen.dart';
+import 'app_settings_screen.dart';
 import 'applications_queue_screen.dart';
 
 /// The row that opens the admin portal from the More tab.
@@ -194,7 +196,87 @@ class AdminPortalScreen extends ConsumerWidget {
             ),
           ),
         ),
+        const SizedBox(height: AGQSpacing.lg),
+        // The two remaining admin powers. Both were built as files nothing
+        // linked to before this — the same defect the content hub above had,
+        // and the reason it is worth restating: an admin screen that no route
+        // reaches is a screen that does not exist.
+        AdminFadeIn(
+          onceId: 'admin-portal-roles',
+          child: _PortalRow(
+            icon: Icons.admin_panel_settings_outlined,
+            overline: l10n.adminSectionCommittee,
+            title: l10n.adminRolesTitle,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const AdminRolesScreen()),
+            ),
+          ),
+        ),
+        const SizedBox(height: AGQSpacing.lg),
+        AdminFadeIn(
+          onceId: 'admin-portal-settings',
+          child: _PortalRow(
+            icon: Icons.tune,
+            overline: l10n.adminSectionSettings,
+            title: l10n.adminSettingsTitle,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const AppSettingsScreen(),
+              ),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+/// One destination on the portal home, in the anatomy the content card
+/// already uses: glyph, overline, title, chevron.
+class _PortalRow extends StatelessWidget {
+  const _PortalRow({
+    required this.icon,
+    required this.overline,
+    required this.title,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String overline;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AdminPanel(
+      padding: AGQInsets.cardHero,
+      onTap: onTap,
+      semanticLabel: title,
+      child: Row(
+        children: [
+          Icon(icon, size: 24, color: AGQColors.fgTertiary),
+          const SizedBox(width: AGQSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Eyebrow(text: overline),
+                const SizedBox(height: AGQSpacing.sm),
+                ScriptTitle(
+                  text: title,
+                  latinStyle: AGQTypography.h2,
+                  align: TextAlign.start,
+                ),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right,
+            size: 20,
+            color: AGQColors.fgQuaternary,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -196,6 +196,50 @@ member types the real thing here.
   Verified by `flutter analyze --fatal-infos` (clean for these files), `dart format`, and the tests
   above. **Not** run on a device, and not checked at 200 % text scale on hardware.
 
+**Gallery — album management for admins, real albums for members (`ADG`/`GAL`/`GAI`/`GAV`, docs/02
+§5.6 and §6.8; docs/04 §7.4)**
+
+- `lib/features/gallery/data/gallery_repository.dart` — the only place gallery code touches
+  Firebase, for both sides of the feature. Member reads are
+  `gallery_albums where status == 'published' orderBy createdAt desc limit 24` (FR-545, composite
+  index already in `firestore.indexes.json`) and `…/items orderBy sortOrder limit 120`. Admin writes
+  cover create/update/publish/delete of an album, per-photograph add/caption/reorder/delete, cover
+  selection, and a `count()`-based **Recount** that repairs a drifted `itemCount`.
+  `itemCount` moves by `FieldValue.increment(±1)` **in the same `WriteBatch` as the item write**
+  (`04 §7.4` — one writer, no triggers).
+- `lib/features/gallery/data/gallery_photo_pipeline.dart` — the system photo picker plus FR-277
+  compression: 1920 px long edge, JPEG q 82, rejected above 2 MB, and the **480 px** `thumbUrl`
+  derivative `04 §7.4` requires. Objects are named after the item document id, which is minted on
+  the client before anything is written, so the name satisfies `safeName()` in `storage.rules` by
+  construction and the picker file name never reaches Storage.
+- `lib/features/admin/presentation/gallery_editor_screen.dart` — `ADG`. Trilingual album title,
+  multi-select upload with **one progress row per file and per-file retry** (FR-326), drag to
+  reorder persisted in one batch (AC-ADG-4), per-photograph caption, set/clear cover,
+  hold-to-confirm publish, unpublish and delete. FR-327 is enforced: an album is only deleted once
+  it is empty. The `docs/13` §8 consent rules are on screen — the photograph-consent sentence above
+  the picker, the child-photograph rule above **publish**, and the "never a child name beside their
+  picture" rule directly above the caption field.
+- `lib/features/gallery/presentation/` — `gallery_screen.dart` now reads real published albums
+  (FR-180 hides `itemCount == 0`), `gallery_album_screen.dart` adds the album → photographs
+  drill-down and the full-screen viewer (`PageView`, `Hero`, `InteractiveViewer`, chrome auto-hiding
+  at 2.5 s per AC-GAL-4, LTR-isolated counter per FR-183), and `gallery_photo.dart` holds the shared
+  image widget with `cacheWidth` per device tier (FR-181) and drawn loading, empty, failed and
+  offline states.
+- `pubspec.yaml` — `image_picker`, `image_picker_android`, `image_picker_platform_interface`,
+  `flutter_image_compress`. All from the approved list in `docs/15` §4 and named by `02 §6.8`
+  itself; the two extra picker packages exist only because
+  `ImagePickerAndroid.useAndroidPhotoPicker` still defaults to false and the flag is not reachable
+  from `ImagePicker`. `AndroidManifest.xml` already strips `READ_MEDIA_IMAGES` and friends with
+  `tools:node="remove"`, so FR-325 / AC-ADG-2 needed no manifest change.
+- 49 ARB keys across all three files, and `test/gallery_test.dart` +
+  `test/gallery_widget_test.dart` (Storage object-name conformance, FR-180, the title contract, the
+  count phrases in all three locales, and the album grid at 200 % text scale in en / ur / ur_Latn).
+
+  Verified by `flutter analyze --fatal-infos` (clean, whole repo), `dart format .`, and
+  `flutter test` (191 tests, all passing). **Not** run on a device: no photograph has been uploaded
+  through a real picker, no Storage object has been written, and the FR-277 compression numbers have
+  not been measured on hardware.
+
 ### Removed
 
 - **`OtpScreen` and every route to it (ADR-0020).** `lib/app/app.dart` no longer has `_toOtp`;

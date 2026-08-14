@@ -485,6 +485,7 @@ valuable denormalisation in the model: 250 nohas × ~4 KB of lyrics ≈ 1 MB, so
 | `title` | L10n | ✔ | — | ≤ 120. |
 | `coverUrl` | string | — | omitted | https download URL of a ≤ 800 px derivative. |
 | `itemCount` | int | ✔ | `0` | Denormalised — see below. |
+| `photoCount` | int | ✔ | `0` | `>= 0`, `<= itemCount` | Count of `type == 'photo'` items ONLY. The member Gallery grid cannot read a subcollection, so this is how it knows an album has photographs. A video-only album (one is created per YouTube link) has `photoCount: 0` and is hidden from the grid — `itemCount` cannot serve, because it counts `youtube` and `link` items too. Maintained by the same single writer that maintains `itemCount`. |
 | `eventId` | string | — | omitted | Links to `events/{id}`; enables "photos from this majlis". |
 | `status` | string | ✔ | `'draft'` | `draft\|published`. |
 | `searchTokens` | array\<string\> | ✔ | derived | ≤ 120. From `title{3}` only — an album has no other free text. §6.4 rules apply. Required because the pending tier can search the Gallery (`02-SPECIFICATION.md` §8), which is one of only two collections that tier can read at all. |
@@ -583,11 +584,41 @@ with no network still renders.
 
 | Field | Type | Req | Default | Notes |
 |---|---|---|---|---|
-| `type` | string | ✔ | — | `new_application\|reapplication\|deletion_request\|mail_failed`. `deletion_request` is written by the public web deletion form (`docs/11-RELEASE-PLAYBOOK.md` §7), which cannot act on the account directly; `mail_failed` by `sendMail` after three failed provider calls (FR-363). |
+| `type` | string | ✔ | — | `new_application\|reapplication\|deletion_request\|mail_failed\|notify_suppressed` — **five values**. `deletion_request` is written by the public web deletion form (`docs/11-RELEASE-PLAYBOOK.md` §7), which cannot act on the account directly; `mail_failed` by `sendMail` after three failed provider calls (FR-363); `notify_suppressed` by `functions/src/notify.ts` when the daily ceiling (§7.9, `docs/14-ADMIN-GUIDE.md` §6.2) refused a notification for content that nevertheless published. |
 | `refId` | string | ✔ | — | Subject UID or document ID. Purged when that account is deleted (§11). |
 | `createdAt` | ts | ✔ | serverTimestamp | |
 | `readBy` | array\<uid\> | ✔ | `[]` | Per-admin read state without a per-admin subcollection; the admin count is single digits. |
 | `expireAt` | ts | ✔ | `createdAt + 365d` | TTL. |
+| `collection` | string | — | omitted | `notify_suppressed` only: `events\|announcements`, so the alert can name what did not go out. |
+| `reason` | string | — | omitted | `notify_suppressed` only: `muharram_daily_ceiling\|daily_ceiling`. Chooses the admin copy (`adminNotifySuppressedMuharram` / `adminNotifySuppressedDaily`). |
+| `ceiling` / `sentToday` | int | — | omitted | `notify_suppressed` only: the limit that was hit, and how many had already gone out. |
+
+### 7.9 `notify_ledger/{localDayKey}` — the daily notification allowance
+
+Server-only; no client rule grants it and the catch-all denies it. Document ID is the **community
+day key** (§6.2), so the 04:00 boundary applies: a notification sent at 01:00 belongs to the night
+still in progress, not to a fresh allowance.
+
+`docs/14-ADMIN-GUIDE.md` §6.2 makes the ceiling a rule of the organisation — *"one notification a
+day is the ceiling"* during Muharram, five otherwise. It is enforced here, in a **transaction**,
+rather than in the admin UI, because two admins publishing from two phones in the same second would
+otherwise both pass a read-then-write check and put two notifications on the community's lock
+screens during Ashura.
+
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| `dayKey` | string | ✔ | Mirrors the document ID; makes an exported row self-describing. |
+| `muharram` | bool | ✔ | Whether Muharram mode was in force when the day's first slot was claimed. Derived from `config/calendar.seasonStart` + 10 days (FR-050) — the one definition of Muharram in the system, and the committee's own moon sighting rather than a calculation (ADR-0011). |
+| `ceiling` | int | ✔ | `1` in Muharram mode, `5` otherwise. |
+| `refs` | array\<string\> | ✔ | `"{collection}/{id}"` per claimed slot. Its length **is** the count, and membership makes the claim idempotent: an at-least-once trigger redelivery for a document already counted sends nothing again. |
+| `firstSentAt` / `lastSentAt` | ts | ✔ | serverTimestamp. |
+| `expireAt` | ts | ✔ | `+90 d` TTL — long enough for a post-Muharram review, short of a permanent log of committee activity. |
+
+An entry that is refused leaves `notifyOnPublish` **true**: nothing was consumed, so returning the
+entry to draft and publishing it again tomorrow will notify. The transactional decision applies only
+to **community** notifications; `onMemberDecided` is transactional in the other sense — one person,
+about their own application — and is exempt, matching FR-043, which makes `application_updates`
+non-optional while a member is pending.
 
 ### 7.8 Server-only collections — **no client access in any rule, ever**
 
@@ -851,7 +882,11 @@ must be evidenced, not overwritten) · `roles`: `updatedAt` · `applications`: `
 `updatedAt`, `updatedBy`, `schemaVersion`, and `priority` typed as **int** · `gallery_albums`,
 `committee`: `status`, `searchTokens`, `missingLocales`, `updatedAt`, `updatedBy`, `schemaVersion` ·
 `mail`: `sentAt`, `error`, `attempts`, `providerMessageId`, `expireAt` · **new** `erasure_log/{id}` ·
-`hijri.label` typed as `L10n` because §2 applies to all user-facing content text.
+`hijri.label` typed as `L10n` because §2 applies to all user-facing content text ·
+`admin_notifications`: a fifth `type`, `notify_suppressed`, plus `collection`, `reason`, `ceiling`,
+`sentToday` (§7.7) · **new** `notify_ledger/{localDayKey}` (§7.9) — `docs/14-ADMIN-GUIDE.md` §6.2
+states a daily notification ceiling as an organisational rule, and a rule enforced only in an admin
+screen is not enforced at all once there are two admins with two phones.
 
 ## 14. Open questions
 

@@ -141,12 +141,19 @@ service cloud.firestore {
     match /gallery_albums/{albumId} {
       allow read: if t3() || (t1() && resource.data.status == 'published');
       allow create, update: if t3()
-        && d().keys().hasAll(['title','itemCount','status','searchTokens','missingLocales',
-             'createdAt','updatedAt','updatedBy','schemaVersion'])
-        && d().keys().hasOnly(['title','coverUrl','itemCount','eventId','status','searchTokens',
+        && d().keys().hasAll(['title','itemCount','photoCount','status','searchTokens',
              'missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
+        && d().keys().hasOnly(['title','coverUrl','itemCount','photoCount','eventId','status',
+             'searchTokens','missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
         && i18n(d().title, 120) && opt(d().coverUrl, 800)
         && d().itemCount is int && d().itemCount >= 0
+        // photoCount counts ONLY type == 'photo' items. The Gallery grid
+        // cannot read a subcollection, so without it a video-only album —
+        // one is created per YouTube link — renders in the member Gallery as
+        // a card that opens to "no photographs yet". itemCount cannot serve:
+        // it counts youtube and link items too, which is exactly the bug.
+        && d().photoCount is int && d().photoCount >= 0
+        && d().photoCount <= d().itemCount
         && (!has('eventId') || str(d().eventId, 64))
         && d().status in ['draft','published'] && toks(d().searchTokens)
         && d().missingLocales is list && d().createdAt is timestamp

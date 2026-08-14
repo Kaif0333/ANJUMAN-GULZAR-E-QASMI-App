@@ -32,6 +32,30 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  # Gallery photograph upload (docs/02 §6.8 `ADG`, FR-277, FR-325). Both are
+  # on the approved list in docs/15 §4 and are named by the specification
+  # itself, so this is the pre-approved choice rather than a new one.
+  #
+  # `image_picker` is used for its SYSTEM picker path — the Android Photo
+  # Picker — which is what keeps the merged manifest free of
+  # READ_MEDIA_IMAGES (FR-325 / AC-ADG-2).
+  # `flutter_image_compress` is the only JPEG encoder available to us: the
+  # Flutter SDK can decode an image and resize it, but `toByteData` writes
+  # PNG only, and a 480 px PNG thumbnail is roughly ten times the bytes of
+  # the same thumbnail as JPEG — paid for by every member on mobile data.
+  flutter_image_compress: ^2.5.1
+  image_picker: ^1.2.3
+  # The endorsed Android implementation of image_picker, listed directly for
+  # ONE reason: `ImagePickerAndroid.useAndroidPhotoPicker` still defaults to
+  # false, and the flag lives on the platform class, not on the app-facing
+  # `ImagePicker` API. Without setting it the plugin falls back to
+  # ACTION_GET_CONTENT, which is not the system photo picker FR-325 requires.
+  # `image_picker` re-exports only value types, not `ImagePickerPlatform`
+  # itself, so the interface is listed as well. Both are endorsed members of
+  # the same federated plugin, not separate choices.
+  image_picker_android: ^0.8.13
+  image_picker_platform_interface: ^2.11.0
+
   # State + routing
   flutter_riverpod: ^3.0.4
   go_router: ^16.3.0
@@ -41,6 +65,17 @@ dependencies:
 
   # Preferences: language choice, onboarding seen, resolved device tier
   shared_preferences: ^2.5.3
+
+  # Platform hand-offs. Both are on the approved list in
+  # docs/15-AI-EXECUTION-CONTRACT.md §4, so neither needs a new ADR.
+  # url_launcher: the majlis Directions button (mapUrl verbatim, else a geo:
+  #   URI built from `geo`) — FR-151. AndroidManifest already declares the
+  #   https/geo <queries> entries these need on API 30+.
+  # share_plus:   FR-520. Called as SharePlus.instance.share(ShareParams(...))
+  #   with a non-zero sharePositionOrigin; the static Share.share is
+  #   deprecated and a zero rect crashes on iOS 26 (docs/16 §H).
+  share_plus: ^13.3.0
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:

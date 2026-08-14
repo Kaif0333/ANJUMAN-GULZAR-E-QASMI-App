@@ -542,6 +542,19 @@ class _MajlisEditScreenState extends ConsumerState<MajlisEditScreen> {
             ),
           ),
 
+          // docs/14 §6.2 — the daily ceiling is enforced on the SERVER, in a
+          // transaction, so a second admin publishing from another phone at
+          // the same moment is caught too. The rule is stated here rather than
+          // only after a refusal: an admin should know the limit before they
+          // publish, not learn it from a notification that never arrived.
+          if (_draft.notifyOnPublish) ...[
+            const SizedBox(height: AGQSpacing.md),
+            AdminNotice(
+              icon: Icons.schedule_outlined,
+              message: l10n.adminNotifyMuharramCaveat,
+            ),
+          ],
+
           // ── actions ─────────────────────────────────────────────────────
           EditorGate(
             enabled: !locked,

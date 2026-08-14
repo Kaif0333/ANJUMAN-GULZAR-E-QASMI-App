@@ -1384,5 +1384,931 @@
   "adminSectionContent": "Content",
   "@adminSectionContent": {
     "description": "Overline on the admin portal card that opens the content hub"
+  },
+  "gregMonth1": "January",
+  "@gregMonth1": {
+    "description": "Gregorian month 1, used when a majlis date is written out in full"
+  },
+  "gregMonth2": "February",
+  "@gregMonth2": {
+    "description": "Gregorian month 2"
+  },
+  "gregMonth3": "March",
+  "@gregMonth3": {
+    "description": "Gregorian month 3"
+  },
+  "gregMonth4": "April",
+  "@gregMonth4": {
+    "description": "Gregorian month 4"
+  },
+  "gregMonth5": "May",
+  "@gregMonth5": {
+    "description": "Gregorian month 5"
+  },
+  "gregMonth6": "June",
+  "@gregMonth6": {
+    "description": "Gregorian month 6"
+  },
+  "gregMonth7": "July",
+  "@gregMonth7": {
+    "description": "Gregorian month 7"
+  },
+  "gregMonth8": "August",
+  "@gregMonth8": {
+    "description": "Gregorian month 8"
+  },
+  "gregMonth9": "September",
+  "@gregMonth9": {
+    "description": "Gregorian month 9"
+  },
+  "gregMonth10": "October",
+  "@gregMonth10": {
+    "description": "Gregorian month 10"
+  },
+  "gregMonth11": "November",
+  "@gregMonth11": {
+    "description": "Gregorian month 11"
+  },
+  "gregMonth12": "December",
+  "@gregMonth12": {
+    "description": "Gregorian month 12"
+  },
+  "actionShowMore": "Show more",
+  "@actionShowMore": {
+    "description": "Loads the next page of a member-facing list"
+  },
+  "majalisSegmentUpcoming": "Upcoming",
+  "@majalisSegmentUpcoming": {
+    "description": "Segmented control on the Majalis screen; the coming programme"
+  },
+  "majalisSegmentPast": "Past",
+  "@majalisSegmentPast": {
+    "description": "Segmented control on the Majalis screen; majalis that have already been held"
+  },
+  "majalisEmptyUpcoming": "No majlis is scheduled yet. You will be notified when one is announced.",
+  "@majalisEmptyUpcoming": {
+    "description": "Empty state for the upcoming majalis list"
+  },
+  "majalisEmptyPast": "Nothing here yet.",
+  "@majalisEmptyPast": {
+    "description": "Empty state for the past majalis list"
+  },
+  "majalisLoadFailed": "The programme could not be loaded.",
+  "@majalisLoadFailed": {
+    "description": "Error panel above the majalis list when the query fails"
+  },
+  "majlisCancelledChip": "Cancelled",
+  "@majlisCancelledChip": {
+    "description": "Chip on a majlis the committee has cancelled; the majlis stays visible"
+  },
+  "majlisCancelledNotice": "The committee has cancelled this majlis. Please do not travel to the venue.",
+  "@majlisCancelledNotice": {
+    "description": "Notice at the top of a cancelled majlis, where somebody may already be on their way"
+  },
+  "majlisLiveChip": "Live now",
+  "@majlisLiveChip": {
+    "description": "Chip on a majlis that is under way right now"
+  },
+  "majlisEndsNextMorning": "Ends the next morning",
+  "@majlisEndsNextMorning": {
+    "description": "Qualifier on an all-night programme whose end time falls on the following date"
+  },
+  "majlisWhenLabel": "When",
+  "@majlisWhenLabel": {
+    "description": "Label above the date and time block on the majlis detail screen"
+  },
+  "majlisSpeakerLabel": "Speaker",
+  "@majlisSpeakerLabel": {
+    "description": "Label above the zakir or khateeb on the majlis detail screen"
+  },
+  "majlisVenueLabel": "Venue",
+  "@majlisVenueLabel": {
+    "description": "Label above the venue block on the majlis detail screen"
+  },
+  "majlisAboutLabel": "About this majlis",
+  "@majlisAboutLabel": {
+    "description": "Label above the description on the majlis detail screen"
+  },
+  "majlisVenueTimeNote": "All times are Allahabad time.",
+  "@majlisVenueTimeNote": {
+    "description": "Note under the time row; displayed times are always the venue's, never the reader's"
+  },
+  "majlisHijriApprox": "approximate",
+  "@majlisHijriApprox": {
+    "description": "Marker beside a Hijri date the committee did not enter itself, which must never be acted on"
+  },
+  "majlisDirections": "Directions",
+  "@majlisDirections": {
+    "description": "Button opening the venue in a maps app"
+  },
+  "majlisDirectionsFailed": "No app on this phone could open the map. The venue is named above.",
+  "@majlisDirectionsFailed": {
+    "description": "Shown when no installed app can handle the maps link"
+  },
+  "majlisShare": "Share",
+  "@majlisShare": {
+    "description": "Button sharing the majlis details as plain text"
+  },
+  "majlisShareFailed": "This majlis could not be shared from here.",
+  "@majlisShareFailed": {
+    "description": "Shown when the system share sheet cannot be opened"
+  },
+  "majlisNotFound": "This majlis is no longer listed.",
+  "@majlisNotFound": {
+    "description": "Shown when the majlis document disappears while its detail screen is open"
+  },
+  "filterUnread": "Unread",
+  "@filterUnread": {
+    "description": "Notification filter chip showing only notifications not yet read"
+  },
+  "notificationsEmpty": "Nothing yet. Notices from the committee will appear here.",
+  "@notificationsEmpty": {
+    "description": "Empty state for the notifications feed"
+  },
+  "notificationsEmptyUnread": "You have read everything.",
+  "@notificationsEmptyUnread": {
+    "description": "Empty state when the Unread filter is on and nothing is unread"
+  },
+  "notificationsLoadFailed": "Your notifications could not be loaded.",
+  "@notificationsLoadFailed": {
+    "description": "Error panel on the notifications feed"
+  },
+  "notificationsMarkAllRead": "Mark all as read",
+  "@notificationsMarkAllRead": {
+    "description": "App bar action clearing every unread notification"
+  },
+  "notificationsMarkAllFailed": "They could not all be marked as read. Nothing changed.",
+  "@notificationsMarkAllFailed": {
+    "description": "Shown when the mark-all-as-read batch fails"
+  },
+  "errAccessRevoked": "You no longer have access to this. Please speak to a committee member.",
+  "@errAccessRevoked": {
+    "description": "Member-facing wording for a permission-denied read, which almost always means approval was withdrawn"
+  },
+  "timeJustNow": "Just now",
+  "@timeJustNow": {
+    "description": "Relative timestamp under a minute old"
+  },
+  "timeMinutesAgo": "{count} min ago",
+  "@timeMinutesAgo": {
+    "description": "Relative timestamp in whole minutes; {count} is 1 to 59",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{count} h ago",
+  "@timeHoursAgo": {
+    "description": "Relative timestamp in whole hours; {count} is 1 to 23",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "{count} d ago",
+  "@timeDaysAgo": {
+    "description": "Relative timestamp in whole days; {count} is 1 or more",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "videosEmpty": "No videos have been added yet.",
+  "@videosEmpty": {
+    "description": "Empty state on the Videos list before any video has been published."
+  },
+  "videosUntitled": "Untitled recording",
+  "@videosUntitled": {
+    "description": "Fallback row title when a video was saved with no readable title in any language. Should be rare - English is required in the editor."
+  },
+  "videosWatchAction": "Watch on YouTube",
+  "@videosWatchAction": {
+    "description": "Chip on each Videos row. It states the consequence of tapping - the member leaves this app for YouTube."
+  },
+  "videosNoApp": "No app on this device can open YouTube.",
+  "@videosNoApp": {
+    "description": "Shown when the hand-off finds neither the YouTube app nor a browser (FR-192). Never fail silently."
+  },
+  "videosNeedConnection": "You need a connection to watch.",
+  "@videosNeedConnection": {
+    "description": "Shown when a video is tapped while the list is being served from the offline cache."
+  },
+  "videosLoadFailed": "The video list could not be loaded. Check your connection and try again.",
+  "@videosLoadFailed": {
+    "description": "Error state on the Videos list. Names the next step, never the exception."
+  },
+  "videosOfflineNotice": "You are offline. Showing the videos saved on this device.",
+  "@videosOfflineNotice": {
+    "description": "Banner above the Videos list when Firestore answered from its cache."
+  },
+  "videosHandoffNotice": "Videos open in the YouTube app. Pictures on this page are loaded from Google.",
+  "@videosHandoffNotice": {
+    "description": "Quiet footnote under the Videos list. The hand-off and the third-party thumbnail fetch are both itemised in the privacy notice; this states them where they happen."
+  },
+  "adminVideosExplains": "Paste a link from the Anjuman YouTube channel. Members see the picture and tap to watch in YouTube.",
+  "@adminVideosExplains": {
+    "description": "Subtitle of the admin Videos editor."
+  },
+  "adminNewVideo": "Add a video",
+  "@adminNewVideo": {
+    "description": "Button that opens a blank video entry in the admin Videos editor."
+  },
+  "adminEditVideo": "Edit video",
+  "@adminEditVideo": {
+    "description": "Title of the admin screen for an existing video entry."
+  },
+  "adminEmptyVideos": "No videos yet. Add the first recording from the channel.",
+  "@adminEmptyVideos": {
+    "description": "Empty state in the admin Videos list."
+  },
+  "adminVideosScanLimit": "This list covers the most recent albums only. A video filed in an older gallery album may not appear here.",
+  "@adminVideosScanLimit": {
+    "description": "Shown in the admin Videos list when the album scan hit its ceiling, so the list may be incomplete."
+  },
+  "adminVideoInAlbum": "In a gallery album",
+  "@adminVideoInAlbum": {
+    "description": "Badge on an admin Videos row whose parent album holds other content, so its visibility is not this screen to change."
+  },
+  "adminFieldVideoLink": "YouTube link or video ID",
+  "@adminFieldVideoLink": {
+    "description": "Field label for the pasted YouTube address in the admin Videos editor."
+  },
+  "adminVideoLinkHelper": "Paste the address from the YouTube Share menu. Watch, youtu.be, Shorts and embed links all work.",
+  "@adminVideoLinkHelper": {
+    "description": "Helper under the YouTube link field. Names the link shapes the editor accepts."
+  },
+  "adminErrVideoLink": "That is not a YouTube link. Open the video in YouTube, tap Share, copy the link and paste it here.",
+  "@adminErrVideoLink": {
+    "description": "Error under the YouTube link field when no video ID could be parsed. Names the fix, not the fault."
+  },
+  "adminVideoIdLabel": "Video ID",
+  "@adminVideoIdLabel": {
+    "description": "Overline above the parsed 11-character YouTube ID in the admin Videos editor."
+  },
+  "adminVideoCheckPicture": "Check this is the right video before you publish it.",
+  "@adminVideoCheckPicture": {
+    "description": "Caption under the thumbnail preview. A deleted or private video still serves a picture, so the admin is the only check there is."
+  },
+  "adminVideoSharedAlbum": "This video sits in a gallery album with other items, so whether members see it is decided by that album in the Gallery. Deleting here removes only the video.",
+  "@adminVideoSharedAlbum": {
+    "description": "Replaces the publish and unpublish controls when the video does not own its album, and says where that switch actually lives."
+  },
+  "adminDeleteVideoExplains": "Deleting removes the video from the app. The recording on YouTube is not touched.",
+  "@adminDeleteVideoExplains": {
+    "description": "Sits above the hold-to-confirm delete control in the admin Videos editor."
+  },
+  "adminSectionCommittee": "Committee",
+  "@adminSectionCommittee": {
+    "description": "Overline on the admin portal card that opens Admin roles."
+  },
+  "adminRolesTitle": "Admin roles",
+  "@adminRolesTitle": {
+    "description": "Title of the screen where admins are listed, promoted and removed."
+  },
+  "adminRolesIntro": "Read the record first, then hold to confirm. This is the highest-privilege action in the app.",
+  "@adminRolesIntro": {
+    "description": "Standing note under the Admin roles title, from docs/14 section 9 and FR-353."
+  },
+  "adminRolesCountLabel": "Committee admins right now",
+  "@adminRolesCountLabel": {
+    "description": "Label above the live count of admins, shown before any change is attempted so the two-admin floor is visible in advance."
+  },
+  "adminRolesFloorNotice": "Two committee admins must exist at all times. The app refuses any change that would leave fewer, and there is no way around it.",
+  "@adminRolesFloorNotice": {
+    "description": "Invariant I1 stated plainly on screen, in the wording of docs/14 section 9."
+  },
+  "adminRolesKeepThree": "Keep three. With only two, one forgotten password or one person out of town stops the membership queue dead.",
+  "@adminRolesKeepThree": {
+    "description": "The recommendation from docs/14 section 9, shown while fewer than three admins exist."
+  },
+  "adminRolesCurrentTitle": "Current admins",
+  "@adminRolesCurrentTitle": {
+    "description": "Heading above the list of people who hold admin rights today."
+  },
+  "adminRolesYou": "You",
+  "@adminRolesYou": {
+    "description": "Marker on the roster row belonging to the signed-in admin."
+  },
+  "adminRolesSearchTitle": "Make somebody an admin",
+  "@adminRolesSearchTitle": {
+    "description": "Heading above the member search on the Admin roles screen."
+  },
+  "adminRolesSearchHint": "Name or email address",
+  "@adminRolesSearchHint": {
+    "description": "Placeholder inside the member search field."
+  },
+  "adminRolesSearchHelp": "Type at least two letters. A name matches from its beginning, and only in the script it was written in. An email address must be complete.",
+  "@adminRolesSearchHelp": {
+    "description": "States the real limits of admin member search (FR-399): users carry no search tokens, so it is exact-plus-prefix and never cross-script."
+  },
+  "adminRolesSearchPrompt": "Search for the member you want to make an admin. Only approved members can be made admins.",
+  "@adminRolesSearchPrompt": {
+    "description": "Resting state of the search area before anything is typed."
+  },
+  "adminRolesSearchEmpty": "Nobody matched that. Try the beginning of the name exactly as it was written on the application, or the full email address.",
+  "@adminRolesSearchEmpty": {
+    "description": "Empty state of the member search, which names the fix rather than only reporting the absence."
+  },
+  "adminRolesSearchError": "The search could not be run.",
+  "@adminRolesSearchError": {
+    "description": "Error state of the member search."
+  },
+  "adminRolesLoadError": "The list of admins could not be loaded.",
+  "@adminRolesLoadError": {
+    "description": "Error state of the current-admins list."
+  },
+  "adminRolesAlreadyAdmin": "Already an admin",
+  "@adminRolesAlreadyAdmin": {
+    "description": "Pill on a search result who already holds admin rights."
+  },
+  "adminMemberApproved": "Approved member",
+  "@adminMemberApproved": {
+    "description": "Pill on a search result whose membership application was approved."
+  },
+  "adminMemberRejected": "Application rejected",
+  "@adminMemberRejected": {
+    "description": "Pill on a search result whose membership application was not approved."
+  },
+  "adminRolesDeceased": "Recorded as deceased",
+  "@adminRolesDeceased": {
+    "description": "Pill on a member recorded as deceased; their record is retained as community history."
+  },
+  "adminRolesPromoteTitle": "Make an admin",
+  "@adminRolesPromoteTitle": {
+    "description": "Title of the screen that shows the full record before a promotion."
+  },
+  "adminRolesDemoteTitle": "Remove admin rights",
+  "@adminRolesDemoteTitle": {
+    "description": "Title of the screen that shows the full record before a demotion."
+  },
+  "adminRolesPromoteExplains": "An admin can approve and reject members, publish majalis, send a notification to everybody, and change the app settings. The Admin portal appears on their phone within about ten seconds, without them restarting the app.",
+  "@adminRolesPromoteExplains": {
+    "description": "The consequences of a promotion, including the ten-second claim docs/14 section 2 makes and the refreshTime heartbeat delivers."
+  },
+  "adminRolesDemoteExplains": "They lose the Admin portal at once. Their membership is untouched: they stay an approved member with the whole app.",
+  "@adminRolesDemoteExplains": {
+    "description": "The consequences of a demotion. Invariant I6 revokes refresh tokens, so the loss is immediate, and the membership is deliberately unaffected."
+  },
+  "adminRolesHoldToPromote": "Hold to make admin",
+  "@adminRolesHoldToPromote": {
+    "description": "Label on the hold-to-confirm control that grants admin rights."
+  },
+  "adminRolesHoldToDemote": "Hold to remove admin rights",
+  "@adminRolesHoldToDemote": {
+    "description": "Label on the hold-to-confirm control that removes admin rights."
+  },
+  "adminRolesReadFirst": "Read this record before you decide. Admin powers follow the person, not the phone.",
+  "@adminRolesReadFirst": {
+    "description": "Standing instruction above the record on the promote and demote screen (FR-353, docs/14 section 2)."
+  },
+  "adminRolesSelfNotice": "You cannot change your own admin rights. Ask another committee admin to do it.",
+  "@adminRolesSelfNotice": {
+    "description": "Invariants I2 and I3: the callable refuses target equal to caller in both directions. Shown before the attempt and again if a call is refused."
+  },
+  "adminRolesLastTwoNotice": "Only two admins remain, so neither of them can be removed. Make a third member an admin first.",
+  "@adminRolesLastTwoNotice": {
+    "description": "Invariant I1 stated on the demote screen while exactly two admins exist, so the refusal is understood before it happens."
+  },
+  "adminRolesNotApprovedNotice": "Only an approved member can be made an admin. Approve their application first.",
+  "@adminRolesNotApprovedNotice": {
+    "description": "Invariant I5, shown on a search result and on the promote screen for a member who is not approved."
+  },
+  "adminRolesDeceasedNotice": "This member is recorded as deceased. Their record is kept as community history and is not given admin rights.",
+  "@adminRolesDeceasedNotice": {
+    "description": "Why the promote control is withheld for a member marked deceased (FR-255)."
+  },
+  "adminRolesPromoted": "Done. Their Admin portal opens within about ten seconds.",
+  "@adminRolesPromoted": {
+    "description": "Confirmation after a successful promotion."
+  },
+  "adminRolesDemoted": "Done. Their Admin portal has closed.",
+  "@adminRolesDemoted": {
+    "description": "Confirmation after a successful demotion."
+  },
+  "adminRolesBack": "Back to admin roles",
+  "@adminRolesBack": {
+    "description": "Action that returns from the promote or demote screen to the roles list."
+  },
+  "adminRolesErrMinTwo": "Two committee admins must exist at all times. Make a third member an admin first, then try again.",
+  "@adminRolesErrMinTwo": {
+    "description": "The server refusal min_two_admins, in words an admin can act on."
+  },
+  "adminRolesErrNotApproved": "That member is not approved yet. Approve their application first, then make them an admin.",
+  "@adminRolesErrNotApproved": {
+    "description": "The server refusal target_not_approved, in words an admin can act on."
+  },
+  "adminRolesErrGeneric": "Nothing was changed. Code: {code}",
+  "@adminRolesErrGeneric": {
+    "description": "An unclassified failure of the role change. The code is shown verbatim because it is what an admin quotes to the developer.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSectionSettings": "Settings",
+  "@adminSectionSettings": {
+    "description": "Overline on the admin portal card that opens App settings."
+  },
+  "adminSettingsTitle": "App settings",
+  "@adminSettingsTitle": {
+    "description": "Title of the screen that edits config/app, config/donation and config/calendar."
+  },
+  "adminSettingsSubtitle": "The About text, the two links the app stores require, the donation details, and the Hijri offset.",
+  "@adminSettingsSubtitle": {
+    "description": "Subtitle under the App settings title, naming what the screen owns."
+  },
+  "adminSettingsAppCard": "About and links",
+  "@adminSettingsAppCard": {
+    "description": "Card that opens the config/app editor."
+  },
+  "adminSettingsAppCardDesc": "What members read on the About screen, how to reach the committee, and the privacy and deletion links.",
+  "@adminSettingsAppCardDesc": {
+    "description": "Description under the About and links card."
+  },
+  "adminSettingsDonationCard": "Donation details",
+  "@adminSettingsDonationCard": {
+    "description": "Card that opens the config/donation editor."
+  },
+  "adminSettingsDonationCardDesc": "The UPI ID, the name funds are received under, the registration number, and how donations are used.",
+  "@adminSettingsDonationCardDesc": {
+    "description": "Description under the Donation details card."
+  },
+  "adminSettingsCalendarCard": "Hijri calendar",
+  "@adminSettingsCalendarCard": {
+    "description": "Card that opens the config/calendar editor."
+  },
+  "adminSettingsCalendarCardDesc": "The one offset applied after the local moon sighting is announced.",
+  "@adminSettingsCalendarCardDesc": {
+    "description": "Description under the Hijri calendar card."
+  },
+  "adminSettingsLoadError": "The app settings could not be loaded.",
+  "@adminSettingsLoadError": {
+    "description": "Error state of the App settings hub."
+  },
+  "adminSettingsNotSetYet": "These settings have not been entered yet. Saving creates them for the first time.",
+  "@adminSettingsNotSetYet": {
+    "description": "Shown when the configuration document does not exist, so the admin is not told they are overwriting something that is not there."
+  },
+  "adminFieldAboutUs": "About the Anjuman",
+  "@adminFieldAboutUs": {
+    "description": "Trilingual field holding config/app aboutUs."
+  },
+  "adminAboutHelper": "What a member reads on the About screen.",
+  "@adminAboutHelper": {
+    "description": "Helper under the About field."
+  },
+  "adminFieldContact": "How to reach the committee",
+  "@adminFieldContact": {
+    "description": "Trilingual field holding config/app contact."
+  },
+  "adminContactHelper": "A number or an address a member can act on. For somebody still waiting for approval this is the only way to reach the committee.",
+  "@adminContactHelper": {
+    "description": "Helper under the contact field, from the open question in docs/14 about reaching members who are still waiting."
+  },
+  "adminFieldPrivacyUrl": "Privacy policy link",
+  "@adminFieldPrivacyUrl": {
+    "description": "Field holding config/app privacyPolicyUrl."
+  },
+  "adminFieldDeletionUrl": "Account deletion link",
+  "@adminFieldDeletionUrl": {
+    "description": "Field holding config/app deletionUrl."
+  },
+  "adminUrlsRequired": "Google and Apple both require these two links. Neither may be left empty.",
+  "@adminUrlsRequired": {
+    "description": "FR-342 and docs/14 section 11 rule 9, stated above the two link fields."
+  },
+  "adminErrUrlRequired": "This link cannot be empty. Both app stores require it.",
+  "@adminErrUrlRequired": {
+    "description": "Field error when a required store link is blank."
+  },
+  "adminErrUrlHttps": "Enter a full web address beginning with https.",
+  "@adminErrUrlHttps": {
+    "description": "Field error when a store link is not a valid https address."
+  },
+  "adminFieldMinVersion": "Minimum supported version",
+  "@adminFieldMinVersion": {
+    "description": "Field holding config/app minSupportedVersion, which drives the force-update gate."
+  },
+  "adminMinVersionExplains": "This locks every member on an older build out of the app entirely. Never change it without the developer.",
+  "@adminMinVersionExplains": {
+    "description": "FR-340 and docs/14 section 11 rule 8. Shown beside the field at all times, not only at the moment of saving."
+  },
+  "adminMinVersionChanged": "You are changing this from {from} to {to}. Every member whose app is older than {to} will be shut out until they install a new build.",
+  "@adminMinVersionChanged": {
+    "description": "The alarming confirmation FR-340 requires, naming both versions and the exact consequence.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "adminMinVersionConfirmLabel": "Type the new version to confirm",
+  "@adminMinVersionConfirmLabel": {
+    "description": "Label of the typed-confirmation field FR-340 requires in addition to hold-to-confirm."
+  },
+  "adminMinVersionConfirmHelper": "Type it exactly as you entered it above. Nothing is saved until the two match.",
+  "@adminMinVersionConfirmHelper": {
+    "description": "Helper under the typed-confirmation field."
+  },
+  "adminMinVersionHold": "Hold to lock out older versions",
+  "@adminMinVersionHold": {
+    "description": "Label on the hold-to-confirm control that saves a changed minimum supported version."
+  },
+  "adminErrVersionFormat": "Use three numbers separated by dots, for example 1.0.0",
+  "@adminErrVersionFormat": {
+    "description": "Field error when the minimum supported version is not a semver triple."
+  },
+  "adminFieldUpiId": "UPI ID",
+  "@adminFieldUpiId": {
+    "description": "Field holding config/donation upiId."
+  },
+  "adminFieldPayeeName": "Name funds are received under",
+  "@adminFieldPayeeName": {
+    "description": "Field holding config/donation payeeName, which store policy requires beside a donation QR."
+  },
+  "adminFieldRegistrationNumber": "Registration number",
+  "@adminFieldRegistrationNumber": {
+    "description": "Field holding config/donation registrationNumber."
+  },
+  "adminFieldDonationInstructions": "How donations are used",
+  "@adminFieldDonationInstructions": {
+    "description": "Trilingual field holding config/donation instructions."
+  },
+  "adminDonationIntegrityWarning": "Check the UPI ID character by character against the QR code before saving. A wrong UPI ID sends the donations of the community to somebody else.",
+  "@adminDonationIntegrityWarning": {
+    "description": "Threat T6 in docs/05 section 2, stated where the value is edited. The single most important sentence on the donation editor."
+  },
+  "adminDonationBundledNotice": "The QR code and the UPI ID that members see are built into the app itself. What you save here is the committee record; members see a change only in the next build the developer releases.",
+  "@adminDonationBundledNotice": {
+    "description": "Honest statement of where the donation screen reads its values from today, so an admin is never left believing an edit here reached members."
+  },
+  "adminDonationNoAmount": "There is no amount field and there never will be. A donation is voluntary and unlocks nothing in the app.",
+  "@adminDonationNoAmount": {
+    "description": "Restates the Phase 1 donation posture on the editor: QR and UPI details only, no gateway, no amount, no upi link."
+  },
+  "adminFieldQrAsset": "QR code shipped with the app",
+  "@adminFieldQrAsset": {
+    "description": "Read-only row naming the bundled QR asset the donation screen renders."
+  },
+  "adminDonationHold": "Hold to save the donation details",
+  "@adminDonationHold": {
+    "description": "Label on the hold-to-confirm control that saves config/donation."
+  },
+  "adminErrUpiId": "A UPI ID looks like name@bank. Check it against the QR code.",
+  "@adminErrUpiId": {
+    "description": "Field error when the UPI ID does not match the required shape (FR-335)."
+  },
+  "adminErrPayeeRequired": "The name funds are received under is required.",
+  "@adminErrPayeeRequired": {
+    "description": "Field error when payeeName is blank (FR-338)."
+  },
+  "adminErrRegistrationRequired": "The registration number is required. The stores ask for the legal name and its registration beside a donation QR.",
+  "@adminErrRegistrationRequired": {
+    "description": "Field error when registrationNumber is blank (FR-338)."
+  },
+  "adminFieldHijriOffset": "Hijri offset",
+  "@adminFieldHijriOffset": {
+    "description": "Field holding config/calendar hijriOffsetDays."
+  },
+  "adminHijriOffsetExplains": "After the local sighting is announced, this shifts every Hijri date the app worked out for itself. A date a committee member typed in is never touched.",
+  "@adminHijriOffsetExplains": {
+    "description": "FR-341 and docs/14 section 5.3: the offset applies to calculated dates only."
+  },
+  "adminHijriOffsetDrill": "Set this first on the night of the announcement, then open the Majalis list and check the next seven days one at a time.",
+  "@adminHijriOffsetDrill": {
+    "description": "The drill from docs/14 section 5.3, put where the admin needs it."
+  },
+  "adminHijriOffsetMinus2": "Two days earlier",
+  "@adminHijriOffsetMinus2": {
+    "description": "Hijri offset option for minus two days."
+  },
+  "adminHijriOffsetMinus1": "One day earlier",
+  "@adminHijriOffsetMinus1": {
+    "description": "Hijri offset option for minus one day."
+  },
+  "adminHijriOffsetZero": "No shift",
+  "@adminHijriOffsetZero": {
+    "description": "Hijri offset option for zero, the default."
+  },
+  "adminHijriOffsetPlus1": "One day later",
+  "@adminHijriOffsetPlus1": {
+    "description": "Hijri offset option for plus one day."
+  },
+  "adminHijriOffsetPlus2": "Two days later",
+  "@adminHijriOffsetPlus2": {
+    "description": "Hijri offset option for plus two days."
+  },
+  "pushPermissionTitle": "Shall we tell you when a majlis is announced?",
+  "@pushPermissionTitle": {
+    "description": "Heading of the notification permission sheet (NPM), shown at a moment of value and never at first launch"
+  },
+  "pushPermissionBody": "We will send a notification when the committee announces a majlis, when there is an announcement the community needs, and when your membership is decided. Nothing else, and never more than once a day during Muharram.",
+  "@pushPermissionBody": {
+    "description": "Body of the notification permission sheet. States exactly what is sent, and the Muharram ceiling the server enforces"
+  },
+  "pushPermissionAllow": "Allow notifications",
+  "@pushPermissionAllow": {
+    "description": "Primary button on the notification permission sheet; the only control that opens the OS dialog"
+  },
+  "pushPermissionNotNow": "Not now",
+  "@pushPermissionNotNow": {
+    "description": "Secondary button on the notification permission sheet; never opens the OS dialog"
+  },
+  "pushPermissionBlockedTitle": "Notifications are switched off",
+  "@pushPermissionBlockedTitle": {
+    "description": "Heading shown instead of the ask when the OS has already been refused and will not prompt again"
+  },
+  "pushPermissionBlockedBody": "Your phone will not ask again. You can switch them on in the phone Settings, under Apps, then this app, then Notifications.",
+  "@pushPermissionBlockedBody": {
+    "description": "Instructions for turning notifications on from system settings after a refusal"
+  },
+  "pushPermissionClose": "Close",
+  "@pushPermissionClose": {
+    "description": "Dismiss button on the notification sheet when there is nothing left to ask"
+  },
+  "pushApplicationApprovedTitle": "Your membership is approved",
+  "@pushApplicationApprovedTitle": {
+    "description": "Push title when the committee approves a membership. Mirrored in functions/src/notify.ts and asserted equal by functions/test/notify.test.ts"
+  },
+  "pushApplicationApprovedBody": "The committee has approved your application. The whole app is open to you now.",
+  "@pushApplicationApprovedBody": {
+    "description": "Push body when the committee approves a membership. Mirrored server-side"
+  },
+  "pushApplicationRejectedTitle": "The committee has reviewed your application",
+  "@pushApplicationRejectedTitle": {
+    "description": "Push title when the committee declines a membership. Deliberately neutral, because a lock screen is read by other people. Mirrored server-side"
+  },
+  "pushApplicationRejectedBody": "Open the app to read the committee decision. You can apply again.",
+  "@pushApplicationRejectedBody": {
+    "description": "Push body when the committee declines a membership. Mirrored server-side"
+  },
+  "adminNotifyMuharramCaveat": "During Muharram the app sends at most one notification a day, across every admin. If one has already gone out today this will publish quietly, and you will be told.",
+  "@adminNotifyMuharramCaveat": {
+    "description": "Caveat under the notify switch in the majlis and announcement editors, explaining the server-side daily ceiling (docs/14 section 6.2)"
+  },
+  "adminNotifySuppressedTitle": "Published, but no notification was sent",
+  "@adminNotifySuppressedTitle": {
+    "description": "Admin alert heading when the daily ceiling suppressed a notification"
+  },
+  "adminNotifySuppressedMuharram": "During Muharram the app sends at most one notification a day, and one has already gone out. The entry is live and members can see it. To notify, return it to draft and publish it again tomorrow.",
+  "@adminNotifySuppressedMuharram": {
+    "description": "Admin alert body when the Muharram one-a-day ceiling suppressed a notification"
+  },
+  "adminNotifySuppressedDaily": "Five notifications have already gone out today, which is the daily limit. The entry is live and members can see it. To notify, return it to draft and publish it again tomorrow.",
+  "@adminNotifySuppressedDaily": {
+    "description": "Admin alert body when the ordinary five-a-day ceiling suppressed a notification"
+  },
+  "galleryEmpty": "The gallery is empty for now.",
+  "@galleryEmpty": {
+    "description": "GAL empty state when no published album has any photographs (02 5.6)"
+  },
+  "galleryAlbumEmpty": "This album has no photographs yet.",
+  "@galleryAlbumEmpty": {
+    "description": "GAI empty state; normally unreachable because FR-180 hides empty albums"
+  },
+  "galleryLoadFailed": "The gallery could not be loaded. Check your connection and tap Retry.",
+  "@galleryLoadFailed": {
+    "description": "GAL and GAI error state; the sentence names the next action"
+  },
+  "galleryOffline": "You are offline. Only photographs already saved on this device are shown.",
+  "@galleryOffline": {
+    "description": "GAL offline notice, shown when Firestore answered this query from its cache"
+  },
+  "galleryUntitledAlbum": "Untitled album",
+  "@galleryUntitledAlbum": {
+    "description": "Fallback album name when every locale of the title resolves empty"
+  },
+  "galleryPhotoFailed": "This photograph did not load. Tap to try again.",
+  "@galleryPhotoFailed": {
+    "description": "Failed image tile in the gallery; tapping retries (02 5.6 error state)"
+  },
+  "galleryPhotoPosition": "{index} of {total}",
+  "@galleryPhotoPosition": {
+    "description": "GAV viewer counter, LTR-isolated and never mirrored (FR-183)",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "adminSectionGallery": "Gallery",
+  "@adminSectionGallery": {
+    "description": "Title of the ADG gallery editor and its card on the admin content hub"
+  },
+  "adminGallerySubtitle": "Albums of photographs from the Anjuman gatherings.",
+  "@adminGallerySubtitle": {
+    "description": "Subtitle under the gallery editor header"
+  },
+  "adminNewAlbum": "New album",
+  "@adminNewAlbum": {
+    "description": "Creates a gallery album; also the title of the editor for a new one"
+  },
+  "adminEditAlbum": "Edit album",
+  "@adminEditAlbum": {
+    "description": "Title of the album editor for an album that already exists"
+  },
+  "adminEmptyAlbums": "No albums yet. Create one, then add photographs to it.",
+  "@adminEmptyAlbums": {
+    "description": "Empty state of the admin album list"
+  },
+  "adminAlbumHiddenEmpty": "Published, but hidden from members until it has at least one photograph.",
+  "@adminAlbumHiddenEmpty": {
+    "description": "FR-180 said out loud on an album row, so an empty published album is not reported as a bug"
+  },
+  "adminFieldAlbumTitle": "Album title",
+  "@adminFieldAlbumTitle": {
+    "description": "Label of the trilingual album title field"
+  },
+  "adminSectionPhotographs": "Photographs",
+  "@adminSectionPhotographs": {
+    "description": "Overline above the photograph list inside an album"
+  },
+  "adminSaveAlbumFirst": "Save the album first. Photographs are stored under the album, so it needs to exist before they can be added.",
+  "@adminSaveAlbumFirst": {
+    "description": "Why the add-photographs control is unavailable until the album has been created"
+  },
+  "adminAddPhotographs": "Add photographs",
+  "@adminAddPhotographs": {
+    "description": "Opens the system photo picker (FR-325)"
+  },
+  "adminEmptyPhotographs": "No photographs yet. Twenty to forty good ones beat three hundred.",
+  "@adminEmptyPhotographs": {
+    "description": "Empty state inside an album, carrying the docs/14 7 guidance"
+  },
+  "adminReorderHint": "Press and hold a row, then drag it to change the order members see.",
+  "@adminReorderHint": {
+    "description": "How to reorder photographs; the order persists as sortOrder (AC-ADG-4)"
+  },
+  "adminPhotoConsentWarning": "Ask before publishing a recognisable photograph. Take particular care with photographs of women, and get permission from a parent for any photograph in which a child can be recognised.",
+  "@adminPhotoConsentWarning": {
+    "description": "docs/13 8 consent rule, shown on the album list and above the add-photographs control"
+  },
+  "adminChildPhotoWarning": "Children: permission from a parent first, and prefer crowd shots or distance. If you are unsure, leave the photograph out. There is always another one.",
+  "@adminChildPhotoWarning": {
+    "description": "docs/13 8 rule for photographs of children, shown directly above the publish control"
+  },
+  "adminChildNameWarning": "Never publish the name of a child, their school, or any other detail beside their picture. A caption reads children performing matam, never a name and an age.",
+  "@adminChildNameWarning": {
+    "description": "docs/13 8 caption rule, shown directly above the caption field"
+  },
+  "adminPhotoRemovalPromise": "If anybody asks for a photograph to be removed, take it down the same day, without argument and without asking why.",
+  "@adminPhotoRemovalPromise": {
+    "description": "docs/13 8 removal promise, shown above the publish control"
+  },
+  "adminPublishEmptyAlbum": "This album has no photographs, so members will not see it even once it is published. Add photographs first.",
+  "@adminPublishEmptyAlbum": {
+    "description": "Warning above the publish control when itemCount is zero (FR-180)"
+  },
+  "adminRecountExplains": "Use this if the photograph count looks wrong after an upload was interrupted. It counts the photographs again and corrects the number.",
+  "@adminRecountExplains": {
+    "description": "Explains the itemCount reconciliation action described in 04 7.4"
+  },
+  "adminRecountAction": "Recount photographs",
+  "@adminRecountAction": {
+    "description": "Reconciles itemCount with a count() aggregation"
+  },
+  "galleryPhotoCountNone": "No photographs",
+  "galleryPhotoCountOne": "1 photograph",
+  "galleryPhotoCountMany": "{count} photographs",
+  "adminRecounted": "Counted again: {photographs}",
+  "@galleryPhotoCountNone": {
+    "description": "Album count badge when itemCount is zero; chosen in Dart, not by ICU plural"
+  },
+  "@galleryPhotoCountOne": {
+    "description": "Album count badge for exactly one photograph"
+  },
+  "@galleryPhotoCountMany": {
+    "description": "Album count badge for two or more photographs",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@adminRecounted": {
+    "description": "Confirmation after a recount; {photographs} is the localised count phrase",
+    "placeholders": {
+      "photographs": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDeleteAlbumExplains": "An album can only be deleted once every photograph in it has been deleted. This cannot be undone.",
+  "@adminDeleteAlbumExplains": {
+    "description": "FR-327 stated before the album delete control"
+  },
+  "adminDeleteAlbumAction": "Delete this album",
+  "@adminDeleteAlbumAction": {
+    "description": "Hold-to-confirm label for deleting an album"
+  },
+  "adminAlbumNotEmpty": "Delete the photographs in this album first. An album is only removed once it is empty.",
+  "@adminAlbumNotEmpty": {
+    "description": "Refusal message when an album delete is attempted while items remain (FR-327)"
+  },
+  "adminUploadProgress": "{done} of {total} uploaded",
+  "@adminUploadProgress": {
+    "description": "Header of the per-file upload list (FR-326)",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "adminUploadStop": "Stop",
+  "@adminUploadStop": {
+    "description": "Stops the photographs that have not started uploading yet"
+  },
+  "adminUploadClear": "Clear",
+  "@adminUploadClear": {
+    "description": "Removes finished rows from the upload list"
+  },
+  "adminUploadsRunning": "Photographs are still uploading. Wait for them to finish, or stop them first.",
+  "@adminUploadsRunning": {
+    "description": "Why the album editor refuses to close while uploads are in flight"
+  },
+  "adminUploadTooLarge": "Still too large after compression. This looks like a scan or a poster rather than a photograph.",
+  "@adminUploadTooLarge": {
+    "description": "Per-file failure when the compressed image is still above the FR-277 2 MB ceiling"
+  },
+  "adminUploadUnreadable": "This file could not be read as a photograph. Use a JPEG, PNG or WebP image.",
+  "@adminUploadUnreadable": {
+    "description": "Per-file failure when neither Flutter nor the platform can decode the chosen file"
+  },
+  "adminUploadCancelled": "Stopped before it started. Tap Retry to add it.",
+  "@adminUploadCancelled": {
+    "description": "Per-file state after the admin stopped the queue"
+  },
+  "adminUploadFailed": "This photograph did not upload. The others are saved; tap Retry for this one.",
+  "@adminUploadFailed": {
+    "description": "Per-file failure fallback; FR-326 requires the batch to survive one failure"
+  },
+  "adminPickerFailed": "The photo picker could not be opened. Try again, or restart the app.",
+  "@adminPickerFailed": {
+    "description": "Shown when the system photo picker itself fails to open"
+  },
+  "adminNoCaption": "No caption",
+  "@adminNoCaption": {
+    "description": "Placeholder on a photograph row that has no caption in any locale"
+  },
+  "adminCoverLabel": "Cover",
+  "@adminCoverLabel": {
+    "description": "Pill on the photograph that is the album cover"
+  },
+  "adminCoverExplains": "The cover is the photograph members see on the album card.",
+  "@adminCoverExplains": {
+    "description": "Explains what setting a cover does"
+  },
+  "adminSetCoverAction": "Set as cover",
+  "@adminSetCoverAction": {
+    "description": "Points the album coverUrl at this photograph"
+  },
+  "adminClearCoverAction": "Remove as cover",
+  "@adminClearCoverAction": {
+    "description": "Clears the album coverUrl"
+  },
+  "adminFieldCaption": "Caption",
+  "@adminFieldCaption": {
+    "description": "Label of the trilingual caption field on a photograph"
+  },
+  "adminEditPhotograph": "Photograph",
+  "@adminEditPhotograph": {
+    "description": "Title of the single-photograph editor"
+  },
+  "adminDeletePhotographExplains": "This removes the photograph from the album and from storage. It cannot be undone.",
+  "@adminDeletePhotographExplains": {
+    "description": "FR-327 stated before the photograph delete control"
+  },
+  "adminDeletePhotographAction": "Delete this photograph",
+  "@adminDeletePhotographAction": {
+    "description": "Hold-to-confirm label for deleting one photograph"
+  },
+  "pushPermissionDecisionTitle": "Shall we tell you when the committee decides?",
+  "@pushPermissionDecisionTitle": {
+    "description": "Heading of the notification permission sheet when it is offered to a member still waiting on the committee. A pending member cannot open Majalis, so the majlis wording would be a promise about a screen they cannot see"
+  },
+  "pushPermissionDecisionBody": "We will send one notification the moment your membership is decided, and after that only when a majlis or an announcement needs you. Nothing else, and never more than once a day during Muharram.",
+  "@pushPermissionDecisionBody": {
+    "description": "Body of the notification permission sheet for a member awaiting the committee decision"
+  },
+  "adminAlbumVideosOnly": "This album holds only videos. Manage them in Videos.",
+  "@adminAlbumVideosOnly": {
+    "description": "Empty state when an album contains only video items"
+  },
+  "adminAlbumHasVideos": "This album also holds videos. They are managed in Videos, not here.",
+  "@adminAlbumHasVideos": {
+    "description": "Notice when an album mixes photographs and videos"
   }
 }

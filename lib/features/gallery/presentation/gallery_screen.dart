@@ -1,199 +1,333 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/l10n/app_language.dart';
+import '../../../core/l10n/bidi.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
+import '../../../core/widgets/agq_button.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
-import '../../../theme/tokens/durations.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
+import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
+import '../../admin/data/localized_draft.dart';
+import '../data/gallery_models.dart';
+import '../data/gallery_repository.dart';
+import 'gallery_album_screen.dart';
+import 'gallery_photo.dart';
 
 /// `GAL` — the Gallery grid, the second tier-1 destination (ADR-0001).
 ///
-/// Ships with its designed empty state until admins publish albums; the dev
-/// flavour renders placeholder tiles so the grid rhythm is testable. Real
-/// albums arrive from the backend at the Day-3 gate.
-class GalleryScreen extends StatelessWidget {
+/// Reads the committee's real albums from Firestore: `status == 'published'`,
+/// newest first, 24 per page (FR-545). It ships no placeholder tiles and it
+/// invents nothing — a gallery of "our community" is the one place a
+/// generated stand-in could be mistaken for a photograph of a real person, so
+/// an empty gallery says it is empty.
+///
+/// **FR-180** — an album whose `itemCount` is 0 is hidden. An album is created
+/// before its photographs are uploaded, so publishing one early would put an
+/// empty room behind a door.
+class GalleryScreen extends ConsumerWidget {
   const GalleryScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    // AI PLACEHOLDER TILES REMOVED (client direction, 2026-08-14). The
-    // committee's own photographs arrive through the admin CMS; until then
-    // this ships its designed empty state in every flavour. Generated
-    // stand-ins in a gallery of "our community" are the one place a
-    // placeholder could be mistaken for a real photograph of a real person.
-    const placeholders = 0;
+    final albums = ref.watch(publishedAlbumsProvider);
 
-    // ignore: dead_code — the grid below is the shape real albums render in.
-    if (placeholders == 0) {
-      return SafeArea(
-        child: Center(
-          child: Padding(
-            padding: AGQInsets.cardHero,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.photo_library_outlined,
-                  size: 40,
-                  color: AGQColors.fgQuaternary,
+    return SafeArea(
+      bottom: false, // content rides beneath the floating nav
+      child: albums.when(
+        loading: () => const _GalleryPadding(child: GallerySkeletonGrid()),
+        error: (error, _) => _GalleryPadding(
+          child: galleryBackendMissing(error)
+              ? _GalleryMessage(
+                  icon: Icons.photo_library_outlined,
+                  message: l10n.galleryEmpty,
+                )
+              : _GalleryMessage(
+                  icon: Icons.cloud_off_outlined,
+                  message: l10n.galleryLoadFailed,
+                  actionLabel: l10n.actionRetry,
+                  onAction: () => ref.invalidate(publishedAlbumsProvider),
                 ),
-                const SizedBox(height: AGQSpacing.lg),
-                ScriptBody(
-                  text: l10n.emptyContentSoon,
-                  align: TextAlign.center,
-                ),
-              ],
+        ),
+        data: (state) => _AlbumGrid(state: state),
+      ),
+    );
+  }
+}
+
+class _AlbumGrid extends ConsumerWidget {
+  const _AlbumGrid({required this.state});
+
+  final GalleryListState<GalleryAlbum> state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final locale = galleryLocaleOf(ref.watch(localeControllerProvider));
+    // FR-180 — hidden client-side rather than in the query: Firestore cannot
+    // combine `status ==` with `itemCount >` without a second index, and the
+    // admin preview must still see its own empty album.
+    // photoCount, NOT itemCount: a video-only album (one is created per
+    // YouTube link) has itemCount 1 and no photographs, so filtering on
+    // itemCount drew a Gallery card that opened to "no photographs yet".
+    final visible = state.items.where((a) => a.photoCount > 0).toList();
+
+    if (visible.isEmpty) {
+      return _GalleryPadding(
+        child: Column(
+          children: [
+            if (state.fromCache) ...[
+              _OfflineNotice(message: l10n.galleryOffline),
+              const SizedBox(height: AGQSpacing.lg),
+            ],
+            _GalleryMessage(
+              icon: Icons.photo_library_outlined,
+              message: l10n.galleryEmpty,
             ),
-          ),
+          ],
         ),
       );
     }
 
-    return SafeArea(
-      bottom: false, // content rides beneath the floating nav
-      child: GridView.builder(
-        key: const PageStorageKey('gallery-grid'),
-        padding: AGQInsets.screen.add(
-          EdgeInsetsDirectional.only(
-            top: AGQSpacing.lg,
-            bottom:
-                MediaQuery.paddingOf(context).bottom +
-                AGQSpacing.bottomClearance,
-          ),
-        ),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: AGQSpacing.lg,
-          crossAxisSpacing: AGQSpacing.lg,
-          childAspectRatio: 1,
-        ),
-        itemCount: placeholders,
-        // Grid stagger radiates from the origin cell (07 §4: Euclidean
-        // distance × 40 ms; a 2-wide grid reduces to row+column).
-        itemBuilder: (context, i) => StaggerIn(
-          index: (i ~/ 2) + (i % 2),
-          lazy: i > 5,
-          onceId: 'gallery-$i',
-          child: PressableScale(
-            semanticLabel: '${l10n.navGallery} ${i + 1}',
-            onTap: () => Navigator.of(context).push(
-              PageRouteBuilder<void>(
-                opaque: false,
-                transitionDuration: AGQDur.reveal,
-                reverseTransitionDuration: AGQDur.sheetOut,
-                pageBuilder: (_, animation, _) => FadeTransition(
-                  opacity: animation,
-                  child: _GalleryViewer(index: i),
-                ),
-              ),
+    return CustomScrollView(
+      key: const PageStorageKey('gallery-grid'),
+      slivers: [
+        if (state.fromCache)
+          SliverPadding(
+            padding: AGQInsets.screen.add(
+              const EdgeInsetsDirectional.only(top: AGQSpacing.lg),
             ),
-            child: Hero(
-              tag: 'gallery-$i',
-              child: _GalleryTile(index: i),
+            sliver: SliverToBoxAdapter(
+              child: _OfflineNotice(message: l10n.galleryOffline),
             ),
           ),
+        SliverPadding(
+          padding: AGQInsets.screen.add(
+            EdgeInsetsDirectional.only(
+              top: AGQSpacing.lg,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AGQSpacing.bottomClearance,
+            ),
+          ),
+          sliver: SliverGrid.builder(
+            gridDelegate: galleryGridDelegate,
+            itemCount: visible.length,
+            itemBuilder: (context, i) {
+              final album = visible[i];
+              return StaggerIn(
+                // Grid stagger radiates from the origin cell (`07 §4`:
+                // Euclidean distance x 40 ms; a 2-wide grid reduces to
+                // row + column).
+                index: (i ~/ 2) + (i % 2),
+                lazy: i > 5,
+                onceId: 'gallery-album-${album.id}',
+                child: _AlbumCard(album: album, locale: locale),
+              );
+            },
+          ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _GalleryTile extends StatelessWidget {
-  const _GalleryTile({required this.index, this.fit = BoxFit.cover});
+/// One album card: the cover, a scrim solid for the first fifth from the
+/// bottom, the localised title, and the count in `numeralOrnament`.
+class _AlbumCard extends StatelessWidget {
+  const _AlbumCard({required this.album, required this.locale});
 
-  final int index;
-
-  /// `cover` fills the grid cell; the viewer passes `contain` so the whole
-  /// photograph is visible.
-  final BoxFit fit;
+  final GalleryAlbum album;
+  final AdminLocale locale;
 
   @override
   Widget build(BuildContext context) {
-    final n = (index % 6) + 1;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: index.isEven ? AGQColors.surface3 : AGQColors.surface2,
-        borderRadius: BorderRadius.circular(AGQRadii.card),
-        border: Border.all(color: AGQColors.hairline),
-      ),
-      alignment: Alignment.center,
-      // Photo slot gallery_0N.jpg (docs/IMAGE-PROMPTS.md); placeholder tile
-      // until the file exists. Real album photos replace these via backend.
-      child: Image.asset(
-        'assets/images/gallery_0$n.jpg',
-        fit: fit,
-        width: double.infinity,
-        height: double.infinity,
-        errorBuilder: (_, _, _) => const Icon(
-          Icons.image_outlined,
-          size: 32,
-          color: AGQColors.fgQuaternary,
+    final l10n = AppLocalizations.of(context);
+    final title = album.title.resolve(locale) ?? l10n.galleryUntitledAlbum;
+    return PressableScale(
+      semanticLabel: '$title, ${galleryPhotoCountLabel(l10n, album.itemCount)}',
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => GalleryAlbumScreen(album: album),
         ),
       ),
-    );
-  }
-}
-
-/// Full-screen viewer: shared-element flight in, pinch/scroll zoom, tap to
-/// dismiss. With real albums the tile's photo rides this same Hero.
-class _GalleryViewer extends StatelessWidget {
-  const _GalleryViewer({required this.index});
-
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AGQColors.scrimViewer,
-      body: GestureDetector(
-        // Opaque, not deferToChild: the black around the photo must dismiss
-        // too, or the only way out is to land on the image itself.
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.of(context).pop(),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AGQColors.surface2,
+          borderRadius: BorderRadius.circular(AGQRadii.card),
+          border: Border.all(color: AGQColors.hairline),
+        ),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Center(
-              // The zoom sits OUTSIDE the Hero: a mid-zoom pop would
-              // otherwise flight a 4x-scaled child back into a small tile.
-              child: InteractiveViewer(
-                maxScale: 4,
-                child: Hero(
-                  tag: 'gallery-$index',
-                  // contain, not cover: the viewer is where a photo is seen
-                  // whole. Portrait album shots lose a fifth of their frame
-                  // to a square crop otherwise.
-                  child: _GalleryTile(index: index, fit: BoxFit.contain),
+            // The cover is a Hero into the album screen's own header, so the
+            // photograph the finger touched is the photograph that arrives.
+            Hero(
+              tag: 'gallery-album-${album.id}',
+              child: GalleryPhoto(
+                url: album.coverUrl,
+                decodeWidth: MediaQuery.sizeOf(context).width / 2,
+              ),
+            ),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [AGQColors.scrimViewer, AGQColors.transparent],
+                    stops: [0, 0.55],
+                  ),
                 ),
               ),
             ),
-            // Tap-anywhere dismisses, but the affordance must be visible:
-            // an explicit close, mirrored to the reading direction.
             PositionedDirectional(
-              top: 0,
               start: 0,
-              child: SafeArea(
-                child: PressableScale(
-                  semanticLabel: MaterialLocalizations.of(
-                    context,
-                  ).closeButtonLabel,
-                  onTap: () => Navigator.of(context).pop(),
-                  child: const SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Center(
-                      child: Icon(Icons.close, color: AGQColors.fg),
+              end: 0,
+              bottom: 0,
+              child: Padding(
+                padding: AGQInsets.cardCompact,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ScriptBody(
+                      text: title,
+                      latinStyle: AGQTypography.h3,
+                      color: AGQColors.fg,
+                      align: TextAlign.start,
                     ),
-                  ),
+                    const SizedBox(height: AGQSpacing.xxs),
+                    // A count is a technical run: isolated so an Urdu title
+                    // above it cannot reorder it, tabular so it does not
+                    // jitter (`06 §9.4` rule 4).
+                    Text(
+                      AgqBidi.isolate(
+                        galleryPhotoCountLabel(l10n, album.itemCount),
+                      ),
+                      style: AGQTypography.numeralOrnament.copyWith(
+                        color: AGQColors.fgSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Screen gutters plus the floating-nav clearance, shared by every non-grid
+/// state so the empty and error panels sit exactly where the grid would.
+class _GalleryPadding extends StatelessWidget {
+  const _GalleryPadding({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: AGQInsets.screen.add(
+      EdgeInsetsDirectional.only(
+        top: AGQSpacing.lg,
+        bottom:
+            MediaQuery.paddingOf(context).bottom + AGQSpacing.bottomClearance,
+      ),
+    ),
+    child: child,
+  );
+}
+
+/// The designed empty / error state. A spinner alone is not a state, and
+/// neither is a blank screen (contract §6).
+class _GalleryMessage extends StatelessWidget {
+  const _GalleryMessage({
+    required this.icon,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = actionLabel;
+    final action = onAction;
+    return Container(
+      width: double.infinity,
+      padding: AGQInsets.cardHero,
+      decoration: BoxDecoration(
+        color: AGQColors.surface2,
+        borderRadius: BorderRadius.circular(AGQRadii.card),
+        border: Border.all(color: AGQColors.hairline),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 32, color: AGQColors.fgQuaternary),
+          const SizedBox(height: AGQSpacing.lg),
+          ScriptBody(
+            text: message,
+            color: AGQColors.fgSecondary,
+            align: TextAlign.center,
+          ),
+          if (label != null && action != null) ...[
+            const SizedBox(height: AGQSpacing.xl),
+            AgqButton.secondary(label: label, onTap: action),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Firestore answered from its own cache, so the photographs on screen are
+/// the ones already on this device. Said plainly rather than left to be
+/// discovered one broken tile at a time.
+class _OfflineNotice extends StatelessWidget {
+  const _OfflineNotice({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: AGQInsets.cardCompact,
+      decoration: BoxDecoration(
+        color: AGQColors.surface2,
+        borderRadius: BorderRadius.circular(AGQRadii.chip),
+        border: Border.all(color: AGQColors.hairline),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.cloud_off_outlined,
+            size: 20,
+            color: AGQColors.fgTertiary,
+          ),
+          const SizedBox(width: AGQSpacing.md),
+          Expanded(
+            child: ScriptBody(
+              text: message,
+              latinStyle: AGQTypography.bodySm,
+              color: AGQColors.fgTertiary,
+              align: TextAlign.start,
+            ),
+          ),
+        ],
       ),
     );
   }

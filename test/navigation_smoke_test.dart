@@ -122,7 +122,11 @@ void main() {
     await tester.tap(navLabel(l10n.navHome));
     await beat();
     for (final label in [l10n.notificationsTitle, l10n.moreDonation]) {
-      await pushAndReturn(find.bySemanticsLabel(label), label);
+      // `.first`: Home now carries the Free-resources tiles and the quick
+      // rows for EVERY tier, so a label such as Donation legitimately appears
+      // twice — once as the header glyph plate and once as a labelled row.
+      // The header plate is first in tree order.
+      await pushAndReturn(find.bySemanticsLabel(label).first, label);
     }
 
     // ── Every pushed screen in More must offer the back chevron ──
@@ -136,11 +140,18 @@ void main() {
     // (2026-08-14): the committee's own photographs and programme arrive
     // through the admin CMS. Both must show their designed empty state
     // rather than a broken or blank screen.
-    for (final tab in [l10n.navGallery, l10n.navMajalis]) {
+    //
+    // Both now read from Firestore, and this harness has no Firebase app at
+    // all — so each renders the empty state it was designed to render when
+    // there is nothing to show.
+    for (final (tab, empty) in [
+      (l10n.navMajalis, l10n.emptyContentSoon),
+      (l10n.navGallery, l10n.galleryEmpty),
+    ]) {
       await tester.tap(navLabel(tab));
       await beat();
       expect(
-        find.text(l10n.emptyContentSoon),
+        find.text(empty),
         findsWidgets,
         reason: '$tab must show its designed empty state, not nothing',
       );

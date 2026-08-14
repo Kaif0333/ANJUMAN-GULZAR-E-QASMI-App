@@ -11,6 +11,7 @@ import 'firebase_options_dev.dart' as dev;
 import 'firebase_options_prod.dart' as prod;
 import 'core/perf/perf.dart';
 import 'core/prefs/prefs.dart';
+import 'core/security/app_check.dart';
 import 'core/shaders/shader_cache.dart';
 import 'theme/nastaliq_metrics.dart';
 import 'theme/tokens/colors.dart';
@@ -27,7 +28,7 @@ import 'ui/ui.dart';
 ///   5. Register bundled-font licences (OFL requires the notice to ship).
 ///   6. Classify the device tier and arm the jank watchdog.
 ///   7. Probe the Nastaliq natural line-height (never hardcoded — 06 §11.2).
-///   8. Firebase/backend, App Check, server-time offset.    [Day 2-3]
+///   8. Firebase/backend, then App Check. Server-time offset.  [Day 2-3]
 ///   9. runApp.
 Future<void> bootstrap(Flavor flavor) async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
@@ -99,6 +100,21 @@ Future<void> bootstrap(Flavor flavor) async {
   // still reach the Noha library and the Gallery, which are bundled assets.
   // A backend that cannot start is a degraded app, never a dead one.
   await _initFirebase(flavor);
+
+  // App Check — STAGE 1 ONLY of the four-stage rollout in docs/05-SECURITY.md
+  // §7: integrate (1) -> monitor with everything unenforced (2) -> flip the
+  // services one per day (3) -> enforceAppCheck on the callables, last (4).
+  // We are moving 0 -> 1. This call mints tokens so the console has something
+  // to count; it ENFORCES NOTHING, and nothing may be enforced — not a
+  // service in the console, not a callable — until stage 2 has shown >= 98 %
+  // verified requests for 7 consecutive days.
+  //
+  // Non-fatal on exactly the same terms as Firebase above, and for the same
+  // reason: an attestation that cannot be obtained must never come between a
+  // member and the Noha library. See lib/core/security/app_check.dart, whose
+  // closing block records what the sideloaded event APK will do to those
+  // monitoring numbers.
+  await AppCheck.activate();
 
   runApp(
     ProviderScope(

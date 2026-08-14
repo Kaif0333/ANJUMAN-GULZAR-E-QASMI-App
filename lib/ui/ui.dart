@@ -30,6 +30,17 @@ library;
 export 'package:flutter/material.dart'
     hide Card, Chip, ListTile, Divider, Colors, Theme;
 
+/// ONE Cupertino symbol, and mechanically required.
+///
+/// `material.dart` does not re-export `CupertinoLocalizations`, and
+/// `flutter_localizations` exports only `GlobalCupertinoLocalizations`. A
+/// delegate has to name the exact type it serves — `Localizations` resolves
+/// per `delegate.type` — so `lib/core/l10n` cannot give Roman Urdu Latin
+/// Cupertino chrome without this name in scope. Kept here rather than letting
+/// one file import `package:flutter/cupertino.dart` directly, which is the
+/// whole point of the barrel (ADR-0010).
+export 'package:flutter/cupertino.dart' show CupertinoLocalizations;
+
 /// Selected `services` symbols. Kept to an explicit allow-list so the surface
 /// stays reviewable rather than becoming a second unbounded barrel.
 export 'package:flutter/services.dart'

@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:ui' show FragmentShader;
 
 import 'package:animations/animations.dart'
@@ -8,14 +9,19 @@ import '../../../core/app_restart.dart';
 import '../../../core/auth/auth_state.dart';
 import '../../../core/env/flavor.dart';
 import '../../../core/l10n/app_language.dart';
+import '../../../core/l10n/localized_text.dart';
 import '../../../core/prefs/prefs.dart';
 import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
+import '../../../core/notifications/push_controller.dart';
+import '../../../core/notifications/push_intent.dart';
+import '../../../core/notifications/push_permission_sheet.dart';
 import '../../../core/shaders/shader_cache.dart';
 import '../../../core/widgets/agq_button.dart';
 import '../../../core/widgets/atmosphere.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/locked_feature_sheet.dart';
 import '../../../core/widgets/sanad_frame.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/agq_tokens.dart';
@@ -30,8 +36,11 @@ import '../../admin/presentation/admin_portal_screen.dart';
 import '../../committee/presentation/committee_screen.dart';
 import '../../donation/presentation/donation_screen.dart';
 import '../../gallery/presentation/gallery_screen.dart';
-import '../../majalis/data/seed_majalis.dart';
+import '../../majalis/data/majalis_repository.dart';
+import '../../majalis/domain/majlis.dart';
 import '../../majalis/presentation/majalis_screen.dart';
+import '../../majalis/presentation/majlis_detail_screen.dart';
+import '../../notifications/data/notifications_repository.dart';
 import '../../nohas/presentation/noha_library_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../videos/presentation/videos_screen.dart';
@@ -65,41 +74,78 @@ class _AppShellState extends ConsumerState<AppShell> {
       return; // the selection does not move
     }
     setState(() => _index = i);
+
+    // FR-041 — the notification permission is asked at a moment of VALUE and
+    // never at first launch. Opening Majalis is that moment: the member is
+    // looking at the programme a notification would be about. Android 13+
+    // shows the runtime dialog exactly once for the life of the install, so
+    // where it is spent matters more than almost anything else here.
+    if (i == 1) {
+      unawaited(
+        PushPermissionSheet.maybeShow(context, ref, moment: PushMoment.majalis),
+      );
+    }
   }
 
-  void _showLockedSheet() {
-    final l10n = AppLocalizations.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (context) => Padding(
-        padding: AGQInsets.cardHero,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.lock_outline,
-              size: 32,
-              color: AGQColors.fgTertiary,
-            ),
-            const SizedBox(height: AGQSpacing.lg),
-            Text(
-              l10n.lockedFeatureTitle,
-              textAlign: TextAlign.center,
-              style: AGQTypography.h3.copyWith(color: AGQColors.fg),
-            ),
-            const SizedBox(height: AGQSpacing.sm),
-            Text(
-              l10n.lockedFeatureBody,
-              textAlign: TextAlign.center,
-              style: AGQTypography.bodySm.copyWith(
-                color: AGQColors.fgSecondary,
-              ),
-            ),
-            const SizedBox(height: AGQSpacing.lg),
-            _PendingChip(label: l10n.statusPending),
-            const SizedBox(height: AGQSpacing.sm),
-          ],
-        ),
+  /// A validated notification tap. The shell is the only place that knows both
+  /// the tier and the navigator, so it owns every routing decision (FR-240).
+  ///
+  /// A gated target for a member who is not approved lands on Home and opens
+  /// the locked sheet (FR-044) — never an error, never a dead end.
+  void _actOnPushIntent(PushIntent intent) {
+    ref.read(pendingPushIntentProvider.notifier).consume();
+    final approved = ref.read(authTierProvider).isApproved;
+
+    switch (intent.type) {
+      case PushType.event:
+        if (!approved) {
+          setState(() => _index = 0);
+          _showLockedSheet();
+          return;
+        }
+        final id = intent.refId;
+        if (id != null) _openMajlisFromNotification(context, id);
+      case PushType.announcement:
+        // Announcements surface on Home. There is no standalone announcement
+        // route in Phase 1, and inventing one for a tap target would be a
+        // screen nothing else in the app can reach.
+        if (!approved) {
+          setState(() => _index = 0);
+          _showLockedSheet();
+          return;
+        }
+        setState(() => _index = 0);
+      case PushType.application:
+        // The status card. Reachable by every tier, which is the point.
+        setState(() => _index = 0);
+      case PushType.system:
+        // A feed-only message with no destination of its own — the feed is
+        // where it can actually be read.
+        setState(() => _index = 0);
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                NotificationsScreen(onOpenMajlis: _openMajlisFromNotification),
+          ),
+        );
+    }
+  }
+
+  /// The one door every gated tap goes through — nav pills, More rows, Home
+  /// quick rows, and a notification whose target this member cannot open yet.
+  void _showLockedSheet() => showLockedFeatureSheet(context);
+
+  /// FR-240 — a notification pointing at a majlis. Approved members get the
+  /// detail screen; everyone else gets the locked sheet, never an error and
+  /// never a blank push.
+  void _openMajlisFromNotification(BuildContext origin, String majlisId) {
+    if (!ref.read(authTierProvider).isApproved) {
+      showLockedFeatureSheet(origin);
+      return;
+    }
+    Navigator.of(origin).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MajlisDetailScreen(majlisId: majlisId),
       ),
     );
   }
@@ -115,6 +161,27 @@ class _AppShellState extends ConsumerState<AppShell> {
         setState(() => _ceremony = true);
       }
     });
+
+    // A notification tap. `PushHost` validates the payload and parks the
+    // intent; the shell is what can actually navigate. Parking it rather than
+    // calling straight through is what makes a tap from a TERMINATED app work
+    // — the intent exists before this widget does, so it is read here as well
+    // as listened for.
+    ref.listen(pendingPushIntentProvider, (_, next) {
+      if (next != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _actOnPushIntent(next);
+        });
+      }
+    });
+    final parked = ref.read(pendingPushIntentProvider);
+    if (parked != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ref.read(pendingPushIntentProvider) != null) {
+          _actOnPushIntent(parked);
+        }
+      });
+    }
 
     final pages = [
       const _HomeTab(),
@@ -354,7 +421,7 @@ class _HomeTab extends ConsumerWidget {
               duration: AGQDur.emphasised,
               onceId: 'home-status',
               child: approved
-                  ? const _ContentSoonCard()
+                  ? const _NextMajlisCard()
                   : _EmberStatusCard(rejected: auth == AppAuthState.rejected),
             ),
             if (!approved) ...[
@@ -364,28 +431,34 @@ class _HomeTab extends ConsumerWidget {
                 onceId: 'home-banner',
                 child: const _BannerCard(),
               ),
-              const SizedBox(height: AGQSpacing.section),
-              StaggerIn(
-                index: 7,
-                onceId: 'home-resources-title',
-                child: Text(
-                  l10n.freeResources,
-                  style: AGQTypography.h2.copyWith(color: AGQColors.fg),
-                ),
-              ),
-              const SizedBox(height: AGQSpacing.lg),
-              StaggerIn(
-                index: 8,
-                onceId: 'home-tiles',
-                child: const _ResourceTiles(),
-              ),
-              const SizedBox(height: AGQSpacing.section),
-              StaggerIn(
-                index: 9,
-                onceId: 'home-quick',
-                child: const _QuickRows(),
-              ),
             ],
+            // Blocks 3-6 of the approved composition and blocks 3-5 of the
+            // pending one are the SAME two blocks: what is open to you now,
+            // and the two things members reach for between majalis. They
+            // render for every tier and each row carries its own gate, so a
+            // member always sees what membership brings (FR-260) and an
+            // approved member is never sent through More for a donation QR.
+            const SizedBox(height: AGQSpacing.section),
+            StaggerIn(
+              index: 7,
+              onceId: 'home-resources-title',
+              child: Text(
+                l10n.freeResources,
+                style: AGQTypography.h2.copyWith(color: AGQColors.fg),
+              ),
+            ),
+            const SizedBox(height: AGQSpacing.lg),
+            StaggerIn(
+              index: 8,
+              onceId: 'home-tiles',
+              child: const _ResourceTiles(),
+            ),
+            const SizedBox(height: AGQSpacing.section),
+            StaggerIn(
+              index: 9,
+              onceId: 'home-quick',
+              child: const _QuickRows(),
+            ),
           ],
         ),
       ),
@@ -504,31 +577,58 @@ class _HomeActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final locked = !ref.watch(authTierProvider).isApproved;
+    // FR-243 — a single dot on the Home bell is the ONLY unread indicator in
+    // the product. No count, anywhere.
+    final unread = ref.watch(hasUnreadNotificationsProvider).value ?? false;
 
     Widget plate({
       required IconData icon,
       required String label,
       required VoidCallback onTap,
       bool isLocked = false,
+      bool dot = false,
     }) {
       return PressableScale(
         semanticLabel: label,
         onTap: onTap,
-        child: Container(
+        child: SizedBox(
           width: AGQSpacing.tapTarget,
           height: AGQSpacing.tapTarget,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AGQColors.surface2,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isLocked ? AGQColors.hairline : AGQColors.hairlineStrong,
-            ),
-          ),
-          child: Icon(
-            icon,
-            size: 20,
-            color: isLocked ? AGQColors.fgTertiary : AGQColors.fg,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AGQColors.surface2,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isLocked
+                          ? AGQColors.hairline
+                          : AGQColors.hairlineStrong,
+                    ),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: isLocked ? AGQColors.fgTertiary : AGQColors.fg,
+                  ),
+                ),
+              ),
+              if (dot)
+                PositionedDirectional(
+                  top: AGQSpacing.md,
+                  end: AGQSpacing.md,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AGQColors.red400,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       );
@@ -540,11 +640,32 @@ class _HomeActions extends ConsumerWidget {
         plate(
           icon: Icons.notifications_none,
           label: l10n.notificationsTitle,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const NotificationsScreen(),
-            ),
-          ),
+          dot: unread,
+          onTap: () {
+            final shell = context.findAncestorStateOfType<_AppShellState>()!;
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => NotificationsScreen(
+                  // The shell is the only place that knows both the tier and
+                  // the navigator, so it owns the routing decision (FR-240).
+                  onOpenMajlis: shell._openMajlisFromNotification,
+                ),
+              ),
+            );
+            // FR-041, the second moment of value — and the one that matters
+            // most to a member still waiting. A pending member cannot open
+            // Majalis, so without this they would never be asked, and the one
+            // notification they are actually waiting for — the committee
+            // decision — could never reach their phone. Opening their own
+            // notification history is exactly when the offer makes sense.
+            unawaited(
+              PushPermissionSheet.maybeShow(
+                context,
+                ref,
+                moment: PushMoment.decision,
+              ),
+            );
+          },
         ),
         const SizedBox(width: AGQSpacing.sm),
         plate(
@@ -631,17 +752,23 @@ class _QuickRows extends ConsumerWidget {
   }
 }
 
-/// Approved home: the next majlis leads — departure-board countdown over
-/// the perspective cover-flow of the coming programme. Falls back to the
-/// quiet empty card until content exists. ZERO infinite animations here —
-/// the countdown ticks, it does not loop (07 §1).
-class _ContentSoonCard extends StatelessWidget {
-  const _ContentSoonCard();
+/// Approved home, block 2 and block 4: the next majlis leads — a
+/// departure-board countdown against the committee's REAL `events.startAt` —
+/// over the perspective cover-flow of the coming programme.
+///
+/// Falls back to the designed empty card while the committee has entered
+/// nothing, which on launch day is the state this screen opens in. ZERO
+/// infinite animations here — the countdown ticks, it does not loop (07 §1).
+class _NextMajlisCard extends ConsumerWidget {
+  const _NextMajlisCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final majalis = seedMajalis();
+    final language = contentLanguageOf(context);
+    final async = ref.watch(upcomingMajalisProvider);
+    final majalis = async.value?.items ?? const <Majlis>[];
+
     if (majalis.isEmpty) {
       return Container(
         padding: AGQInsets.cardHero,
@@ -650,55 +777,86 @@ class _ContentSoonCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AGQRadii.cardLg),
           border: Border.all(color: AGQColors.hairline),
         ),
+        // "Still loading" must never render as "the Anjuman has no majalis":
+        // the empty copy waits for a real answer, and the card keeps its
+        // geometry so nothing jumps when the programme lands. With no backend
+        // on this host we cannot promise a notification either, so the copy
+        // falls back to the generic line.
         child: Text(
-          l10n.emptyContentSoon,
+          async.isLoading
+              ? ''
+              : (async.hasError || ref.watch(majalisRepositoryProvider) == null
+                    ? l10n.emptyContentSoon
+                    : l10n.majalisEmptyUpcoming),
           style: AGQTypography.body.copyWith(color: AGQColors.fgSecondary),
         ),
       );
     }
+
     final next = majalis.first;
+    final title = next.title.resolve(language);
     final tokens = AGQTokens.of(context);
+
+    void open(Majlis majlis) => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            MajlisDetailScreen(majlisId: majlis.id, initial: majlis),
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: AGQColors.surface2,
-            borderRadius: BorderRadius.circular(AGQRadii.cardLg),
-            border: Border.all(color: AGQColors.hairline),
-          ),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AGQRadii.cardLg),
-            border: const Border(
-              top: BorderSide(color: AGQColors.hairlineStrong),
+        PressableScale(
+          onTap: () => open(next),
+          child: Container(
+            width: double.infinity,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: AGQColors.surface2,
+              borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+              border: Border.all(color: AGQColors.hairline),
             ),
-          ),
-          child: SanadFrame(
-            emphasised: true,
-            child: Padding(
-              padding: AGQInsets.cardHero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Eyebrow(text: l10n.navMajalis),
-                  const SizedBox(height: AGQSpacing.md),
-                  Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Text(
-                      next.titleUr,
-                      maxLines: 1,
-                      overflow: TextOverflow.fade,
-                      softWrap: false,
-                      style: tokens.typography.urTitle.copyWith(
-                        color: AGQColors.fg,
-                      ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AGQRadii.cardLg),
+              border: const Border(
+                top: BorderSide(color: AGQColors.hairlineStrong),
+              ),
+            ),
+            child: SanadFrame(
+              emphasised: true,
+              child: Padding(
+                padding: AGQInsets.cardHero,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // A cancellation is stated on the card that leads Home —
+                    // the member must not have to open the detail to learn it.
+                    Eyebrow(
+                      text: next.cancelled
+                          ? l10n.majlisCancelledChip
+                          : l10n.navMajalis,
                     ),
-                  ),
-                  const SizedBox(height: AGQSpacing.lg),
-                  CountdownBoard(target: next.startAt),
-                ],
+                    const SizedBox(height: AGQSpacing.md),
+                    if (title != null)
+                      Directionality(
+                        textDirection: title.direction,
+                        child: Text(
+                          title.value,
+                          maxLines: 2,
+                          // Arabic script is never ellipsised (06 §9.3).
+                          overflow: TextOverflow.fade,
+                          style:
+                              (title.direction == TextDirection.rtl
+                                      ? tokens.typography.urTitle
+                                      : AGQTypography.h2)
+                                  .copyWith(color: AGQColors.fg),
+                        ),
+                      ),
+                    const SizedBox(height: AGQSpacing.lg),
+                    CountdownBoard(target: next.startAt),
+                  ],
+                ),
               ),
             ),
           ),
@@ -722,7 +880,11 @@ class _ContentSoonCard extends StatelessWidget {
             padding: const EdgeInsetsDirectional.symmetric(
               vertical: AGQSpacing.xl,
             ),
-            child: MajlisCoverFlow(majalis: majalis),
+            // Spec HOM block 4: the next five, not the whole programme.
+            child: MajlisCoverFlow(
+              majalis: majalis.take(5).toList(growable: false),
+              onTap: open,
+            ),
           ),
         ),
       ],
@@ -795,7 +957,7 @@ class _EmberStatusCardState extends State<_EmberStatusCard>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _PendingChip(
+              StatusChip(
                 label: widget.rejected
                     ? l10n.statusRejected
                     : l10n.statusPending,
@@ -916,36 +1078,6 @@ class _EmberPainter extends CustomPainter {
   @override
   bool shouldRepaint(_EmberPainter old) =>
       old.time != time || old.shader != shader;
-}
-
-class _PendingChip extends StatelessWidget {
-  const _PendingChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: AGQColors.red400,
-          ),
-        ),
-        const SizedBox(width: AGQSpacing.sm),
-        // red300: 6.29:1 on surface3+ — this chip appears on both the card
-        // (surface2) and the locked sheet (surface4), so it must pass on the
-        // darker of the two. Eyebrow keeps Urdu labels unsevered.
-        Flexible(
-          child: Eyebrow(text: label, color: AGQColors.red300),
-        ),
-      ],
-    );
-  }
 }
 
 /// More: profile/settings/about now; Videos, Committee, Donations gated.

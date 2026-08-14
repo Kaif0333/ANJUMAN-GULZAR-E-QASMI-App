@@ -7,9 +7,11 @@ import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
+import '../../videos/presentation/videos_editor_screen.dart';
 import 'admin_widgets.dart';
 import 'announcements_editor_screen.dart';
 import 'committee_editor_screen.dart';
+import 'gallery_editor_screen.dart';
 import 'majalis_editor_screen.dart';
 
 /// The content half of the admin portal: majalis, announcements, committee.
@@ -56,6 +58,20 @@ class AdminContentScreen extends ConsumerWidget {
                 label: l10n.moreCommittee,
                 description: l10n.adminCommitteeNotAccount,
                 onTap: () => _push(context, const CommitteeEditorScreen()),
+              ),
+              const SizedBox(height: AGQSpacing.md),
+              _SectionCard(
+                icon: Icons.photo_library_outlined,
+                label: l10n.adminSectionGallery,
+                description: l10n.adminGallerySubtitle,
+                onTap: () => _push(context, const GalleryEditorScreen()),
+              ),
+              const SizedBox(height: AGQSpacing.md),
+              _SectionCard(
+                icon: Icons.ondemand_video_outlined,
+                label: l10n.moreVideos,
+                description: l10n.adminVideosExplains,
+                onTap: () => _push(context, const VideosEditorScreen()),
               ),
               const SizedBox(height: AGQSpacing.xl),
               AdminNotice(

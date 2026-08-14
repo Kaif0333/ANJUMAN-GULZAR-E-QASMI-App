@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../consent/domain/consent_purpose.dart';
 
+import '../../../core/auth/auth_state.dart';
 import '../../../core/brand/alam_mark.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/l10n/bidi.dart';
@@ -405,8 +406,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           yearOfBirth: int.parse(_year.text),
           localePref: language.name,
         );
-        // The authority on which half completed — not the exception type.
-        accountCreated = repo.isSignedIn;
+        // The authority on which half completed — not the exception type, and
+        // emphatically not "somebody is signed in". A member who was already
+        // signed in when this form failed is STILL signed in, and reading that
+        // as "the account was created" writes the durable recovery flag below
+        // and bounces them back here on every cold launch afterwards.
+        accountCreated = ref.read(authSessionProvider).accountJustCreated;
       }
     } catch (_) {
       // The repository swallows its own errors; reaching here means it could

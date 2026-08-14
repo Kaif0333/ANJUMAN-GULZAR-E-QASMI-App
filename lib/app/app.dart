@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/app_restart.dart';
@@ -6,6 +8,7 @@ import '../core/env/flavor.dart';
 import '../core/l10n/app_language.dart';
 import '../core/prefs/prefs.dart';
 import '../core/motion/motion_scope.dart';
+import '../core/notifications/push_host.dart';
 import '../core/perf/perf.dart';
 import '../features/auth/data/auth_form_repository.dart';
 import '../features/auth/presentation/auth_screens.dart';
@@ -79,9 +82,12 @@ class _AgqAppState extends ConsumerState<AgqApp> {
       // null until the chooser is visited — the system locale resolves.
       locale: language?.locale,
       localizationsDelegates: const [
-        // BEFORE the global delegates: first supporting delegate wins, and
-        // this one forces LTR for ur_Latn only (docs/16 §E).
-        UrLatnWidgetsLocalizationsDelegate(),
+        // BEFORE the global delegates: for each localizations type the first
+        // supporting delegate wins, and these three intercept ur_Latn only.
+        // They force LTR and hand Roman Urdu the en_IN Material and Cupertino
+        // chrome, so a member who chose the Latin script does not get Nastaliq
+        // dialog buttons, date pickers and semantics labels (docs/16 §E).
+        ...kUrLatnLocalizationsDelegates,
         ...AppLocalizations.localizationsDelegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
@@ -93,18 +99,23 @@ class _AgqAppState extends ConsumerState<AgqApp> {
         final reduced = Env.flavor == Flavor.dev
             ? false
             : MediaQuery.disableAnimationsOf(context);
+        // PushHost sits ABOVE the navigator and below the localisations, so a
+        // notification tap that arrived while the app was terminated is
+        // already waiting on `pendingPushIntentProvider` by the time the shell
+        // is built and can act on it.
+        final content = PushHost(child: child!);
         final tierListenable = widget.perf?.tier;
         if (tierListenable == null) {
           return MotionScope(
             reduced: reduced,
             tier: DeviceTier.b,
-            child: child!,
+            child: content,
           );
         }
         return ValueListenableBuilder<DeviceTier>(
           valueListenable: tierListenable,
           builder: (context, tier, _) =>
-              MotionScope(reduced: reduced, tier: tier, child: child!),
+              MotionScope(reduced: reduced, tier: tier, child: content),
         );
       },
       home: SplashScreen(
@@ -147,10 +158,14 @@ class _AgqAppState extends ConsumerState<AgqApp> {
 /// — or whose session was revoked after a rejection — would otherwise land
 /// inside a tiered shell with no tier.
 ///
-/// The decision is taken ONCE and then held. The auth stream keeps emitting
-/// afterwards (the approval heartbeat, every token refresh); a gate that
-/// re-decided on each emission would tear a member out of whatever they were
-/// doing the moment the committee pressed approve.
+/// The decision is held for as long as the SESSION lives, and re-taken when it
+/// ends. Both halves matter. The auth stream keeps emitting while a member is
+/// signed in (the approval heartbeat, every token refresh) and a gate that
+/// re-decided on each emission would tear them out of whatever they were doing
+/// the moment the committee pressed approve. But a gate that never re-decided
+/// would leave a deleted account — `deleteAccount` signs out, and the screen
+/// then unwinds to this route — sitting on a cached shell with no session,
+/// where every read comes back permission-denied.
 class _ReturningMember extends ConsumerStatefulWidget {
   const _ReturningMember({required this.onSignedIn});
 
@@ -161,51 +176,120 @@ class _ReturningMember extends ConsumerStatefulWidget {
 }
 
 class _ReturningMemberState extends ConsumerState<_ReturningMember> {
-  Widget? _destination;
+  /// The gap between the splash clearing and the session resolving: a fraction
+  /// of a second of the app's own black, continuous with the splash that was
+  /// just on screen. Deliberately not a spinner — there is nothing here worth
+  /// announcing to a member.
+  static const _hold = Scaffold(backgroundColor: AGQColors.bg);
+
+  /// The destination, held for as long as the session lives.
+  Widget? _held;
+
+  /// True while the `users/{uid}` probe is in flight.
+  bool _probing = false;
+
+  /// Bumped whenever the session ends, so a probe started for the session that
+  /// just ended can never install a destination for the next one.
+  int _session = 0;
 
   @override
   Widget build(BuildContext context) {
-    final held = _destination;
-    if (held != null) return held;
-
     final auth = ref.watch(authStateProvider);
-    if (auth.isLoading) {
-      // The gap between the splash clearing and Firebase reporting the
-      // restored session: a fraction of a second of the app's own black,
-      // continuous with the splash that was just on screen. Deliberately not a
-      // spinner — there is nothing here worth announcing to a member.
-      return const Scaffold(backgroundColor: AGQColors.bg);
+    if (auth.isLoading) return _held ?? _hold;
+
+    if (!_isSignedIn(auth)) {
+      // The session ENDED — account deletion, or a rejection that revoked the
+      // refresh token. Everything the shell would read now answers
+      // permission-denied, so the held destination is dropped and the decision
+      // re-taken. This is the ONLY thing that invalidates it.
+      if (_held != null || _probing) {
+        _held = null;
+        _probing = false;
+        _session++;
+      }
+      return LoginScreen(onSubmitted: widget.onSignedIn);
     }
 
+    final held = _held;
+    if (held != null) return held;
+
+    if (!_probing) {
+      _probing = true;
+      unawaited(_decide(auth.value, _session));
+    }
+    return _hold;
+  }
+
+  bool _isSignedIn(AsyncValue<AppAuthState> auth) {
     // A stream error means the tier could not be resolved — Firestore
     // unreachable on a cold cache, typically. That says nothing about whether
     // a session exists, and `currentUser` answers that with no network call,
     // so we ask it rather than dumping a signed-in member back at the login
     // screen because their wifi is bad.
-    final signedIn = auth.hasValue
-        ? auth.requireValue != AppAuthState.unauthenticated
-        : ref.read(authFormRepositoryProvider).isSignedIn;
-
-    final destination = signedIn
-        ? _signedIn()
-        : LoginScreen(onSubmitted: widget.onSignedIn);
-    _destination = destination;
-    return destination;
+    if (auth.hasError) return ref.read(authSessionProvider).isSignedIn;
+    return auth.value != null &&
+        auth.requireValue != AppAuthState.unauthenticated;
   }
 
-  Widget _signedIn() {
-    final repo = ref.read(authFormRepositoryProvider);
-    final unsent =
-        ref.read(sharedPreferencesProvider).getBool(kApplicationNotSentPref) ??
-        false;
-    // FR-086 across a restart: the Auth account exists but the application
-    // never reached the committee, so finish that before anything else. Left
-    // alone, this member would sit in a pending shell forever waiting on a
-    // decision about an application nobody ever received.
-    if (!unsent) return const AppShell();
+  Future<void> _decide(AppAuthState? tier, int session) async {
+    final destination = await _destinationFor(tier);
+    if (!mounted || session != _session) return;
+    setState(() {
+      _probing = false;
+      _held = destination;
+    });
+  }
+
+  /// Where a signed-in member belongs.
+  ///
+  /// FR-013 / EC-011: an Auth account with no `users/{uid}` is an interrupted
+  /// registration. The committee never received the application, and
+  /// `AuthRepository.resolveState` reports a MISSING record as
+  /// `applicationPending` — indistinguishable from a real pending member — so
+  /// left alone this person waits forever on a decision nobody can make.
+  ///
+  /// The record itself is therefore the authority and the shared_preferences
+  /// flag is only the offline fallback. The flag alone cannot see this at all:
+  /// it does not survive clear-data, a reinstall, or signing in on a second
+  /// phone, all three of which are ordinary on launch day.
+  Future<Widget> _destinationFor(AppAuthState? tier) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final session = ref.read(authSessionProvider);
+
+    // `approved`, `admin` and `rejected` can only exist because the committee
+    // saw an application, so the record is already proven and the read is
+    // skipped — every cold launch by an enrolled member would otherwise pay
+    // for a document fetch that can have only one answer.
+    final ambiguous = tier == null || tier == AppAuthState.applicationPending;
+    final record = ambiguous
+        ? await session.membershipRecord()
+        : MembershipRecord.present;
+
+    final outstanding = switch (record) {
+      MembershipRecord.absent => true,
+      MembershipRecord.present => false,
+      // Offline with nothing cached. The local flag is all there is, and it is
+      // right far more often than it is wrong: it is written by the only event
+      // that can orphan an account in the first place (FR-086).
+      MembershipRecord.unknown =>
+        prefs.getBool(kApplicationNotSentPref) ?? false,
+    };
+
+    if (!outstanding) {
+      // The record exists, so a surviving flag is provably a lie — clear it
+      // rather than leave a member one bad launch away from being sent back
+      // to a form they already completed.
+      if (prefs.getBool(kApplicationNotSentPref) ?? false) {
+        await prefs.setBool(kApplicationNotSentPref, false);
+      }
+      return const AppShell();
+    }
+
+    // Pre-filled from Auth, per FR-013. The address is all Auth holds: the
+    // name lives in `users/{uid}`, which is exactly what is missing here.
     return RegisterScreen(
       onSubmitted: widget.onSignedIn,
-      resumeEmail: repo.signedInEmail ?? '',
+      resumeEmail: session.signedInEmail ?? '',
     );
   }
 }

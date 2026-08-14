@@ -1,3 +1,4 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/ui.dart';
@@ -48,6 +49,11 @@ class LocaleController extends Notifier<AppLanguage?> {
 final localeControllerProvider =
     NotifierProvider<LocaleController, AppLanguage?>(LocaleController.new);
 
+/// Roman Urdu carries the `ur` language code but a Latin script, and every
+/// delegate below intercepts exactly that one locale.
+bool _isUrLatn(Locale locale) =>
+    locale.languageCode == 'ur' && locale.scriptCode == 'Latn';
+
 /// Forces LTR for `ur_Latn` at the source.
 ///
 /// Listed BEFORE `GlobalWidgetsLocalizations.delegate` — the first delegate
@@ -58,8 +64,7 @@ class UrLatnWidgetsLocalizationsDelegate
   const UrLatnWidgetsLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) =>
-      locale.languageCode == 'ur' && locale.scriptCode == 'Latn';
+  bool isSupported(Locale locale) => _isUrLatn(locale);
 
   @override
   Future<WidgetsLocalizations> load(Locale locale) async =>
@@ -81,3 +86,62 @@ class _LtrWidgetsLocalizations extends DefaultWidgetsLocalizations {
 /// patterns for Roman Urdu; the app's own strings still come from
 /// `app_ur_Latn.arb`. (docs/16 §E)
 const kMaterialLocaleForUrLatn = Locale('en', 'IN');
+
+/// Gives Roman Urdu the Material chrome of [kMaterialLocaleForUrLatn].
+///
+/// Without it `GlobalMaterialLocalizations` matches on the language code
+/// alone — `ur` — and every string Flutter itself supplies arrives in
+/// Nastaliq for a member who deliberately chose the Latin script: the date
+/// picker header, OK and Cancel in a dialog, and the semantics labels a
+/// screen reader reads out (which is worse than cosmetic, because a
+/// screen reader set to English will not pronounce Urdu script at all).
+///
+/// It cannot change our own copy: that comes from `app_ur_Latn.arb` through
+/// `AppLocalizations`, a different delegate for a different type.
+class UrLatnMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const UrLatnMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => _isUrLatn(locale);
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) =>
+      GlobalMaterialLocalizations.delegate.load(kMaterialLocaleForUrLatn);
+
+  @override
+  bool shouldReload(UrLatnMaterialLocalizationsDelegate old) => false;
+}
+
+/// The same interception for Cupertino.
+///
+/// Material draws this app, but Material still reaches for
+/// `CupertinoLocalizations` on iOS — the text-selection toolbar's Cut, Copy
+/// and Paste come from here — and the codebase stays iOS-ready by contract.
+class UrLatnCupertinoLocalizationsDelegate
+    extends LocalizationsDelegate<CupertinoLocalizations> {
+  const UrLatnCupertinoLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => _isUrLatn(locale);
+
+  @override
+  Future<CupertinoLocalizations> load(Locale locale) =>
+      GlobalCupertinoLocalizations.delegate.load(kMaterialLocaleForUrLatn);
+
+  @override
+  bool shouldReload(UrLatnCupertinoLocalizationsDelegate old) => false;
+}
+
+/// The three delegates that make Roman Urdu behave like a Latin locale.
+///
+/// They MUST be spread before `AppLocalizations.localizationsDelegates`:
+/// `Localizations` keeps the first delegate that supports the locale for each
+/// type, so ours only win by sitting ahead of the global ones. Shipped as one
+/// list because omitting any of the three reintroduces the same defect on a
+/// different surface.
+const kUrLatnLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
+  UrLatnWidgetsLocalizationsDelegate(),
+  UrLatnMaterialLocalizationsDelegate(),
+  UrLatnCupertinoLocalizationsDelegate(),
+];
