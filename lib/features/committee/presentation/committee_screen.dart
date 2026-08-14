@@ -1,4 +1,3 @@
-import '../../../core/env/flavor.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/eyebrow.dart';
@@ -257,6 +256,7 @@ class _Member {
   const _Member({
     required this.name,
     required this.designation,
+    // ignore: unused_element_parameter — set by real backend rows
     this.sample = false,
   });
 
@@ -297,24 +297,10 @@ String _chatWord(AppLocalizations l10n) {
 /// its designed empty state. The dev flavour carries five clearly-marked
 /// sample rows so the roster anatomy is testable.
 List<_Member> _seedMembers() {
-  if (Env.flavor != Flavor.dev) return const [];
-  return const [
-    _Member(name: 'Sample Member 1', designation: 'President', sample: true),
-    _Member(
-      name: 'Sample Member 2',
-      designation: 'General Secretary',
-      sample: true,
-    ),
-    _Member(name: 'Sample Member 3', designation: 'Treasurer', sample: true),
-    _Member(
-      name: 'Sample Member 4',
-      designation: 'Event Coordinator',
-      sample: true,
-    ),
-    _Member(
-      name: 'Sample Member 5',
-      designation: 'Media Incharge',
-      sample: true,
-    ),
-  ];
+  // DEMO DATA REMOVED (client direction, 2026-08-14): every screen ships
+  // its designed empty state until admins enter the real thing. Sample rows
+  // in a build the committee is about to hand round a hall are a liability —
+  // somebody photographs a fake majlis or a fake office-holder and it
+  // circulates as fact.
+  return const [];
 }

@@ -1,4 +1,3 @@
-import '../../../core/env/flavor.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/eyebrow.dart';
@@ -272,6 +271,7 @@ class _AppNotification {
     required this.title,
     required this.body,
     required this.timeAgo,
+    // ignore: unused_element_parameter — set by real backend rows
     this.unread = false,
   });
 
@@ -287,50 +287,10 @@ class _AppNotification {
 /// designed empty state. The dev flavour carries five clearly-labelled
 /// samples (mixed types, two unread) so rows, tiles and dots are testable.
 List<_AppNotification> _seedNotifications(AppLocalizations l10n) {
-  if (Env.flavor != Flavor.dev) return const [];
-  final tag = l10n.sampleTag;
-  return [
-    _AppNotification(
-      icon: Icons.campaign_outlined,
-      title: '[$tag] Majlis timing update',
-      body:
-          'The Thursday majlis will begin thirty minutes earlier this week. '
-          'Please arrive in good time.',
-      timeAgo: '2h',
-      unread: true,
-    ),
-    _AppNotification(
-      icon: Icons.event_outlined,
-      title: '[$tag] New majlis announced',
-      body:
-          'A majlis has been added to the calendar for Friday evening at the '
-          'Imambargah.',
-      timeAgo: '5h',
-      unread: true,
-    ),
-    _AppNotification(
-      icon: Icons.info_outline,
-      title: '[$tag] App update available',
-      body:
-          'A new version of the app is ready, with improvements to the Noha '
-          'Library and Gallery.',
-      timeAgo: '1d',
-    ),
-    _AppNotification(
-      icon: Icons.campaign_outlined,
-      title: '[$tag] Committee notice',
-      body:
-          'The committee has published the volunteer schedule for the coming '
-          'week.',
-      timeAgo: '3d',
-    ),
-    _AppNotification(
-      icon: Icons.event_outlined,
-      title: '[$tag] Gallery album published',
-      body:
-          'Photographs from the recent gathering are now available in the '
-          'Gallery.',
-      timeAgo: '1w',
-    ),
-  ];
+  // DEMO DATA REMOVED (client direction, 2026-08-14): every screen ships
+  // its designed empty state until admins enter the real thing. Sample rows
+  // in a build the committee is about to hand round a hall are a liability —
+  // somebody photographs a fake majlis or a fake office-holder and it
+  // circulates as fact.
+  return const [];
 }

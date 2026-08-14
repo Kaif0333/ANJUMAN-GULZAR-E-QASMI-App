@@ -1,4 +1,3 @@
-import '../../../core/env/flavor.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/eyebrow.dart';
@@ -11,13 +10,21 @@ import '../../../theme/tokens/type.dart';
 import '../../../core/widgets/backdrops.dart';
 import '../../../ui/ui.dart';
 
-/// Dev-only sample UPI ID, visibly marked with `sampleTag` in the UI.
-///
 /// Phase 1 donations are QR + UPI details + instructions ONLY — no gateway,
-/// no in-app payment processing. Prod has no committee details yet, so it
-/// returns null and the screen shows the standard empty state in the row's
-/// place.
-String? _sampleUpiId() => Env.flavor == Flavor.dev ? 'anjuman@upi' : null;
+/// no in-app payment processing (Phase 1 spec; Play's tax-exempt-donation
+/// carve-out and Apple 3.2.2(iv) both depend on it staying that way).
+///
+/// The Anjuman's real UPI ID, supplied by the client 2026-08-14 and matching
+/// the bundled `donation_qr.png` exactly — the QR encodes
+/// `upi://pay?pa=9335152327@ibl&pn=Gulzar%20e%20Qasimi&cu=INR`.
+///
+/// Bundled, not fetched from `config/donation`, for one blunt reason: this is
+/// the highest-integrity value in the product (threat T6 — swapping it
+/// redirects the community's donations to an attacker). A constant that ships
+/// inside a signed APK cannot be changed by anyone who compromises an admin
+/// account. It moves to `config/donation` only once admin writes there carry
+/// the audit alert docs/05 §11 specifies.
+const String _upiId = '9335152327@ibl';
 
 /// `DON` — the Donation screen: an appeal, the scannable QR plate, and the
 /// UPI details with a one-tap copy.
@@ -27,7 +34,7 @@ class DonationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final upiId = _sampleUpiId();
+    const upiId = _upiId;
 
     return Scaffold(
       // Pushed route: the transparent theme AppBar carries the back chevron
@@ -91,9 +98,7 @@ class DonationScreen extends StatelessWidget {
                 StaggerIn(
                   index: 4,
                   onceId: 'donation-4',
-                  child: upiId == null
-                      ? _EmptyState(message: l10n.emptyContentSoon)
-                      : _UpiRow(upiId: upiId),
+                  child: const _UpiRow(upiId: upiId),
                 ),
               ],
             ),
@@ -123,23 +128,30 @@ class _QrPlate extends StatelessWidget {
             color: AGQColors.qrPlate,
             borderRadius: BorderRadius.circular(AGQRadii.cardLg),
           ),
-          // Placeholder state — the real QR image replaces this child when
-          // the committee's details arrive.
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.qr_code_2, size: 96, color: AGQColors.bg),
-              const SizedBox(height: AGQSpacing.lg),
-              // The LTR pin above protects the QR itself, but this caption is
-              // prose: in Urdu it is a mixed run («… QR کوڈ …») that reorders
-              // wrongly under a forced LTR base. It gets its own direction.
-              ScriptBody(
-                text: pendingMessage,
-                latinStyle: AGQTypography.caption,
-                color: AGQColors.bg,
-                align: TextAlign.center,
-              ),
-            ],
+          // The committee's real UPI QR, bundled rather than fetched: a
+          // donation code that fails to load is worse than no code, and this
+          // must work with no signal in a hall. `contain`, never `cover` —
+          // a cropped QR does not scan.
+          child: Image.asset(
+            'assets/images/donation_qr.png',
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.none, // keep the modules crisp
+            errorBuilder: (_, _, _) => Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.qr_code_2, size: 96, color: AGQColors.bg),
+                const SizedBox(height: AGQSpacing.lg),
+                // The LTR pin above protects the QR itself, but this caption
+                // is prose: in Urdu it is a mixed run («… QR کوڈ …») that
+                // reorders wrongly under a forced LTR base.
+                ScriptBody(
+                  text: pendingMessage,
+                  latinStyle: AGQTypography.caption,
+                  color: AGQColors.bg,
+                  align: TextAlign.center,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -247,35 +259,6 @@ class _UpiRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Prod ships without committee UPI details: the row's place holds the
-/// standard quiet empty state until real content arrives.
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: AGQInsets.cardHero,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.account_balance_wallet_outlined,
-              size: 40,
-              color: AGQColors.fgQuaternary,
-            ),
-            const SizedBox(height: AGQSpacing.lg),
-            ScriptBody(text: message, align: TextAlign.center),
-          ],
-        ),
       ),
     );
   }

@@ -1,5 +1,3 @@
-import '../../../core/env/flavor.dart';
-
 /// A majlis as the UI consumes it — mirrors `events/{id}` in
 /// docs/04-DATA-MODEL.md §6 so the backend swap is a data-source change.
 class Majlis {
@@ -29,23 +27,10 @@ class Majlis {
 /// arrives. Every entry is explicitly a sample; production seeds empty and
 /// shows the designed empty state (content discipline, contract §7).
 List<Majlis> seedMajalis() {
-  if (Env.flavor != Flavor.dev) return const [];
-  final now = DateTime.now();
-  Majlis m(int i, Duration fromNow) => Majlis(
-    id: 'dev-majlis-$i',
-    titleEn: 'Majlis-e-Aza — sample $i',
-    titleUr: 'مجلسِ عزا — نمونہ $i',
-    titleUrLatn: 'Majlis-e-Aza — namoona $i',
-    venueEn: 'Imambargah (sample venue)',
-    venueUr: 'امام بارگاہ (نمونہ)',
-    startAt: now.add(fromNow),
-    speakerEn: 'Sample Zakir',
-  );
-  return [
-    m(1, const Duration(hours: 26, minutes: 14)),
-    m(2, const Duration(days: 2, hours: 3)),
-    m(3, const Duration(days: 3, hours: 20)),
-    m(4, const Duration(days: 5, hours: 1)),
-    m(5, const Duration(days: 6, hours: 22)),
-  ];
+  // DEMO DATA REMOVED (client direction, 2026-08-14): every screen ships
+  // its designed empty state until admins enter the real thing. Sample rows
+  // in a build the committee is about to hand round a hall are a liability —
+  // somebody photographs a fake majlis or a fake office-holder and it
+  // circulates as fact.
+  return const [];
 }

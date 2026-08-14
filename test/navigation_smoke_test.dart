@@ -132,19 +132,18 @@ void main() {
       await pushAndReturn(find.text(label), label);
     }
 
-    // ── Gallery: tile → viewer → the visible close affordance ──
-    await tester.tap(navLabel(l10n.navGallery));
-    await beat();
-    await tester.tap(find.bySemanticsLabel('${l10n.navGallery} 1'));
-    await beat();
-    expect(find.byIcon(Icons.close), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close));
-    await beat();
-    expect(find.byType(NavigationBar), findsOneWidget);
-
-    // ── Majalis renders its programme for the approved member ──
-    await tester.tap(navLabel(l10n.navMajalis));
-    await beat();
-    expect(find.textContaining('Majlis-e-Aza'), findsWidgets);
+    // ── Gallery and Majalis carry NO demo content by client direction
+    // (2026-08-14): the committee's own photographs and programme arrive
+    // through the admin CMS. Both must show their designed empty state
+    // rather than a broken or blank screen.
+    for (final tab in [l10n.navGallery, l10n.navMajalis]) {
+      await tester.tap(navLabel(tab));
+      await beat();
+      expect(
+        find.text(l10n.emptyContentSoon),
+        findsWidgets,
+        reason: '$tab must show its designed empty state, not nothing',
+      );
+    }
   });
 }

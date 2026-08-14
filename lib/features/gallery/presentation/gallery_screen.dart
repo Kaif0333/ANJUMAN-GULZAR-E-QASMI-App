@@ -1,4 +1,3 @@
-import '../../../core/env/flavor.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/eyebrow.dart';
@@ -20,8 +19,14 @@ class GalleryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final placeholders = Env.flavor == Flavor.dev ? 6 : 0;
+    // AI PLACEHOLDER TILES REMOVED (client direction, 2026-08-14). The
+    // committee's own photographs arrive through the admin CMS; until then
+    // this ships its designed empty state in every flavour. Generated
+    // stand-ins in a gallery of "our community" are the one place a
+    // placeholder could be mistaken for a real photograph of a real person.
+    const placeholders = 0;
 
+    // ignore: dead_code — the grid below is the shape real albums render in.
     if (placeholders == 0) {
       return SafeArea(
         child: Center(

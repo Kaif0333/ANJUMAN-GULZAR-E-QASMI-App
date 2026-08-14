@@ -1,4 +1,3 @@
-import '../../../core/env/flavor.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/eyebrow.dart';
@@ -256,15 +255,10 @@ class _SampleVideo {
 /// feed lands; every entry is visibly marked with `sampleTag`. Prod returns
 /// const [] and the screen shows the standard empty state.
 List<_SampleVideo> _sampleVideos(AppLocalizations l10n) {
-  if (Env.flavor != Flavor.dev) return const [];
-  final tag = l10n.sampleTag;
-  const durations = ['12:45', '48:02', '1:03:12', '8:19', '27:36', '15:58'];
-  return [
-    for (var i = 0; i < durations.length; i++)
-      _SampleVideo(
-        title: '[$tag] Majlis recording ${i + 1}',
-        channel: '[$tag] Majlis-e-Aza — Allahabad',
-        duration: durations[i],
-      ),
-  ];
+  // DEMO DATA REMOVED (client direction, 2026-08-14): every screen ships
+  // its designed empty state until admins enter the real thing. Sample rows
+  // in a build the committee is about to hand round a hall are a liability —
+  // somebody photographs a fake majlis or a fake office-holder and it
+  // circulates as fact.
+  return const [];
 }
