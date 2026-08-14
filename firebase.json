@@ -1,1 +1,105 @@
-{"firestore":{"rules":"firestore.rules","indexes":"firestore.indexes.json"},"storage":{"rules":"storage.rules"},"functions":[{"source":"functions","codebase":"default","ignore":["node_modules",".git","firebase-debug.log","firebase-debug.*.log","*.local"],"predeploy":["npm --prefix \"$RESOURCE_DIR\" run lint","npm --prefix \"$RESOURCE_DIR\" run build"]}],"emulators":{"auth":{"port":9099},"firestore":{"port":8080},"storage":{"port":9199},"functions":{"port":5001},"ui":{"enabled":true},"singleProjectMode":true},"flutter":{"platforms":{"android":{"buildConfigurations":{"src\\prod":{"projectId":"anjuman-gulzar-e-qasimi","appId":"1:517885268665:android:1276ba8a94b95353420168","fileOutput":"android/app/src/prod/google-services.json"},"src\\dev":{"projectId":"anjuman-gulzar-e-qasimi","appId":"1:517885268665:android:c0d2870961174e46420168","fileOutput":"android/app/src/dev/google-services.json"}}},"dart":{"lib/firebase_options_prod.dart":{"projectId":"anjuman-gulzar-e-qasimi","configurations":{"android":"1:517885268665:android:1276ba8a94b95353420168"}},"lib/firebase_options_dev.dart":{"projectId":"anjuman-gulzar-e-qasimi","configurations":{"android":"1:517885268665:android:c0d2870961174e46420168","windows":"1:517885268665:web:ec8e7f55bb628c05420168"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run lint",
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    }
+  ],
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "storage": {
+      "port": 9199
+    },
+    "functions": {
+      "port": 5001
+    },
+    "ui": {
+      "enabled": true
+    },
+    "singleProjectMode": true
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "buildConfigurations": {
+          "src\\prod": {
+            "projectId": "anjuman-gulzar-e-qasimi",
+            "appId": "1:517885268665:android:1276ba8a94b95353420168",
+            "fileOutput": "android/app/src/prod/google-services.json"
+          },
+          "src\\dev": {
+            "projectId": "anjuman-gulzar-e-qasimi",
+            "appId": "1:517885268665:android:c0d2870961174e46420168",
+            "fileOutput": "android/app/src/dev/google-services.json"
+          }
+        }
+      },
+      "dart": {
+        "lib/firebase_options_prod.dart": {
+          "projectId": "anjuman-gulzar-e-qasimi",
+          "configurations": {
+            "android": "1:517885268665:android:1276ba8a94b95353420168"
+          }
+        },
+        "lib/firebase_options_dev.dart": {
+          "projectId": "anjuman-gulzar-e-qasimi",
+          "configurations": {
+            "android": "1:517885268665:android:c0d2870961174e46420168",
+            "windows": "1:517885268665:web:ec8e7f55bb628c05420168"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "cleanUrls": true,
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "DENY"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "no-referrer"
+          }
+        ]
+      }
+    ]
+  }
+}
