@@ -18,17 +18,23 @@ export const REGION = 'asia-south1';
  * docs/05-SECURITY.md §3 — claim OR the roles/{uid} mirror, because a claim
  * takes up to an hour to reach a client but the mirror is immediate.
  */
-export function requireVerified(req: CallableRequest): string {
+/// ADR-0020 removed every email-verification step, so `email_verified` is
+/// false on every account forever. This used to test it — which made the
+/// predicate fail unconditionally and killed the whole approval pipeline:
+/// no application could be approved, so no member could ever reach tier 2,
+/// and `deleteAccount` (a Play requirement) always errored.
+///
+/// The name says what it now checks, deliberately: a helper called
+/// `requireVerified` that only proves sign-in is the kind of lie that made
+/// this defect survive review in the first place.
+export function requireSignedIn(req: CallableRequest): string {
   const uid = req.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'sign_in_required');
-  if (req.auth?.token.email_verified !== true) {
-    throw new HttpsError('permission-denied', 'email_not_verified');
-  }
   return uid;
 }
 
 export async function requireAdmin(req: CallableRequest): Promise<string> {
-  const uid = requireVerified(req);
+  const uid = requireSignedIn(req);
   if (req.auth?.token.admin === true) return uid;
   const mirror = await db().doc(`roles/${uid}`).get();
   if (mirror.get('admin') === true) return uid;
@@ -58,8 +64,15 @@ export async function applyPrivileges(params: {
 }): Promise<void> {
   const { uid, approved, admin, status, removal } = params;
 
-  await auth().setCustomUserClaims(uid, { approved, admin });
-
+  // THE MIRROR IS WRITTEN FIRST, AND THE ORDER IS A SAFETY PROPERTY.
+  //
+  // Security Rules grant on `claim OR mirror`, so a partial failure between
+  // these two writes must never leave the permissive half standing alone.
+  // Claims-first fails OPEN on a demotion: the claim drops to admin:false,
+  // the batch then fails, and the mirror still says admin:true — so the
+  // demoted admin keeps admin rights. Mirror-first fails CLOSED in that
+  // case, and on a promotion it merely grants access a moment early, which
+  // is the mirror's entire purpose (constraint C7).
   const batch = db().batch();
   batch.set(db().doc(`roles/${uid}`), { approved, admin }, { merge: true });
   batch.set(
@@ -73,6 +86,8 @@ export async function applyPrivileges(params: {
     { merge: true },
   );
   await batch.commit();
+
+  await auth().setCustomUserClaims(uid, { approved, admin });
 
   if (removal) await auth().revokeRefreshTokens(uid);
 }

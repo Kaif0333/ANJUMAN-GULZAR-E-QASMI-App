@@ -164,10 +164,31 @@ service cloud.firestore {
         allow delete: if t3();
       }
     }
-    // Collection-group read for YTL (02 §5.7). Firestore matches a collectionGroup() query only
-    // against a recursive-wildcard rule; the nested rule above does NOT apply to it. Without this
-    // line the Videos list is denied no matter how the composite index is declared.
-    match /{path=**}/items/{itemId} { allow read: if t1(); }
+    // ── the collection-group read for YTL (02 §5.7) is DELIBERATELY ABSENT ──
+    //
+    // It used to read:  match /{path=**}/items/{itemId} { allow read: if t1(); }
+    //
+    // That rule cannot see the parent album, and `items` carries no `status`
+    // of its own, so an UNCONSTRAINED collectionGroup('items') query returned
+    // the items of every album — including albums still in `status: 'draft'`,
+    // complete with their Storage URLs. The album-level published check on
+    // gallery_albums never runs for a collection-group read. Post-ADR-0020 the
+    // whole prerequisite was "create an account", so this leaked photographs
+    // of attendees at religious gatherings that the committee had staged but
+    // not published — the §1.1 High-sensitivity asset whose exposure breaks
+    // the Art. 9(2)(d) condition in 12 §10.
+    //
+    // Nothing in the app uses collectionGroup today (the Videos list is still
+    // sample data), so the rule is removed rather than patched. When YTL is
+    // built, reinstate it ONLY with the album's status denormalised onto each
+    // item and asserted here:
+    //   match /{path=**}/items/{itemId} {
+    //     allow read: if t1() && resource.data.albumStatus == 'published';
+    //   }
+    // — which needs `albumStatus` added to 04 §7.4 and written by the same
+    // trigger that publishes an album. A get() on the parent is not an option:
+    // it costs a read per document and the wildcard capture cannot reliably
+    // yield the album id.
 
     // ── TIER 2: approval required. Drafts are invisible to members. ───────────
     match /events/{eventId} {

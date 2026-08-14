@@ -6,7 +6,7 @@ import {
   FieldValue,
   applyPrivileges,
   requireAdmin,
-  requireVerified,
+  requireSignedIn,
   audit,
   cleanString,
   toAsciiDigits,
@@ -252,7 +252,7 @@ export const setAdminRole = onCall(
 export const deleteAccount = onCall(
   { region: REGION, enforceAppCheck: true },
   async (req) => {
-    const uid = requireVerified(req);
+    const uid = requireSignedIn(req);
     const userSnap = await db().doc(`users/${uid}`).get();
     const email = (userSnap.get('email') as string | undefined)?.toLowerCase();
     const phone = userSnap.get('phoneE164') as string | undefined;

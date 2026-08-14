@@ -61,6 +61,14 @@ beforeEach(async () => {
     await setDoc(doc(db, 'nohaBodies/n1'), { lyricsUrdu: 'x' });
     await setDoc(doc(db, 'gallery_albums/a1'), { status: 'published', title: { en: 'A' } });
     await setDoc(doc(db, 'gallery_albums/a1/items/i1'), { type: 'youtube', url: 'u', sortOrder: 1 });
+    // A staged-but-unpublished album: the committee's photographs before they
+    // decide to show them. Nothing below admin may reach these.
+    await setDoc(doc(db, 'gallery_albums/a_draft'), { status: 'draft', title: { en: 'Staged' } });
+    await setDoc(doc(db, 'gallery_albums/a_draft/items/i2'), {
+      type: 'photo',
+      url: 'https://example/private.jpg',
+      sortOrder: 1,
+    });
 
     await setDoc(doc(db, 'events/e1'), { status: 'published', title: { en: 'E' } });
     await setDoc(doc(db, 'announcements/an1'), { status: 'published', title: { en: 'N' } });
@@ -106,10 +114,33 @@ describe('tier 1 — signed in, not approved (ADR-0020 opened this deliberately)
     assertSucceeds(getDoc(doc(pending(), 'gallery_albums/a1'))));
   it('reads album items', () =>
     assertSucceeds(getDoc(doc(pending(), 'gallery_albums/a1/items/i1'))));
-  it('reads the collection-group items query the Videos list needs', () =>
-    assertSucceeds(
+  // REGRESSION GUARD. An unconstrained collectionGroup('items') read used to
+  // be allowed, and it cannot see the parent album's status — so it returned
+  // the items of DRAFT albums, with their Storage URLs, to anyone who could
+  // make an account. Those are photographs of attendees at religious
+  // gatherings (docs/05 §1.1, High). The rule is removed until albumStatus is
+  // denormalised onto each item; this test fails the moment it comes back
+  // unguarded.
+  it('CANNOT run an unconstrained collection-group query over items', () =>
+    assertFails(getDocs(collectionGroup(pending(), 'items'))));
+  it('CANNOT reach draft album items via a filtered collection-group query', () =>
+    assertFails(
       getDocs(query(collectionGroup(pending(), 'items'), where('type', '==', 'youtube'))),
     ));
+  it('CANNOT list albums at all (which is what hides draft album IDs)', () =>
+    assertFails(getDocs(collection(pending(), 'gallery_albums'))));
+
+  // RECORDED RESIDUAL, asserted so it stays a decision rather than a
+  // surprise. A draft album's items ARE readable by direct path, because the
+  // items rule carries no status of its own. That is tolerable only because
+  // the album id is an unguessable 20-char auto-id and draft albums cannot be
+  // listed (the two tests above). It is the same residual docs/05 §5 records
+  // for nohaBodies — but note gallery items are rated HIGHER sensitivity
+  // there (faces at religious gatherings), so if the committee ever stages
+  // sensitive albums for long periods, close this by denormalising
+  // albumStatus onto items rather than relying on id entropy.
+  it('draft album items remain readable BY DIRECT ID — recorded residual', () =>
+    assertSucceeds(getDoc(doc(pending(), 'gallery_albums/a_draft/items/i2'))));
 
   it('CANNOT read a draft noha', () => assertFails(getDoc(doc(pending(), 'nohas/n_draft'))));
   it('CANNOT write a noha', () =>
