@@ -17,7 +17,7 @@
     "  /.well-known/assetlinks.json   Android App Links verification"
   ],
 
-  "AGQ_WEB_BASE_URL": "https://anjuman-gulzar-e-qasmi.web.app",
+  "AGQ_WEB_BASE_URL": "https://anjuman-gulzar-e-qasimi.web.app",
 
   "AGQ_USE_EMULATORS": false,
   "AGQ_EMULATOR_HOST": "localhost"

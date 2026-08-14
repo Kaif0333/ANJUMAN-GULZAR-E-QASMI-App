@@ -13,7 +13,7 @@
     "public by design - its security comes from Security Rules and App Check."
   ],
 
-  "AGQ_WEB_BASE_URL": "https://anjuman-gulzar-e-qasmi-dev.web.app",
+  "AGQ_WEB_BASE_URL": "https://anjuman-gulzar-e-qasimi.web.app",
 
   "AGQ_USE_EMULATORS": false,
   "AGQ_EMULATOR_HOST": "10.0.2.2"
