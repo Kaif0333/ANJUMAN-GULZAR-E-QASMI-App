@@ -79,8 +79,8 @@ false positives on ₹8,000 Android devices than it returns. Recorded so a later
 
 | Tier | State | Predicate | May read |
 |---|---|---|---|
-| 0 | `unauthenticated`, `otpPending` | no auth, or `email_verified == false` | `config/app` (force-update gate, privacy/deletion URLs — §5 note), plus the signed-in owner's own subtree: `users/{uid}` get, `users/{uid}/private/**`, `/tokens/**`, `/consents/**`, `roles/{uid}`, `applications/{uid}`, Storage `profile_photos/{uid}/**`. Tier 0 sees **no content**. |
-| 1 | `applicationPending`, `rejected` | `email_verified == true` | **+ `nohas`, `nohaBodies`, `gallery_albums` + `items`**, own `users/{uid}` subtree |
+| 0 | `unauthenticated` | no auth | `config/app` (force-update gate, privacy/deletion URLs — §5 note), plus the signed-in owner's own subtree: `users/{uid}` get, `users/{uid}/private/**`, `/tokens/**`, `/consents/**`, `roles/{uid}`, `applications/{uid}`, Storage `profile_photos/{uid}/**`. Tier 0 sees **no content**. |
+| 1 | `applicationPending`, `rejected` | signed in (ADR-0020) | **+ `nohas`, `nohaBodies`, `gallery_albums` + `items`**, own `users/{uid}` subtree |
 | 2 | `approved` | `approved == true` (claim **or** mirror) | **+ `events`, `announcements`, `committee`, `config/donation`, `config/calendar`** |
 | 3 | `admin` | `admin == true` (claim **or** mirror) | **+ all `users`, `applications`, `admin_notifications`, drafts; + all writes** |
 
@@ -163,14 +163,18 @@ service cloud.firestore {
     // ── identity & tiers ──────────────────────────────────────────────────────
     function signedIn() { return request.auth != null; }
     function uid()      { return request.auth.uid; }
-    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // ADR-0020: the app has NO email verification step, so `email_verified`
+    // is false for every account and gating on it would lock the whole
+    // product. The tiers gate on being signed in plus the server-set
+    // approval, which is the gate that was always doing the real work.
+    function verified() { return signedIn(); }
     function mirror(f) {
       return exists(/databases/$(database)/documents/roles/$(uid()))
           && get(/databases/$(database)/documents/roles/$(uid())).data[f] == true;
     }
-    function t1() { return verified(); }                                  // Nohas + Gallery
-    function t2() { return verified() && (request.auth.token.approved == true || mirror('approved')); }
-    function t3() { return verified() && (request.auth.token.admin == true    || mirror('admin')); }
+    function t1() { return signedIn(); }                                  // Nohas + Gallery
+    function t2() { return signedIn() && (request.auth.token.approved == true || mirror('approved')); }
+    function t3() { return signedIn() && (request.auth.token.admin == true    || mirror('admin')); }
 
     // ── shape validators ──────────────────────────────────────────────────────
     function d()   { return request.resource.data; }
@@ -425,13 +429,15 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function signedIn() { return request.auth != null; }
-    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // ADR-0020 — see the Firestore block: no email-verification step exists,
+    // so the tiers gate on sign-in plus server-set approval.
+    function verified() { return signedIn(); }
     function mirror(f) {                         // cross-service read of the same mirror
       return firestore.exists(/databases/(default)/documents/roles/$(request.auth.uid))
           && firestore.get(/databases/(default)/documents/roles/$(request.auth.uid)).data[f] == true;
     }
-    function t2() { return verified() && (request.auth.token.approved == true || mirror('approved')); }
-    function t3() { return verified() && (request.auth.token.admin == true    || mirror('admin')); }
+    function t2() { return signedIn() && (request.auth.token.approved == true || mirror('approved')); }
+    function t3() { return signedIn() && (request.auth.token.admin == true    || mirror('admin')); }
     // image/* narrowed to the three formats the app can decode
     function isImage(maxBytes) {
       return request.resource != null && request.resource.size < maxBytes

@@ -7,14 +7,18 @@ service cloud.firestore {
     // ── identity & tiers ──────────────────────────────────────────────────────
     function signedIn() { return request.auth != null; }
     function uid()      { return request.auth.uid; }
-    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // ADR-0020: the app has NO email verification step, so `email_verified`
+    // is false for every account and gating on it would lock the whole
+    // product. The tiers gate on being signed in plus the server-set
+    // approval, which is the gate that was always doing the real work.
+    function verified() { return signedIn(); }
     function mirror(f) {
       return exists(/databases/$(database)/documents/roles/$(uid()))
           && get(/databases/$(database)/documents/roles/$(uid())).data[f] == true;
     }
-    function t1() { return verified(); }                                  // Nohas + Gallery
-    function t2() { return verified() && (request.auth.token.approved == true || mirror('approved')); }
-    function t3() { return verified() && (request.auth.token.admin == true    || mirror('admin')); }
+    function t1() { return signedIn(); }                                  // Nohas + Gallery
+    function t2() { return signedIn() && (request.auth.token.approved == true || mirror('approved')); }
+    function t3() { return signedIn() && (request.auth.token.admin == true    || mirror('admin')); }
 
     // ── shape validators ──────────────────────────────────────────────────────
     function d()   { return request.resource.data; }

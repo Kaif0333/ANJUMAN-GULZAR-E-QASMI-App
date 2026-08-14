@@ -15,13 +15,8 @@ export {
   deleteAccount,
 } from './membership';
 
-// ADR-0019 — the email code sits at LOGIN, not registration, with
-// remembered devices so members are not asked on every sign-in.
-export {
-  requestLoginCode,
-  verifyLoginCode,
-  revokeTrustedDevice,
-} from './login_otp';
+// ADR-0020 — there is NO OTP anywhere in this app. Sign-in is email and
+// password; the committee's approval is the gate. Nothing to export here.
 
 // DPDP consent register + the data-access right. Consent records are legal
 // evidence, so they are server-written only — see docs/12 §4.

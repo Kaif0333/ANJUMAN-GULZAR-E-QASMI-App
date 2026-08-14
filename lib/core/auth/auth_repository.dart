@@ -36,8 +36,10 @@ class AuthRepository {
   /// only the claim here would reintroduce constraint C7 in the UI even
   /// though the Security Rules were already correct.
   Future<AppAuthState> resolveState(User user) async {
-    if (!user.emailVerified) return AppAuthState.otpPending;
-
+    // ADR-0020: no verification step exists, so `emailVerified` is false for
+    // every account and testing it here would strand everyone on a screen
+    // they can never leave. Signed in IS the entry condition; approval is
+    // the gate that decides what they can then see.
     final claims = (await user.getIdTokenResult()).claims ?? const {};
     var approved = claims['approved'] == true;
     var admin = claims['admin'] == true;
@@ -70,7 +72,7 @@ class AuthRepository {
     }
   }
 
-  // ── registration (ADR-0019: no email code here) ───────────────────────────
+  // ── registration (ADR-0020: no code anywhere) ─────────────────────────────
 
   /// Creates the account and files the membership application in one step.
   /// The committee is the gate, not a code.
@@ -99,44 +101,10 @@ class AuthRepository {
     });
   }
 
-  // ── login (ADR-0019: the code lives HERE) ─────────────────────────────────
+  // ── login (ADR-0020: email and password, nothing else) ────────────────────
 
   Future<void> signIn({required String email, required String password}) =>
       _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
-
-  /// Asks the server for a login code. Returns true when this device was
-  /// remembered and no code was sent — the caller should proceed straight in.
-  Future<bool> requestLoginCode({
-    required String deviceId,
-    String? deviceSecret,
-  }) async {
-    final res = await _fns.httpsCallable('requestLoginCode').call<Map>({
-      'deviceId': deviceId,
-      'deviceSecret': ?deviceSecret,
-    });
-    return res.data['trusted'] == true;
-  }
-
-  /// Verifies the code. When [remember] is set the server returns a device
-  /// secret to store — that is what lets this phone skip the code for the
-  /// next 90 days. Returns null when nothing is to be remembered.
-  Future<String?> verifyLoginCode({
-    required String code,
-    required bool remember,
-    required String deviceId,
-    required String platform,
-  }) async {
-    final res = await _fns.httpsCallable('verifyLoginCode').call<Map>({
-      'code': code,
-      'remember': remember,
-      'deviceId': deviceId,
-      'platform': platform,
-    });
-    // The token now carries email_verified; refresh so the app sees it
-    // without waiting for the hourly rollover.
-    await _auth.currentUser?.getIdToken(true);
-    return res.data['deviceSecret'] as String?;
-  }
 
   Future<void> signOut() => _auth.signOut();
 

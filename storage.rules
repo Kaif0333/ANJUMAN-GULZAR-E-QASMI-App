@@ -5,13 +5,15 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function signedIn() { return request.auth != null; }
-    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // ADR-0020 — see the Firestore block: no email-verification step exists,
+    // so the tiers gate on sign-in plus server-set approval.
+    function verified() { return signedIn(); }
     function mirror(f) {                         // cross-service read of the same mirror
       return firestore.exists(/databases/(default)/documents/roles/$(request.auth.uid))
           && firestore.get(/databases/(default)/documents/roles/$(request.auth.uid)).data[f] == true;
     }
-    function t2() { return verified() && (request.auth.token.approved == true || mirror('approved')); }
-    function t3() { return verified() && (request.auth.token.admin == true    || mirror('admin')); }
+    function t2() { return signedIn() && (request.auth.token.approved == true || mirror('approved')); }
+    function t3() { return signedIn() && (request.auth.token.admin == true    || mirror('admin')); }
     // image/* narrowed to the three formats the app can decode
     function isImage(maxBytes) {
       return request.resource != null && request.resource.size < maxBytes
