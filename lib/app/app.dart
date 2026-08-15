@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/brand/alam_mark.dart';
+
 import '../core/app_restart.dart';
 import '../core/auth/auth_state.dart';
 import '../core/env/flavor.dart';
@@ -175,12 +177,50 @@ class _ReturningMember extends ConsumerStatefulWidget {
   ConsumerState<_ReturningMember> createState() => _ReturningMemberState();
 }
 
+/// The Alam, drawn once and still, for the hold screen.
+///
+/// Deliberately static and deliberately dim: this is a quiet continuation of
+/// the splash, not a second performance of it. `fgQuaternary` sits just above
+/// the background, so it reads as present without asking for attention.
+class _HoldMarkPainter extends CustomPainter {
+  const _HoldMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      AlamMark.path(size),
+      Paint()..color = AGQColors.fgQuaternary,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HoldMarkPainter oldDelegate) => false;
+}
+
 class _ReturningMemberState extends ConsumerState<_ReturningMember> {
-  /// The gap between the splash clearing and the session resolving: a fraction
-  /// of a second of the app's own black, continuous with the splash that was
-  /// just on screen. Deliberately not a spinner — there is nothing here worth
-  /// announcing to a member.
-  static const _hold = Scaffold(backgroundColor: AGQColors.bg);
+  /// The gap between the splash clearing and the session resolving.
+  ///
+  /// It carries the mark rather than nothing. The original was a bare black
+  /// Scaffold on the reasoning that the gap is a fraction of a second and a
+  /// spinner would be noise — sound reasoning, and wrong about the premise:
+  /// when the backend fails this screen is what a member looks at, and pure
+  /// black with no mark is indistinguishable from a crashed app. The Alam is
+  /// continuous with the splash that was just on screen, so a slow start now
+  /// reads as the app still arriving.
+  ///
+  /// Still no spinner and still no copy: this holds for well under a second on
+  /// any normal launch, and a message that flashes for 300 ms is worse than
+  /// none. The mark alone says "the app is here".
+  static const _hold = Scaffold(
+    backgroundColor: AGQColors.bg,
+    body: Center(
+      child: SizedBox(
+        width: 96,
+        height: 106,
+        child: CustomPaint(painter: _HoldMarkPainter()),
+      ),
+    ),
+  );
 
   /// The destination, held for as long as the session lives.
   Widget? _held;
@@ -195,7 +235,13 @@ class _ReturningMemberState extends ConsumerState<_ReturningMember> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authStateProvider);
-    if (auth.isLoading) return _held ?? _hold;
+    // `&& !auth.hasError` is load-bearing. Riverpod reports a provider that is
+    // retrying after a failure as loading AND carrying the error at the same
+    // time; without this test that state is mistaken for a first load and the
+    // member is held on a blank screen for the whole backoff. `authStateProvider`
+    // now also opts out of retry entirely (see _noAutoRetry there), so this is
+    // the second of two independent guards against the same 2026-08-15 stall.
+    if (auth.isLoading && !auth.hasError) return _held ?? _hold;
 
     if (!_isSignedIn(auth)) {
       // The session ENDED — account deletion, or a rejection that revoked the
@@ -268,6 +314,13 @@ class _ReturningMemberState extends ConsumerState<_ReturningMember> {
     final outstanding = switch (record) {
       MembershipRecord.absent => true,
       MembershipRecord.present => false,
+      // The backend refused the read, so it tells us nothing about this
+      // member — and the registration form we would send them to is served by
+      // the same backend that just said no. Route them into the shell, where
+      // the bundled Noha library still works, rather than into a form that
+      // cannot be submitted. FR-086's recovery resumes the moment the backend
+      // answers again, because this decision is re-taken every launch.
+      MembershipRecord.refused => false,
       // Offline with nothing cached. The local flag is all there is, and it is
       // right far more often than it is wrong: it is written by the only event
       // that can orphan an account in the first place (FR-086).

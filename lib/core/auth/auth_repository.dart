@@ -18,7 +18,18 @@ class AuthRepository implements AuthSession {
     this._onBeforeSignOut,
   }) : _auth = auth ?? FirebaseAuth.instance,
        _db = db ?? FirebaseFirestore.instance,
-       _fns = functions ?? FirebaseFunctions.instanceFor(region: _region);
+       _injectedFns = functions;
+
+  /// Resolved on FIRST USE, not at construction.
+  ///
+  /// `FirebaseFunctions.instanceFor` calls `Firebase.app()`, so an eager
+  /// initialiser made merely constructing this repository throw whenever no
+  /// Firebase app exists — even for the reads that never touch a callable,
+  /// and even when every other collaborator had been injected. Registration
+  /// is the only method that needs it.
+  final FirebaseFunctions? _injectedFns;
+  late final FirebaseFunctions _fns =
+      _injectedFns ?? FirebaseFunctions.instanceFor(region: _region);
 
   /// One region for everything — Firestore is pinned to Mumbai (docs/04 §1)
   /// and a callable elsewhere would pay a cross-region hop per call.
@@ -26,7 +37,6 @@ class AuthRepository implements AuthSession {
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _db;
-  final FirebaseFunctions _fns;
 
   /// Runs while the session is still valid, immediately before it is dropped.
   ///
@@ -61,6 +71,14 @@ class AuthRepository implements AuthSession {
   /// caller falls back to what it knows locally.
   static const _probeDeadline = Duration(seconds: 4);
 
+  /// The ceiling on each individual step of [resolveState].
+  ///
+  /// Shorter than the membership probe because there are three of them and
+  /// they run in front of the shell. Three seconds each is a worst case of
+  /// nine, which only a member on genuinely broken wifi ever pays; the normal
+  /// launch answers all three from cache in single-digit milliseconds.
+  static const _resolveDeadline = Duration(seconds: 3);
+
   /// Whether the signed-in member's `users/{uid}` record exists (FR-013).
   ///
   /// The cache is asked first and can only ever prove PRESENCE: if the
@@ -87,6 +105,14 @@ class AuthRepository implements AuthSession {
           .get(const GetOptions(source: Source.server))
           .timeout(_probeDeadline);
       return fresh.exists ? MembershipRecord.present : MembershipRecord.absent;
+    } on FirebaseException catch (e) {
+      // A refusal is a fact about the BACKEND. `unavailable` and a timeout are
+      // facts about the network. Only the latter leave the local flag as the
+      // best available evidence; a refusal must not be read as "this member
+      // never applied" (see MembershipRecord.refused).
+      return e.code == 'permission-denied'
+          ? MembershipRecord.refused
+          : MembershipRecord.unknown;
     } catch (_) {
       return MembershipRecord.unknown;
     }
@@ -99,30 +125,79 @@ class AuthRepository implements AuthSession {
   /// committee decides, while the claim can be up to an hour stale. Reading
   /// only the claim here would reintroduce constraint C7 in the UI even
   /// though the Security Rules were already correct.
+  /// Every await below is individually guarded and individually bounded.
+  ///
+  /// **This method must never throw.** It is awaited inside the `async*`
+  /// generator in [watch], and a generator that throws does not emit an error
+  /// and carry on — it TERMINATES. The tier stream would end for the lifetime
+  /// of the process, and with it every screen that reads it.
+  ///
+  /// That is not theoretical. On 2026-08-15 the Google Cloud project was
+  /// suspended; `getIdTokenResult()` then failed for every member whose cached
+  /// hour-long token had expired, this method threw, the stream died, and the
+  /// app stopped being usable — including the Noha library, which is a bundled
+  /// asset that needs no backend whatsoever. ADR-0001 promises that library to
+  /// a member whose application has not even been reviewed, so no backend
+  /// failure may stand in front of it.
+  ///
+  /// The failure direction is deliberate: an unreadable tier resolves to
+  /// [AppAuthState.applicationPending], never to approved or admin. A member
+  /// sees the tier-1 app — Nohas, Gallery, Profile, Settings — and gated
+  /// destinations stay shut. Failing closed is what keeps a backend outage
+  /// from becoming a privilege escalation.
   Future<AppAuthState> resolveState(User user) async {
     // ADR-0020: no verification step exists, so `emailVerified` is false for
     // every account and testing it here would strand everyone on a screen
     // they can never leave. Signed in IS the entry condition; approval is
     // the gate that decides what they can then see.
-    final claims = (await user.getIdTokenResult()).claims ?? const {};
-    var approved = claims['approved'] == true;
-    var admin = claims['admin'] == true;
+    //
+    // Cached first: `getIdTokenResult()` only touches the network when the
+    // token has expired, so the common launch costs nothing. When it DOES
+    // need the network and cannot reach it, the claims are simply unknown.
+    var approved = false;
+    var admin = false;
+    try {
+      final claims =
+          (await user.getIdTokenResult().timeout(_resolveDeadline)).claims ??
+          const {};
+      approved = claims['approved'] == true;
+      admin = claims['admin'] == true;
+    } catch (_) {
+      // No claims. The mirror below may still answer, and if it cannot the
+      // member lands on tier 1 rather than nowhere at all.
+    }
 
     if (!approved || !admin) {
-      final mirror = await _db.doc('roles/${user.uid}').get();
-      approved = approved || mirror.data()?['approved'] == true;
-      admin = admin || mirror.data()?['admin'] == true;
+      try {
+        final mirror = await _db
+            .doc('roles/${user.uid}')
+            .get()
+            .timeout(_resolveDeadline);
+        approved = approved || mirror.data()?['approved'] == true;
+        admin = admin || mirror.data()?['admin'] == true;
+      } catch (_) {
+        // Offline with a cold cache, or a backend refusing every read.
+      }
     }
 
     if (admin) return AppAuthState.admin;
     if (approved) return AppAuthState.approved;
 
     // Not approved: pending and rejected differ only in their copy, but the
-    // difference matters enormously to the person reading it.
-    final me = await _db.doc('users/${user.uid}').get();
-    return me.data()?['status'] == 'rejected'
-        ? AppAuthState.rejected
-        : AppAuthState.applicationPending;
+    // difference matters enormously to the person reading it. An unreadable
+    // record reads as pending — the kinder of the two, and the one that does
+    // not accuse a member of a refusal that may not have happened.
+    try {
+      final me = await _db
+          .doc('users/${user.uid}')
+          .get()
+          .timeout(_resolveDeadline);
+      return me.data()?['status'] == 'rejected'
+          ? AppAuthState.rejected
+          : AppAuthState.applicationPending;
+    } catch (_) {
+      return AppAuthState.applicationPending;
+    }
   }
 
   /// Emits on sign-in, sign-out, and token refresh. `idTokenChanges` rather
@@ -148,11 +223,30 @@ class AuthRepository implements AuthSession {
         // what turns "approved" from an hour-long wait into a few seconds.
         _claims.watch(user.uid);
       }
-      yield await resolveState(user);
+      // Belt and braces over resolveState's own guards. This generator must
+      // survive anything: an error escaping here does not merely skip one
+      // emission, it ENDS the stream, and Riverpod then answers every reader
+      // with AsyncLoading(retrying:) through ten backoff attempts — 38 s of
+      // blank screen — before finally settling on AsyncError.
+      try {
+        yield await resolveState(user);
+      } catch (_) {
+        yield AppAuthState.applicationPending;
+      }
     }
   }
 
-  final ClaimsRefreshService _claims = ClaimsRefreshService();
+  /// Built from the SAME `db` and `auth` this repository was given.
+  ///
+  /// It used to be `ClaimsRefreshService()` with no arguments, which reached
+  /// for `FirebaseFirestore.instance` in its own field initialiser — so
+  /// merely CONSTRUCTING an AuthRepository required a live Firebase app even
+  /// when both collaborators had been injected. An injected seam that a
+  /// collaborator quietly ignores is not a seam at all.
+  late final ClaimsRefreshService _claims = ClaimsRefreshService(
+    db: _db,
+    auth: _auth,
+  );
 
   Future<void> dispose() => _claims.dispose();
 

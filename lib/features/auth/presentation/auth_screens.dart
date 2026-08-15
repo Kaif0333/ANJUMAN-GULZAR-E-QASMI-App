@@ -65,6 +65,7 @@ String _failureMessage(AppLocalizations l10n, AuthFailure failure) =>
       AuthFailure.badYearOfBirth => l10n.errYear,
       AuthFailure.adultRequired => l10n.errAdultRequired,
       AuthFailure.alreadyApplied => l10n.errAlreadyApplied,
+      AuthFailure.backendDown => l10n.errBackendDown,
       AuthFailure.unknown => l10n.errUnknown,
     };
 

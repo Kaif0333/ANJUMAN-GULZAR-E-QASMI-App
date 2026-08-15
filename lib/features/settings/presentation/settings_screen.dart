@@ -47,8 +47,13 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final signedIn =
-        ref.watch(authTierProvider) != AppAuthState.unauthenticated;
+    // Session presence, NOT tier — the same distinction Profile draws. These
+    // rows carry a member's privacy rights and the way out; `authTierProvider`
+    // reports `unauthenticated` whenever the backend cannot classify someone,
+    // which during the 2026-08-15 outage would have hidden every one of them
+    // from members who were perfectly well signed in.
+    ref.watch(authStateProvider);
+    final signedIn = ref.watch(authSessionProvider).isSignedIn;
     // Derived from one define, never a second one that can drift (core/env).
     final base = Env.webBaseUrl;
     final policyUrl = base.isEmpty ? null : '$base/privacy';

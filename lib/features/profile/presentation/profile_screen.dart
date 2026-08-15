@@ -136,6 +136,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tier = ref.watch(authTierProvider);
+    // Whether a session EXISTS is a different question from what tier it
+    // resolves to, and only the first one may govern the way out.
+    //
+    // `authTierProvider` falls back to `unauthenticated` whenever the backend
+    // cannot classify the member — which is correct for gating features and
+    // catastrophic for gating sign-out: during the 2026-08-15 outage it would
+    // have hidden the only exit from every member who still had a perfectly
+    // good local session. `AuthSession.isSignedIn` is synchronous, offline-safe
+    // and asks Firebase Auth's local state, so it answers even when nothing
+    // else does. The watch on the stream is what makes this rebuild when the
+    // session actually ends.
+    ref.watch(authStateProvider);
+    final signedIn = ref.watch(authSessionProvider).isSignedIn;
     final async = ref.watch(myProfileProvider);
     final profile = async.value;
     if (profile != null) _seed(profile);
@@ -179,7 +192,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               const SizedBox(height: AGQSpacing.section),
 
-              if (tier == AppAuthState.unauthenticated)
+              if (!signedIn)
                 _Panel(
                   child: ScriptBody(
                     text: l10n.profileNotSignedIn,

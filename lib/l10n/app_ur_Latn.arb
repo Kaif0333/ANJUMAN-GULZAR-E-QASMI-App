@@ -374,7 +374,7 @@
   "notificationsLoadFailed": "Aap ki ittilaat nahin khul sakin.",
   "notificationsMarkAllRead": "Sab ko parha hua nishan zad karein",
   "notificationsMarkAllFailed": "Sab ko parha hua nishan zad nahin kiya ja saka. Kuch tabdeel nahin hua.",
-  "errAccessRevoked": "Ab aap ko is ki rasai hasil nahin. Barah-e-karam committee ke kisi rukan se baat kijiye.",
+  "errAccessRevoked": "Yeh hissa is waqt dastyab nahin hai. Agar yehi haalat rahe to committee ke kisi rukn se raabta karein.",
   "timeJustNow": "Abhi",
   "timeMinutesAgo": "{count} minute pehle",
   "timeHoursAgo": "{count} ghante pehle",
@@ -581,5 +581,6 @@
   "profileErrPhoto": "Yeh tasveer istemaal nahin ho saki. Koi aur muntakhib karein.",
   "profileErrUnknown": "Mehfooz nahin ho saka. Ek baar phir koshish karein.",
   "profileNotSignedIn": "Apna profile dekhne ke liye sign in karein.",
-  "profileUnavailable": "Aap ka record nahin khul saka. Apna internet dekh kar dobara kholein."
+  "profileUnavailable": "Aap ka record nahin khul saka. Apna internet dekh kar dobara kholein.",
+  "errBackendDown": "Anjuman ki service aarzi taur par dastyab nahin hai. Yeh aap ke account ya phone ka masla nahin hai. Barah-e-karam kuch der baad koshish karein."
 }

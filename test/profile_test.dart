@@ -65,6 +65,14 @@ void main() {
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       authTierProvider.overrideWith((ref) => tier),
+      // The screen reads SESSION presence, not tier, to decide whether to
+      // offer the way out — so the harness has to supply both. That split is
+      // the whole point of the 2026-08-15 fix: a backend that cannot classify
+      // a member must not be able to hide their sign-out.
+      authSessionProvider.overrideWithValue(
+        _FakeSession(signedIn: tier != AppAuthState.unauthenticated),
+      ),
+      authStateProvider.overrideWith((ref) => Stream<AppAuthState>.value(tier)),
       myProfileProvider.overrideWith(
         (ref) => record.when(
           data: (v) => Stream<MemberProfile?>.value(v),
@@ -197,4 +205,24 @@ void main() {
     // Arabic script has no case; the mapping must simply not corrupt it.
     expect(member(displayName: 'کیف عباس').initials, 'کع');
   });
+}
+
+/// The Firebase-free half of the session seam (auth_state.dart).
+class _FakeSession implements AuthSession {
+  const _FakeSession({required this.signedIn});
+
+  final bool signedIn;
+
+  @override
+  bool get isSignedIn => signedIn;
+
+  @override
+  String? get signedInEmail => signedIn ? 'kaif@example.com' : null;
+
+  @override
+  bool get accountJustCreated => false;
+
+  @override
+  Future<MembershipRecord> membershipRecord() async =>
+      signedIn ? MembershipRecord.present : MembershipRecord.unknown;
 }

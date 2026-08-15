@@ -1,0 +1,136 @@
+# Is the Anjuman's backend actually alive?
+#
+# Written after 2026-08-15, when the Google Cloud project behind this app was
+# suspended and NOTHING told us. Every service — Auth, Firestore, Storage,
+# Functions, Hosting — went down together, and the first signal was a member
+# saying the app had stopped working several hours later.
+#
+# The probes below are all UNAUTHENTICATED. That is deliberate and is what
+# makes this workflow trustworthy: it needs no service account, no secret that
+# can expire, and no credential that would itself be revoked by the very
+# failure we are trying to detect. A suspended project answers 403
+# CONSUMER_SUSPENDED to an anonymous caller just as readily as to a signed-in
+# one.
+#
+# It also checks the two URLs Google Play REQUIRES to be reachable — the
+# privacy policy and the account-deletion page. Those are compliance
+# obligations, not conveniences, and on 2026-08-15 both returned 404.
+name: Uptime
+
+on:
+  schedule:
+    # Every 15 minutes. GitHub's scheduler is best-effort and can run late
+    # under load, which is acceptable: the failure this catches lasts days,
+    # not seconds.
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe the backend and the Play-required URLs
+        id: probe
+        env:
+          # Not a secret. A Firebase Web API key is a public project
+          # identifier — it is compiled into every copy of the app and is
+          # visible to anyone who unzips the APK. Security Rules, not this
+          # string, are the authorization boundary (docs/05 §1).
+          API_KEY: AIzaSyA6hDEZ1GEozYG0VigMgPpyZwbofu3RWgc
+          PROJECT: anjuman-gulzar-e-qasimi
+          SITE: https://anjuman-gulzar-e-qasimi.web.app
+        run: |
+          fail=0
+          note() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+
+          # ── 1. Auth ────────────────────────────────────────────────────────
+          # A deliberately malformed sign-in. A HEALTHY project answers 400
+          # (bad request). A SUSPENDED one answers 403 CONSUMER_SUSPENDED.
+          # Both are "errors" — only one of them means the app is down, which
+          # is exactly why a naive up/down check would have missed this.
+          auth=$(curl -s -o /tmp/auth.json -w '%{http_code}' -m 30 \
+            -X POST "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$API_KEY" \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"uptime-probe@invalid.invalid","password":"x","returnSecureToken":true}' || echo 000)
+          if grep -q 'CONSUMER_SUSPENDED\|PROJECT_DISABLED\|has been suspended' /tmp/auth.json 2>/dev/null; then
+            note "FAIL  auth       project is SUSPENDED or DISABLED"; fail=1
+          elif [ "$auth" = "400" ]; then
+            note "ok    auth       $auth (a healthy rejection)"
+          else
+            note "FAIL  auth       unexpected HTTP $auth"; fail=1
+            head -c 400 /tmp/auth.json >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+
+          # ── 2. Firestore ───────────────────────────────────────────────────
+          # `config/app` is the one document the rules make world-readable,
+          # because the force-update gate has to work before sign-in.
+          fs=$(curl -s -o /tmp/fs.json -w '%{http_code}' -m 30 \
+            "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/config/app?key=$API_KEY" || echo 000)
+          if grep -q 'has been suspended\|CONSUMER_SUSPENDED' /tmp/fs.json 2>/dev/null; then
+            note "FAIL  firestore  project is SUSPENDED"; fail=1
+          elif [ "$fs" = "200" ] || [ "$fs" = "404" ]; then
+            # 404 = the document has not been written yet. The DATABASE answered,
+            # which is what this probe is asking about.
+            note "ok    firestore  $fs"
+          else
+            note "FAIL  firestore  unexpected HTTP $fs"; fail=1
+          fi
+
+          # ── 3 & 4. The two URLs Play requires to be reachable ──────────────
+          for path in /privacy /delete-account; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 30 -L "$SITE$path" || echo 000)
+            if [ "$code" = "200" ]; then
+              note "ok    $path  $code"
+            else
+              note "FAIL  $path  HTTP $code  (Play REQUIRES this URL to resolve)"; fail=1
+            fi
+          done
+
+          # ── 5. The APK members are told to download ───────────────────────
+          apk=$(curl -s -o /dev/null -w '%{http_code}' -m 60 -L -r 0-1023 \
+            "$SITE/app/anjuman-gulzar-e-qasimi.apk" || echo 000)
+          case "$apk" in
+            200|206) note "ok    apk        $apk" ;;
+            *)       note "FAIL  apk        HTTP $apk"; fail=1 ;;
+          esac
+
+          echo "failed=$fail" >> "$GITHUB_OUTPUT"
+          exit $fail
+
+      # One open issue at a time. A 15-minute cron against a multi-day outage
+      # would otherwise file ~96 identical issues a day and bury the first one,
+      # which carried the timestamp that matters.
+      - name: Open an issue, if one is not already open
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --label outage --state open --limit 1 --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            echo "Outage issue #$existing is already open; not filing another."
+            exit 0
+          fi
+          gh label create outage --color B60205 --description "Live backend or a Play-required URL is down" 2>/dev/null || true
+          gh issue create --label outage             --title "Backend outage detected $(date -u '+%Y-%m-%d %H:%M UTC')"             --body "The scheduled uptime probe failed. See the run summary for which checks failed.
+
+          Check these first, in order:
+
+          1. https://console.cloud.google.com/ - a banner names the reason.
+          2. Billing - a declined card suspends the whole project.
+          3. The Google account itself. On 2026-08-15 the account was disabled,
+             not just the project, and every service went with it. See
+             docs/incident-2026-08-15-account-suspension.md.
+
+          What members experience: the app still OPENS and the Noha library
+          still works - that is guaranteed by test/backend_outage_test.dart and
+          must stay true. Sign-in, Majalis, Gallery and the admin portal report
+          an honest unavailable message. Nobody is told their access was
+          revoked.
+
+          Close this issue once the probe passes again."

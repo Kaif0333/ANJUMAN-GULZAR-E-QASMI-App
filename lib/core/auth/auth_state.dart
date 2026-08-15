@@ -54,6 +54,16 @@ enum MembershipRecord {
   /// The server answered, and there is no record.
   absent,
 
+  /// The server REFUSED the read — `permission-denied`, or a backend that is
+  /// not serving anyone. Distinct from [unknown] because the two lead
+  /// different places: "we could not reach anyone" leaves the local flag as
+  /// the best evidence, while "we were actively refused" is evidence about
+  /// the backend and none at all about this member, so it must never be
+  /// allowed to send an enrolled member back to a registration form they
+  /// already completed — a form that, during exactly that failure, cannot be
+  /// submitted either.
+  refused,
+
   /// Nothing could be established: offline with an empty cache, or the read
   /// was refused. The caller must fall back to something local.
   unknown,
@@ -91,6 +101,28 @@ abstract interface class AuthSession {
   Future<MembershipRecord> membershipRecord();
 }
 
+/// The session when there is no Firebase app to ask.
+///
+/// Fails CLOSED on every question: nobody is signed in, no address to
+/// pre-fill, this process created nothing, and the membership record is
+/// unknown rather than absent — because "we could not ask" must never be
+/// mistaken for "the committee never received an application".
+class _NoSession implements AuthSession {
+  const _NoSession();
+
+  @override
+  bool get isSignedIn => false;
+
+  @override
+  String? get signedInEmail => null;
+
+  @override
+  bool get accountJustCreated => false;
+
+  @override
+  Future<MembershipRecord> membershipRecord() async => MembershipRecord.unknown;
+}
+
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final repo = AuthRepository(
     // FR-012 — the FCM token document is deleted while the session is still
@@ -111,9 +143,20 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 /// the one real [AuthRepository] — the same instance the auth stream and the
 /// registration forms use, which is what makes [AuthSession.accountJustCreated]
 /// meaningful across them.
-final authSessionProvider = Provider<AuthSession>(
-  (ref) => ref.watch(authRepositoryProvider),
-);
+final authSessionProvider = Provider<AuthSession>((ref) {
+  // Firebase-safe, on exactly the same terms as authStateProvider above.
+  // `AuthRepository`'s constructor reaches for `FirebaseAuth.instance`,
+  // which THROWS when `initializeApp` never ran — and `bootstrap` swallows
+  // that failure by design, so a device with a broken init reaches the UI
+  // with no Firebase app at all. Screens that ask "is anyone signed in"
+  // (Profile, Settings) must get an answer there rather than an exception.
+  try {
+    Firebase.app();
+  } catch (_) {
+    return const _NoSession();
+  }
+  return ref.watch(authRepositoryProvider);
+});
 
 /// The live auth state, driven by Firebase.
 ///
@@ -131,7 +174,25 @@ final authStateProvider = StreamProvider<AppAuthState>((ref) {
     return Stream.value(AppAuthState.unauthenticated);
   }
   return ref.watch(authRepositoryProvider).watch();
-});
+  // `retry:` below — see the note on _noAutoRetry.
+}, retry: _noAutoRetry);
+
+/// Riverpod's DEFAULT retry is the wrong behaviour for this provider, and the
+/// 2026-08-15 outage is the proof.
+///
+/// The default retries a failed provider ten times with exponential backoff
+/// (200 ms doubling to 6.4 s, 38.2 s in total) and reports `AsyncLoading` the
+/// whole way. `_ReturningMember` renders its blank hold screen while this
+/// provider is loading, so a backend that answers every request with
+/// `permission-denied` bought every member roughly forty seconds of black
+/// screen on every single launch — which is indistinguishable from a crash.
+///
+/// Retrying could not have helped: a suspended project, a revoked token and a
+/// denied rule are all permanent within one launch. The nine repository
+/// providers in `features/**/data/**` already carry this same helper for the
+/// same reason; this one was simply missed, and it is the one in front of the
+/// whole app.
+Duration? _noAutoRetry(int retryCount, Object error) => null;
 
 /// DEV BUILDS ONLY — lets the demo sheet walk the UI through each tier
 /// without a backend round trip. It can never affect a prod build: the

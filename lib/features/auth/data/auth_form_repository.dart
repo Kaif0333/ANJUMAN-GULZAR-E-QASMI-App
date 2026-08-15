@@ -41,6 +41,16 @@ enum AuthFailure {
   /// `too-many-requests` — Firebase's own abuse throttle.
   tooManyRequests,
 
+  /// The backend refuses EVERYONE — a suspended project, a disabled service,
+  /// rules denying every request. Distinct from [network] because the phone's
+  /// connection is fine and telling a member to check it wastes their time,
+  /// and distinct from [unknown] because "try again" is bad advice for a
+  /// failure that cannot succeed on a retry.
+  ///
+  /// Added after 2026-08-15, when a project suspension surfaced on the sign-in
+  /// screen as "Email or password is not correct" and "Something went wrong".
+  backendDown,
+
   /// `invalid-credential` / `wrong-password` / `user-not-found`, collapsed into
   /// ONE value on purpose (FR-103): the screen must not be able to tell the
   /// member which of the three it was, or the form becomes an account
@@ -222,10 +232,47 @@ class AuthFormRepository {
       return switch (failure) {
         AuthFailure.invalidEmail ||
         AuthFailure.network ||
-        AuthFailure.tooManyRequests => failure,
+        AuthFailure.tooManyRequests ||
+        // FR-105 deliberately reports the same thing whether or not the
+        // address is registered — but an outage is not that, and reporting
+        // "check your email" for a mail that will never be sent is the one
+        // outcome worse than saying nothing.
+        AuthFailure.backendDown => failure,
         _ => null,
       };
     }
+  }
+
+  /// True when the failure is the BACKEND being unavailable to everyone,
+  /// rather than anything about this member or what they typed.
+  ///
+  /// Firebase reports a suspended or disabled project through the ordinary
+  /// error channel with codes that mean nothing to a member. Left unmapped
+  /// they all fall to `AuthFailure.unknown`, and on the sign-in screen that
+  /// reads as "Something went wrong. Please try again." — an instruction to
+  /// keep retrying something that cannot succeed. Worse, a member who has
+  /// just typed a correct password concludes they forgot it.
+  static bool _isBackendDown(Object error) {
+    final code = switch (error) {
+      FirebaseAuthException e => e.code,
+      FirebaseFunctionsException e => e.code,
+      FirebaseException e => e.code,
+      _ => '',
+    };
+    return const {
+      // Auth's mapping of a 403 from identitytoolkit.
+      'operation-not-allowed',
+      'app-not-authorized',
+      'api-key-not-valid',
+      'internal-error',
+      // Firestore / Functions / Storage saying the project refuses everyone.
+      'permission-denied',
+      'permission_denied',
+      'unauthenticated',
+      // The whole service is gone rather than merely unreachable.
+      'not-found',
+      'failed-precondition',
+    }.contains(code);
   }
 
   AuthFailure _translate(Object error) {
@@ -242,7 +289,8 @@ class AuthFormRepository {
         'wrong-password' ||
         'user-not-found' ||
         'invalid-login-credentials' => AuthFailure.wrongCredentials,
-        _ => AuthFailure.unknown,
+        _ =>
+          _isBackendDown(error) ? AuthFailure.backendDown : AuthFailure.unknown,
       };
     }
     if (error is FirebaseFunctionsException) {
@@ -256,7 +304,10 @@ class AuthFormRepository {
         'already_registered' => AuthFailure.alreadyApplied,
         _ => switch (error.code) {
           'unavailable' || 'deadline-exceeded' => AuthFailure.network,
-          _ => AuthFailure.unknown,
+          _ =>
+            _isBackendDown(error)
+                ? AuthFailure.backendDown
+                : AuthFailure.unknown,
         },
       };
     }
@@ -264,6 +315,7 @@ class AuthFormRepository {
     if (error is FirebaseException && error.code == 'unavailable') {
       return AuthFailure.network;
     }
+    if (_isBackendDown(error)) return AuthFailure.backendDown;
     return AuthFailure.unknown;
   }
 }

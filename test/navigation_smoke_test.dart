@@ -141,17 +141,18 @@ void main() {
       await pushAndReturn(find.text(label), label);
     }
 
-    // The way OUT of the app has to be findable. Profile is the screen that
-    // owns it, and it must not be gated behind approval — a member still
-    // under review is exactly who needs to check what was submitted.
+    // Profile opens for every tier — a member still under review is exactly
+    // who needs to check what the committee received.
+    //
+    // This harness has no Firebase app, so there is genuinely no session and
+    // the screen correctly shows its invitation rather than a member card.
+    // That the SIGN-OUT row survives a backend which cannot classify anyone
+    // is the load-bearing case, and it is pinned in test/profile_test.dart
+    // where the session can be supplied independently of the tier.
     await tester.tap(find.text(l10n.moreProfile));
     await beat();
-    expect(
-      find.text(l10n.profileSignOut),
-      findsWidgets,
-      reason: 'a member must always be able to find the way to sign out',
-    );
     expect(find.text(l10n.profileTitle), findsOneWidget);
+    expect(find.text(l10n.profileNotSignedIn), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await beat();
 

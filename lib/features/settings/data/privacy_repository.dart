@@ -34,17 +34,32 @@ class PrivacyRepository {
 
   /// Irreversible, immediate, and cascading (`functions/src/membership.ts`).
   ///
-  /// The session is signed out afterwards **whatever happens to that call**:
-  /// the Auth user is gone by then, so a surviving session would only produce
-  /// permission errors on every subsequent screen.
+  /// The session is signed out **on success**, because the Auth user is gone
+  /// by then and a surviving session would only produce permission errors on
+  /// every subsequent screen.
+  ///
+  /// It is deliberately NOT signed out when the call fails. The previous
+  /// `finally` did exactly that, and the 2026-08-15 outage showed what it
+  /// costs: with the backend refusing every callable, a member who tapped
+  /// "delete my account" was signed out of an account that still fully
+  /// existed, having been told the deletion failed. They are then locked out
+  /// — sign-in is also down — with no way to tell whether their data was
+  /// erased or not. That is the worst possible answer to give someone
+  /// exercising a data right.
+  ///
+  /// The one exception is a failure that means the Auth user is genuinely
+  /// gone already, where staying signed in is the incoherent state.
   Future<void> deleteAccount() async {
     try {
       await _auth.deleteAccount();
     } on Object catch (error) {
-      throw PrivacyException(privacyFailureOf(error));
-    } finally {
-      await _auth.signOut();
+      final failure = privacyFailureOf(error);
+      if (failure == PrivacyFailure.signedOut) {
+        await _auth.signOut();
+      }
+      throw PrivacyException(failure);
     }
+    await _auth.signOut();
   }
 }
 

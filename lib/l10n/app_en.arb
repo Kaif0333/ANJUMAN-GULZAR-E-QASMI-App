@@ -1541,9 +1541,9 @@
   "@notificationsMarkAllFailed": {
     "description": "Shown when the mark-all-as-read batch fails"
   },
-  "errAccessRevoked": "You no longer have access to this. Please speak to a committee member.",
+  "errAccessRevoked": "This section is not available at the moment. If it stays this way, please speak to a committee member.",
   "@errAccessRevoked": {
-    "description": "Member-facing wording for a permission-denied read, which almost always means approval was withdrawn"
+    "description": "Shown when a tier-2 read is refused. Deliberately does NOT assert that the member lost access: the same permission-denied arrives when the whole backend is refusing everyone, and on 2026-08-15 this string told every member their membership had been withdrawn during a project suspension. It must be true in both cases, so it states the symptom and offers the committee only if it persists."
   },
   "timeJustNow": "Just now",
   "@timeJustNow": {
@@ -2426,5 +2426,9 @@
   "profileUnavailable": "Your record could not be loaded. Check your connection and open this again.",
   "@profileUnavailable": {
     "description": "Shown on PRF when the member record could not be read. Sign out stays available beneath it."
+  },
+  "errBackendDown": "The Anjuman service is temporarily unavailable. This is not a problem with your account or your phone. Please try again later.",
+  "@errBackendDown": {
+    "description": "Shown when the backend refuses every request - a suspended project, an outage, or rules that deny everyone. It must NOT read as a problem with the member: on 2026-08-15 a backend outage was rendered as errAccessRevoked, which tells a member their membership was withdrawn."
   }
 }
