@@ -91,7 +91,7 @@ abstract final class ConfigSeeds {
   /// The literal is the fallback for a build with no define (a desktop host,
   /// or a `flutter test` run) and is the production site from
   /// `config/prod.example.json`.
-  static const _fallbackSite = 'https://anjuman-gulzar-e-qasimi.web.app';
+  static const _fallbackSite = 'https://gulzaar-83b23.web.app';
 
   static String get _site =>
       Env.webBaseUrl.isEmpty ? _fallbackSite : Env.webBaseUrl;

@@ -46,29 +46,29 @@
       "android": {
         "buildConfigurations": {
           "src\\prod": {
-            "projectId": "anjuman-gulzar-e-qasimi",
-            "appId": "1:517885268665:android:1276ba8a94b95353420168",
+            "projectId": "gulzaar-83b23",
+            "appId": "1:695097789466:android:9d7d24d51bed777ce915a3",
             "fileOutput": "android/app/src/prod/google-services.json"
           },
           "src\\dev": {
-            "projectId": "anjuman-gulzar-e-qasimi",
-            "appId": "1:517885268665:android:c0d2870961174e46420168",
+            "projectId": "gulzaar-83b23",
+            "appId": "1:695097789466:android:d0996eb9c2ec809ce915a3",
             "fileOutput": "android/app/src/dev/google-services.json"
           }
         }
       },
       "dart": {
         "lib/firebase_options_prod.dart": {
-          "projectId": "anjuman-gulzar-e-qasimi",
+          "projectId": "gulzaar-83b23",
           "configurations": {
-            "android": "1:517885268665:android:1276ba8a94b95353420168"
+            "android": "1:695097789466:android:9d7d24d51bed777ce915a3"
           }
         },
         "lib/firebase_options_dev.dart": {
-          "projectId": "anjuman-gulzar-e-qasimi",
+          "projectId": "gulzaar-83b23",
           "configurations": {
-            "android": "1:517885268665:android:c0d2870961174e46420168",
-            "windows": "1:517885268665:web:ec8e7f55bb628c05420168"
+            "android": "1:695097789466:android:d0996eb9c2ec809ce915a3",
+            "windows": "1:695097789466:web:c3304d4ad98743c5e915a3"
           }
         }
       }

@@ -13,8 +13,8 @@ KEY = json.load(
     open(r"c:/Anjuman App/android/app/src/prod/google-services.json", encoding="utf-8")
 )["client"][0]["api_key"][0]["current_key"]
 IDT = "https://identitytoolkit.googleapis.com/v1"
-FN = "https://asia-south1-anjuman-gulzar-e-qasimi.cloudfunctions.net"
-FS = ("https://firestore.googleapis.com/v1/projects/anjuman-gulzar-e-qasimi"
+FN = "https://asia-south1-gulzaar-83b23.cloudfunctions.net"
+FS = ("https://firestore.googleapis.com/v1/projects/gulzaar-83b23"
       "/databases/(default)/documents")
 
 def post(url, body, token=None):
@@ -30,6 +30,35 @@ def post(url, body, token=None):
 def read(path, token):
     req = urllib.request.Request(f"{FS}/{path}",
                                  headers={"Authorization": f"Bearer {token}"})
+    try:
+        urllib.request.urlopen(req, timeout=60)
+        return "ALLOWED"
+    except urllib.error.HTTPError as e:
+        return f"DENIED({e.code})"
+
+
+def read_published(collection, token):
+    """LIST the way a real client would: filtered to status == 'published'.
+
+    A BARE list on a collection whose read rule tests `resource.data.status`
+    is denied by Firestore's static analysis no matter what the collection
+    holds -- the query could return drafts, so the rules refuse it outright.
+    That denial is the anti-scraping design doing its job, not an outage.
+    Only a query that provably stays inside the rule can be allowed, which
+    is exactly the filter every client screen sends.
+    """
+    q = {"structuredQuery": {
+        "from": [{"collectionId": collection}],
+        "where": {"fieldFilter": {
+            "field": {"fieldPath": "status"},
+            "op": "EQUAL",
+            "value": {"stringValue": "published"}}},
+        "limit": 1}}
+    body = json.dumps(q).encode()
+    req = urllib.request.Request(FS.rsplit("/documents", 1)[0] + "/documents:runQuery",
+                                 data=body,
+                                 headers={"Authorization": f"Bearer {token}",
+                                          "Content-Type": "application/json"})
     try:
         urllib.request.urlopen(req, timeout=60)
         return "ALLOWED"
@@ -61,7 +90,8 @@ r, err = post(f"{FN}/submitRegistration", {"data": {
 check("application filed", "ALLOWED" if not err else f"FAILED {err}", "ALLOWED")
 
 print("\n2. TIER 1 — what an unapproved member may read (ADR-0001)")
-check("nohas (open content)", read("nohas", tok), "ALLOWED")
+check("nohas (published, filtered)", read_published("nohas", tok), "ALLOWED")
+check("nohas (unfiltered scrape)", read("nohas", tok), "DENIED(403)")
 check("own record", read(f"users/{uid}", tok), "ALLOWED")
 
 print("\n3. TIER 2 — must STILL be closed to an unapproved member")

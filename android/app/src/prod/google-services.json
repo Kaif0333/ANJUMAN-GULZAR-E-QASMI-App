@@ -1,13 +1,51 @@
 {
   "project_info": {
-    "project_number": "517885268665",
-    "project_id": "anjuman-gulzar-e-qasimi",
-    "storage_bucket": "anjuman-gulzar-e-qasimi.firebasestorage.app"
+    "project_number": "695097789466",
+    "project_id": "gulzaar-83b23",
+    "storage_bucket": "gulzaar-83b23.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:517885268665:android:1276ba8a94b95353420168",
+        "mobilesdk_app_id": "1:695097789466:android:a735779c0fae0d7ae915a3",
+        "android_client_info": {
+          "package_name": "com.anjumangulzareqasimi.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA2yrmcSkD1u-H5MSRClssnEp2_QK16NHc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:695097789466:android:63adaab8c8b7ac14e915a3",
+        "android_client_info": {
+          "package_name": "com.anjumangulzareqasimi.app.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA2yrmcSkD1u-H5MSRClssnEp2_QK16NHc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:695097789466:android:9d7d24d51bed777ce915a3",
         "android_client_info": {
           "package_name": "org.anjumangulzareqasmi.app"
         }
@@ -15,7 +53,26 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyA6hDEZ1GEozYG0VigMgPpyZwbofu3RWgc"
+          "current_key": "AIzaSyA2yrmcSkD1u-H5MSRClssnEp2_QK16NHc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:695097789466:android:d0996eb9c2ec809ce915a3",
+        "android_client_info": {
+          "package_name": "org.anjumangulzareqasmi.app.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA2yrmcSkD1u-H5MSRClssnEp2_QK16NHc"
         }
       ],
       "services": {

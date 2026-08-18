@@ -53,10 +53,10 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyA6hDEZ1GEozYG0VigMgPpyZwbofu3RWgc',
-    appId: '1:517885268665:android:1276ba8a94b95353420168',
-    messagingSenderId: '517885268665',
-    projectId: 'anjuman-gulzar-e-qasimi',
-    storageBucket: 'anjuman-gulzar-e-qasimi.firebasestorage.app',
+    apiKey: 'AIzaSyA2yrmcSkD1u-H5MSRClssnEp2_QK16NHc',
+    appId: '1:695097789466:android:9d7d24d51bed777ce915a3',
+    messagingSenderId: '695097789466',
+    projectId: 'gulzaar-83b23',
+    storageBucket: 'gulzaar-83b23.firebasestorage.app',
   );
 }

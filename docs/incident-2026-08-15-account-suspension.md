@@ -1,6 +1,12 @@
 # Incident — Google account disabled, 2026-08-15
 
-**Status:** OPEN. Appeal not yet submitted at time of writing.
+**Status:** CLOSED — appeal failed. **Decision 2026-08-18:** after five days
+of appeals the account was not restored. The backend moves to a new Firebase
+project owned by a committee member's ~6-month-old, actively-used Google
+account. Blaze is purchased there first; then `scripts/migrate_to_new_project.sh`
+is the runbook. The old project id (and its `*.web.app` URL) is unrecoverable —
+project ids are globally unique and never recycled — so the download URL
+changes, the QR code is reprinted, and every installed APK must be replaced.
 
 ## What happened
 
@@ -133,17 +139,19 @@ I would be grateful if you would restore the account.
 
 ## Actions
 
-- [ ] **Client** — submit the appeal above.
+- [x] **Client** — appeal submitted; refused after five days.
 - [ ] **Client** — check whether Play Console was on the same address.
-- [ ] **Client** — nominate an established Google account for the standby project.
+- [x] **Client** — established account nominated and Blaze attached (2026-08-18).
 - [x] **Engineering** — stop a backend outage from bricking the app
       (`resolveState` guards, `_noAutoRetry` on `authStateProvider`).
-- [ ] **Engineering** — move APK distribution and the two Play-required legal
-      pages off Google entirely.
-- [ ] **Engineering** — reprint the install QR; `public/app/install-qr.png`
-      currently encodes the dead URL.
-- [ ] **Engineering** — uptime monitoring, so the next outage is known in
-      minutes rather than hours.
+- [x] **Engineering** — superseded by the client's decision to stay on
+      Firebase Hosting; the whole backend now lives on project `gulzaar-83b23`
+      (migrated 2026-08-18, 13/13 live checks green).
+- [x] **Engineering** — QR regenerated for `https://gulzaar-83b23.web.app/get`
+      and verified by decoding it back. **The PRINTED copies still show the
+      dead URL and must be reprinted before the event.**
+- [x] **Engineering** — `.github/workflows/uptime.yml`, every 15 minutes,
+      repointed at the new project.
 
 ## The rule this incident establishes
 

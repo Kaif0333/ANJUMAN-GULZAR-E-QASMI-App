@@ -42,9 +42,9 @@ jobs:
           # identifier — it is compiled into every copy of the app and is
           # visible to anyone who unzips the APK. Security Rules, not this
           # string, are the authorization boundary (docs/05 §1).
-          API_KEY: AIzaSyA6hDEZ1GEozYG0VigMgPpyZwbofu3RWgc
-          PROJECT: anjuman-gulzar-e-qasimi
-          SITE: https://anjuman-gulzar-e-qasimi.web.app
+          API_KEY: AIzaSyCT9owlMfEYc0yPkNTKn_dpqYP0xIEI-ks
+          PROJECT: gulzaar-83b23
+          SITE: https://gulzaar-83b23.web.app
         run: |
           fail=0
           note() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }

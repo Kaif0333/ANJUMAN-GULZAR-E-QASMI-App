@@ -50,20 +50,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyA6hDEZ1GEozYG0VigMgPpyZwbofu3RWgc',
-    appId: '1:517885268665:android:c0d2870961174e46420168',
-    messagingSenderId: '517885268665',
-    projectId: 'anjuman-gulzar-e-qasimi',
-    storageBucket: 'anjuman-gulzar-e-qasimi.firebasestorage.app',
+    apiKey: 'AIzaSyA2yrmcSkD1u-H5MSRClssnEp2_QK16NHc',
+    appId: '1:695097789466:android:d0996eb9c2ec809ce915a3',
+    messagingSenderId: '695097789466',
+    projectId: 'gulzaar-83b23',
+    storageBucket: 'gulzaar-83b23.firebasestorage.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyACLTThFEb_-6Zm3ZD7Ys3C5ucC7vxXp5M',
-    appId: '1:517885268665:web:ec8e7f55bb628c05420168',
-    messagingSenderId: '517885268665',
-    projectId: 'anjuman-gulzar-e-qasimi',
-    authDomain: 'anjuman-gulzar-e-qasimi.firebaseapp.com',
-    storageBucket: 'anjuman-gulzar-e-qasimi.firebasestorage.app',
-    measurementId: 'G-4S5ZRC4Q4V',
+    apiKey: 'AIzaSyCT9owlMfEYc0yPkNTKn_dpqYP0xIEI-ks',
+    appId: '1:695097789466:web:c3304d4ad98743c5e915a3',
+    messagingSenderId: '695097789466',
+    projectId: 'gulzaar-83b23',
+    authDomain: 'gulzaar-83b23.firebaseapp.com',
+    storageBucket: 'gulzaar-83b23.firebasestorage.app',
+    measurementId: 'G-DWVNH1BDBF',
   );
 }

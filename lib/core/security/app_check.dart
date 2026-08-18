@@ -255,7 +255,7 @@ final class AppCheck {
 //    it is the release keystore's own SHA-256.
 //
 // 3. DEV AND PROD ARE TWO REGISTRATIONS IN ONE PROJECT. Both flavours point at
-//    project `anjuman-gulzar-e-qasimi` with different applicationIds, so the
+//    project `gulzaar-83b23` with different applicationIds, so the
 //    console shows two Android apps with independent App Check settings. A
 //    setting changed on prod is NOT inherited by dev. Judge the exit criterion
 //    on the prod app's numbers.
