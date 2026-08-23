@@ -1,6 +1,7 @@
 import 'package:anjuman_gulzar_e_qasmi/features/admin/data/localized_draft.dart';
 import 'package:anjuman_gulzar_e_qasmi/features/gallery/data/gallery_models.dart';
 import 'package:anjuman_gulzar_e_qasmi/features/gallery/data/gallery_photo_pipeline.dart';
+import 'package:anjuman_gulzar_e_qasmi/features/gallery/data/gallery_repository.dart';
 import 'package:anjuman_gulzar_e_qasmi/features/gallery/presentation/gallery_photo.dart';
 import 'package:anjuman_gulzar_e_qasmi/l10n/generated/app_localizations.dart';
 import 'package:anjuman_gulzar_e_qasmi/ui/ui.dart' show Locale;
@@ -157,10 +158,12 @@ void main() {
   });
 
   group('GalleryItemKind', () {
-    test('the three keys are the ones firestore.rules accepts', () {
+    test('the four keys are the ones firestore.rules accepts', () {
       expect(GalleryItemKind.fromKey('photo'), GalleryItemKind.photo);
       expect(GalleryItemKind.fromKey('youtube'), GalleryItemKind.youtube);
       expect(GalleryItemKind.fromKey('link'), GalleryItemKind.link);
+      // ADR-0021 D4.
+      expect(GalleryItemKind.fromKey('document'), GalleryItemKind.document);
     });
 
     test('an unknown type is null rather than silently a photograph', () {
@@ -204,6 +207,113 @@ void main() {
       // A negative count can only come from a drifted counter; it must read
       // as none rather than as "-1 photographs".
       expect(galleryPhotoCountLabel(l10n, -1), galleryPhotoCountLabel(l10n, 0));
+    });
+  });
+
+  group('documents (ADR-0021 D4)', () {
+    final safeName = RegExp(r'^[A-Za-z0-9._-]{1,128}$');
+
+    test('the PDF object name is one storage.rules accepts', () {
+      const id = 'Gz7Kq2aB9cD0eF1gH2iJ';
+      final name = GalleryRepository.documentObjectName(id);
+      expect(safeName.hasMatch(name), isTrue);
+      expect(name, endsWith('.pdf'));
+      // Never collides with the photograph derivatives of the same id.
+      expect(name, isNot(GalleryPhotoPipeline.objectName(id)));
+    });
+
+    test('the content type and cap mirror storage.rules isDocument()', () {
+      expect(GalleryRepository.documentContentType, 'application/pdf');
+      expect(GalleryRepository.documentMaxBytes, 20 * 1024 * 1024);
+    });
+
+    test('a document name is capped where the rules cap it', () {
+      expect(GalleryItem.nameMaxChars, 160);
+    });
+
+    test('an album counts its documents as files beside its photographs', () {
+      final album = GalleryAlbum(
+        id: 'a1',
+        title: LocalizedDraft(en: 'Programme'),
+        itemCount: 5,
+        photoCount: 3,
+        status: GalleryStatus.published,
+      );
+      expect(album.otherCount, 2);
+      // A drifted counter never yields a negative file count.
+      expect(GalleryAlbum(id: 'a2', itemCount: 1, photoCount: 3).otherCount, 0);
+    });
+
+    test('a document-only album is still hidden from members (FR-180)', () {
+      // The album document cannot tell a document from a video link, so
+      // the photograph rule stands; the editor says so.
+      expect(
+        GalleryAlbum(
+          id: 'a1',
+          title: LocalizedDraft(en: 'Notices'),
+          itemCount: 2,
+          photoCount: 0,
+          status: GalleryStatus.published,
+        ).visibleToMembers,
+        isFalse,
+      );
+    });
+
+    test('a document item knows what it is', () {
+      final doc = GalleryItem(
+        id: 'd1',
+        kind: GalleryItemKind.document,
+        url: 'https://example.invalid/d1.pdf',
+        thumbUrl: '',
+        caption: LocalizedDraft(),
+        sortOrder: 1,
+        name: 'Majlis programme',
+      );
+      expect(doc.isDocument, isTrue);
+      expect(doc.copyWith(name: 'Renamed').name, 'Renamed');
+    });
+  });
+
+  group('album labels', () {
+    for (final locale in const [
+      Locale('en'),
+      Locale('ur'),
+      Locale.fromSubtags(languageCode: 'ur', scriptCode: 'Latn'),
+    ]) {
+      test(
+        '$locale: the date keeps Latin digits and an abbreviated month',
+        () async {
+          final l10n = await AppLocalizations.delegate.load(locale);
+          final label = galleryAlbumDate(l10n, DateTime(2024, 6, 12));
+          expect(label, contains('12'));
+          expect(label, contains('2024'));
+          expect(label, contains(l10n.galleryMonthShort6));
+          // Never Eastern Arabic-Indic digits (06 §9.4 rule 5).
+          expect(label, isNot(contains('۱')));
+        },
+      );
+    }
+
+    test('the count line adds files only when there are any', () async {
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      GalleryAlbum album(int items, int photos) => GalleryAlbum(
+        id: 'a',
+        itemCount: items,
+        photoCount: photos,
+        status: GalleryStatus.published,
+      );
+      expect(
+        galleryAlbumCountLabel(l10n, album(3, 3)),
+        galleryPhotoCountLabel(l10n, 3),
+      );
+      expect(
+        galleryAlbumCountLabel(l10n, album(4, 3)),
+        contains(l10n.galleryFileCountOne),
+      );
+      expect(
+        galleryAlbumCountLabel(l10n, album(5, 3)),
+        contains(l10n.galleryFileCountMany(2)),
+      );
     });
   });
 }

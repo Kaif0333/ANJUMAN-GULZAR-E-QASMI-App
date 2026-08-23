@@ -1,4 +1,5 @@
 import '../../../core/l10n/app_language.dart';
+import '../../../core/l10n/bidi.dart';
 import '../../../core/perf/perf.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -50,6 +51,42 @@ String galleryPhotoCountLabel(AppLocalizations l10n, int count) =>
       1 => l10n.galleryPhotoCountOne,
       _ => l10n.galleryPhotoCountMany(count),
     };
+
+/// `12 Jun 2024` — day, abbreviated month from the ARB files, year. Latin
+/// digits in every locale (`06 §9.4` rule 5), isolated so an RTL line cannot
+/// reorder it (rule 4).
+String galleryAlbumDate(AppLocalizations l10n, DateTime date) =>
+    AgqBidi.isolate(
+      '${date.day} ${galleryMonthShort(l10n, date.month)} ${date.year}',
+    );
+
+String galleryMonthShort(AppLocalizations l10n, int month) => switch (month) {
+  1 => l10n.galleryMonthShort1,
+  2 => l10n.galleryMonthShort2,
+  3 => l10n.galleryMonthShort3,
+  4 => l10n.galleryMonthShort4,
+  5 => l10n.galleryMonthShort5,
+  6 => l10n.galleryMonthShort6,
+  7 => l10n.galleryMonthShort7,
+  8 => l10n.galleryMonthShort8,
+  9 => l10n.galleryMonthShort9,
+  10 => l10n.galleryMonthShort10,
+  11 => l10n.galleryMonthShort11,
+  _ => l10n.galleryMonthShort12,
+};
+
+/// `72 photographs`, or `72 photographs · 2 files` when the album also
+/// carries documents. Chosen in Dart for the reason [galleryPhotoCountLabel]
+/// gives.
+String galleryAlbumCountLabel(AppLocalizations l10n, GalleryAlbum album) {
+  final photos = galleryPhotoCountLabel(l10n, album.photoCount);
+  final others = album.otherCount;
+  if (others <= 0) return photos;
+  final files = others == 1
+      ? l10n.galleryFileCountOne
+      : l10n.galleryFileCountMany(others);
+  return '$photos · $files';
+}
 
 /// One photograph from Storage, with all four states drawn.
 ///
@@ -196,27 +233,46 @@ class _PhotoFailed extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onRetry,
-        child: Container(
-          color: AGQColors.surface2,
-          alignment: Alignment.center,
-          padding: AGQInsets.cardCompact,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.broken_image_outlined,
-                size: 24,
-                color: AGQColors.fgQuaternary,
-              ),
-              const SizedBox(height: AGQSpacing.sm),
-              ScriptBody(
-                text: l10n.galleryPhotoFailed,
-                compact: true,
-                color: AGQColors.fgTertiary,
-                align: TextAlign.center,
-              ),
-            ],
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // A thumbnail — the 56 dp admin row, the 88 dp list row — has
+            // room for the glyph alone; the sentence is read by the screen
+            // reader from the Semantics label either way. Drawing it into
+            // a box that small overflowed by a full line. In a grid tile the
+            // sentence is loose, so at 200 % text scale it clips its last
+            // line instead of overflowing the tile.
+            final roomy = constraints.maxHeight >= 96;
+            return Container(
+              color: AGQColors.surface2,
+              alignment: Alignment.center,
+              padding: roomy ? AGQInsets.cardCompact : EdgeInsets.zero,
+              child: roomy
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.broken_image_outlined,
+                          size: 24,
+                          color: AGQColors.fgQuaternary,
+                        ),
+                        const SizedBox(height: AGQSpacing.sm),
+                        Flexible(
+                          child: ScriptBody(
+                            text: l10n.galleryPhotoFailed,
+                            compact: true,
+                            color: AGQColors.fgTertiary,
+                            align: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    )
+                  : const Icon(
+                      Icons.broken_image_outlined,
+                      size: 24,
+                      color: AGQColors.fgQuaternary,
+                    ),
+            );
+          },
         ),
       ),
     );

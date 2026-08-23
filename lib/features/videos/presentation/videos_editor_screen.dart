@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_language.dart';
@@ -75,10 +77,13 @@ class VideosEditorScreen extends ConsumerWidget {
     VideoListState state,
   ) {
     final offline = state.fromCache;
-    // Step 10 so an insert never rewrites its neighbours (`04 §7.4`).
+    // ADR-0021 D1 — no visible order. A new video appends at the wall-clock
+    // millisecond, clamped above the last entry so a slow device clock can
+    // never slip it in ahead of an older one.
+    final now = DateTime.now().millisecondsSinceEpoch;
     final nextOrder = state.videos.isEmpty
-        ? 1000
-        : state.videos.last.sortOrder + 10;
+        ? now
+        : math.max(now, state.videos.last.sortOrder + 1);
     return [
       if (offline) ...[
         AdminNotice(
@@ -234,9 +239,6 @@ class _VideoEditScreenState extends ConsumerState<VideoEditScreen> {
   late final TextEditingController _link = TextEditingController(
     text: _draft.linkInput,
   );
-  late final TextEditingController _order = TextEditingController(
-    text: '${_draft.sortOrder}',
-  );
 
   bool _dirty = false;
   bool _busy = false;
@@ -245,7 +247,6 @@ class _VideoEditScreenState extends ConsumerState<VideoEditScreen> {
   @override
   void dispose() {
     _link.dispose();
-    _order.dispose();
     super.dispose();
   }
 
@@ -273,7 +274,6 @@ class _VideoEditScreenState extends ConsumerState<VideoEditScreen> {
 
   void _pullControllers() {
     _draft.linkInput = _link.text;
-    _draft.sortOrder = int.tryParse(_order.text) ?? _draft.sortOrder;
   }
 
   Future<void> _save({VideoStatus? becomes}) async {
@@ -408,32 +408,18 @@ class _VideoEditScreenState extends ConsumerState<VideoEditScreen> {
             error: _titleError(),
           ),
 
-          EditorField(
-            label: l10n.adminFieldOrder,
-            helper: l10n.adminOrderHelper,
-            child: EditorTextField(
-              controller: _order,
-              enabled: !_busy,
-              digitsOnly: true,
-              maxLength: 5,
-              direction: TextDirection.ltr,
-              onChanged: (value) {
-                _draft.sortOrder = int.tryParse(value) ?? _draft.sortOrder;
-                _touch();
-              },
-            ),
-          ),
-
-          EditorGate(
-            enabled: !locked,
-            child: AgqButton.primary(
-              label: published ? l10n.adminSaveChanges : l10n.adminSaveDraft,
-              onTap: _save,
-            ),
-          ),
-          const SizedBox(height: AGQSpacing.xl),
-
+          // ADR-0021 D1/D3 — no Order field, and Publish is the primary
+          // action: a committee member pastes a link, types a title and
+          // publishes. Saving a draft is the secondary path.
           if (!_draft.ownsAlbum) ...[
+            EditorGate(
+              enabled: !locked,
+              child: AgqButton.primary(
+                label: l10n.adminSaveChanges,
+                onTap: _save,
+              ),
+            ),
+            const SizedBox(height: AGQSpacing.xl),
             // Publish and delete-the-album both belong to the Gallery for this
             // entry. Saying so is better than a control that would quietly
             // take a set of photographs live with it.
@@ -449,14 +435,31 @@ class _VideoEditScreenState extends ConsumerState<VideoEditScreen> {
               message: l10n.adminPublishExplains,
             ),
             const SizedBox(height: AGQSpacing.md),
-            AdminHoldToConfirm(
-              label: l10n.adminPublishAction,
-              primary: true,
+            EditorGate(
               enabled: !locked,
-              onConfirmed: () => _save(becomes: VideoStatus.published),
+              child: AgqButton.primary(
+                label: l10n.adminPublishAction,
+                onTap: () => _save(becomes: VideoStatus.published),
+              ),
+            ),
+            const SizedBox(height: AGQSpacing.md),
+            EditorGate(
+              enabled: !locked,
+              child: AgqButton.secondary(
+                label: l10n.adminSaveDraft,
+                onTap: _save,
+              ),
             ),
             const SizedBox(height: AGQSpacing.xl),
           ] else ...[
+            EditorGate(
+              enabled: !locked,
+              child: AgqButton.primary(
+                label: l10n.adminSaveChanges,
+                onTap: _save,
+              ),
+            ),
+            const SizedBox(height: AGQSpacing.xl),
             AdminNotice(
               icon: Icons.visibility_off_outlined,
               message: l10n.adminUnpublishExplains,

@@ -77,6 +77,15 @@ dependencies:
   share_plus: ^13.3.0
   url_launcher: ^6.3.2
 
+  # Gallery documents (ADR-0021 D4; approved in docs/15 §4). image_picker
+  # cannot pick a PDF. With `FileType.custom` + `pdf` the Android
+  # implementation (android_file_picker) issues ACTION_OPEN_DOCUMENT — the
+  # Storage Access Framework — so the merged manifest still declares no
+  # READ_MEDIA_* / READ_EXTERNAL_STORAGE permission; its own manifest carries
+  # only a <queries> entry. The picked file is copied into the app cache and
+  # handed back as a local path.
+  file_picker: ^12.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/app_language.dart';
 import '../../../core/l10n/bidi.dart';
@@ -17,6 +18,7 @@ import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 import '../../admin/data/localized_draft.dart';
+import '../../consent/presentation/privacy_message.dart';
 import '../data/gallery_models.dart';
 import '../data/gallery_repository.dart';
 import 'gallery_photo.dart';
@@ -28,10 +30,12 @@ import 'gallery_photo.dart';
 /// than the quilted mosaic `02 §5.6` describes — see the note in the report;
 /// the mosaic is a `SliverGridDelegate` change and nothing else here moves.
 ///
-/// **Photographs only.** `youtube` and `link` items exist in the data model
-/// for the Videos screen (`02 §5.7`), and this app cannot open either from
-/// here — a tile that does nothing when tapped is exactly the dead end the
-/// access model forbids, so they are not drawn.
+/// **Photographs and documents.** A `document` item (ADR-0021 D4) is a PDF
+/// drawn as a tile under the photographs and opened in the system viewer.
+/// `youtube` and `link` items exist in the data model for the Videos screen
+/// (`02 §5.7`), and this app cannot open either from here — a tile that does
+/// nothing when tapped is exactly the dead end the access model forbids, so
+/// they are not drawn.
 class GalleryAlbumScreen extends ConsumerWidget {
   const GalleryAlbumScreen({super.key, required this.album});
 
@@ -75,18 +79,33 @@ class GalleryAlbumScreen extends ConsumerWidget {
             final photos = state.items
                 .where((i) => i.kind == GalleryItemKind.photo)
                 .toList();
+            final documents = state.items.where((i) => i.isDocument).toList();
             return _AlbumBody(
               title: title,
               album: album,
-              child: photos.isEmpty
+              child: photos.isEmpty && documents.isEmpty
                   ? _AlbumMessage(
                       icon: Icons.photo_outlined,
                       message: l10n.galleryAlbumEmpty,
                     )
-                  : _PhotoGrid(
-                      albumTitle: title,
-                      photos: photos,
-                      locale: locale,
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (photos.isNotEmpty)
+                          _PhotoGrid(
+                            albumTitle: title,
+                            photos: photos,
+                            locale: locale,
+                          ),
+                        if (documents.isNotEmpty) ...[
+                          if (photos.isNotEmpty)
+                            const SizedBox(height: AGQSpacing.section),
+                          _DocumentList(
+                            documents: documents,
+                            offline: state.fromCache,
+                          ),
+                        ],
+                      ],
                     ),
             );
           },
@@ -135,7 +154,7 @@ class _AlbumBody extends StatelessWidget {
               ),
               const SizedBox(height: AGQSpacing.sm),
               Text(
-                AgqBidi.isolate(galleryPhotoCountLabel(l10n, album.itemCount)),
+                AgqBidi.isolate(galleryAlbumCountLabel(l10n, album)),
                 style: AGQTypography.numeralOrnament.copyWith(
                   color: AGQColors.fgTertiary,
                 ),
@@ -216,6 +235,141 @@ class _PhotoGrid extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The album's documents (ADR-0021 D4): an eyebrow and one tile per PDF.
+class _DocumentList extends StatelessWidget {
+  const _DocumentList({required this.documents, required this.offline});
+
+  final List<GalleryItem> documents;
+  final bool offline;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Eyebrow(text: l10n.galleryDocuments),
+        const SizedBox(height: AGQSpacing.md),
+        for (var i = 0; i < documents.length; i++)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AGQSpacing.md),
+            child: StaggerIn(
+              index: i,
+              lazy: i > 5,
+              onceId: 'gallery-document-${documents[i].id}',
+              child: _DocumentTile(item: documents[i], offline: offline),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One PDF: a glyph plate, the name the committee gave it, the file-type
+/// label, and an open-in-new affordance. Tapping hands the URL to the
+/// system viewer through `url_launcher` — the app never renders a PDF
+/// itself and never downloads one, so no media permission is involved.
+class _DocumentTile extends StatelessWidget {
+  const _DocumentTile({required this.item, required this.offline});
+
+  final GalleryItem item;
+  final bool offline;
+
+  Future<void> _open(BuildContext context, AppLocalizations l10n) async {
+    if (offline) {
+      showPrivacyMessage(context, l10n.galleryDocumentNeedConnection);
+      return;
+    }
+    var launched = false;
+    try {
+      launched = await launchUrl(
+        Uri.parse(item.url),
+        // The system picks the viewer; a browser takes it when no PDF app
+        // is installed, which still opens the file.
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // Android raises ACTIVITY_NOT_FOUND as a platform exception rather than
+      // returning false, so both shapes of "nothing can open this" land here.
+      launched = false;
+    }
+    if (launched || !context.mounted) return;
+    showPrivacyMessage(context, l10n.galleryDocumentOpenFailed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final name = item.name.isEmpty ? l10n.galleryFileTypePdf : item.name;
+    return PressableScale(
+      semanticLabel: '${l10n.galleryOpenDocumentAction}: $name',
+      onTap: () => _open(context, l10n),
+      child: Container(
+        width: double.infinity,
+        padding: AGQInsets.cardCompact,
+        decoration: BoxDecoration(
+          color: AGQColors.surface3,
+          borderRadius: BorderRadius.circular(AGQRadii.card),
+          border: Border.all(color: AGQColors.hairline),
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AGQRadii.card),
+          border: const Border(top: BorderSide(color: AGQColors.edgeLight)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: AGQSpacing.rowAvatar,
+              height: AGQSpacing.rowAvatar,
+              decoration: BoxDecoration(
+                color: AGQColors.surface4,
+                borderRadius: BorderRadius.circular(AGQRadii.button),
+                border: Border.all(color: AGQColors.hairline),
+              ),
+              child: const Icon(
+                Icons.picture_as_pdf_outlined,
+                size: 26,
+                color: AGQColors.fgSecondary,
+              ),
+            ),
+            const SizedBox(width: AGQSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // A file name is user content of unknown script:
+                  // script-aware, unbounded, never ellipsised.
+                  ScriptBody(
+                    text: name,
+                    latinStyle: AGQTypography.h3,
+                    color: AGQColors.fg,
+                    align: TextAlign.start,
+                  ),
+                  const SizedBox(height: AGQSpacing.xs),
+                  Text(
+                    AgqBidi.isolate(l10n.galleryFileTypePdf),
+                    style: AGQTypography.micro.copyWith(
+                      color: AGQColors.fgTertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AGQSpacing.sm),
+            const Icon(
+              Icons.open_in_new,
+              size: 18,
+              color: AGQColors.fgTertiary,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
