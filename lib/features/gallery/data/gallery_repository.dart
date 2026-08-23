@@ -101,6 +101,7 @@ class GalleryRepository {
       thumbUrl: d['thumbUrl'] is String ? d['thumbUrl'] as String : '',
       caption: LocalizedDraft.fromMap(d['caption']),
       sortOrder: _intOf(d['sortOrder'], 1000),
+      name: d['name'] is String ? d['name'] as String : '',
     );
   }, limit);
 
@@ -255,11 +256,18 @@ class GalleryRepository {
   /// a member-visible tile pointing at nothing.
   ///
   /// [onProgress] receives 0…1 across preparation and transfer together.
+  ///
+  /// [asCover] — ADR-0021 D3: an album is now published in the same motion
+  /// that uploads its first photographs, so nobody is left to choose a cover
+  /// before members see the card. The editor passes true for the first
+  /// photograph into an album that has no cover, and the cover lands in the
+  /// same batch as the item it points at.
   Future<void> addPhoto({
     required String albumId,
     required String itemId,
     required String sourcePath,
     required int sortOrder,
+    bool asCover = false,
     void Function(double fraction)? onProgress,
     Future<Uint8List> Function(String path)? readFile,
   }) async {
@@ -303,6 +311,13 @@ class GalleryRepository {
 
       // One batch: the item and the counter move together or not at all
       // (`04 §7.4` — one writer, no triggers).
+      final album = <String, Object?>{
+        'itemCount': FieldValue.increment(1),
+        'photoCount': FieldValue.increment(1),
+        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedBy': uid,
+      };
+      if (asCover) album['coverUrl'] = fullUrl;
       final batch = _db.batch()
         ..set(_items(albumId).doc(itemId), <String, Object?>{
           'type': GalleryItemKind.photo.key,
@@ -310,12 +325,7 @@ class GalleryRepository {
           'thumbUrl': thumbUrl,
           'sortOrder': sortOrder,
         })
-        ..update(_albums.doc(albumId), <String, Object?>{
-          'itemCount': FieldValue.increment(1),
-          'photoCount': FieldValue.increment(1),
-          'updatedAt': FieldValue.serverTimestamp(),
-          'updatedBy': uid,
-        });
+        ..update(_albums.doc(albumId), album);
       await _run(batch.commit());
       onProgress?.call(1);
     } catch (_) {
@@ -327,6 +337,112 @@ class GalleryRepository {
     }
   }
 
+  /// Uploads one PDF and commits its `document` item (ADR-0021 D4).
+  ///
+  /// The same order and the same cleanup as [addPhoto]: bytes first, then
+  /// the item and the counter in one batch, and the object removed if the
+  /// batch never lands. Only `itemCount` moves — `photoCount` counts
+  /// photographs alone, and the rules hold `photoCount <= itemCount`.
+  ///
+  /// The content type is a constant, not a guess about the picker: the
+  /// picker is restricted to `.pdf` and `storage.rules` accepts nothing but
+  /// `application/pdf` on this path. Size is checked here as well as in the
+  /// editor, because a 20 MB refusal from Storage arrives as a bare
+  /// `unauthorized` naming nothing.
+  Future<void> addDocument({
+    required String albumId,
+    required String itemId,
+    required String sourcePath,
+    required String name,
+    required int sortOrder,
+    void Function(double fraction)? onProgress,
+    Future<Uint8List> Function(String path)? readFile,
+  }) async {
+    final uid = _requireUid();
+    final displayName = AdminText.line(name);
+    if (displayName.isEmpty || displayName.length > GalleryItem.nameMaxChars) {
+      throw const GalleryFailure(
+        GalleryFailureKind.invalidDraft,
+        problems: {GalleryProblem.tooLong},
+      );
+    }
+
+    onProgress?.call(0);
+    final Uint8List bytes;
+    try {
+      bytes = await (readFile ?? _readFile)(sourcePath);
+    } catch (_) {
+      throw const PhotoPreparationException(GalleryUploadError.unreadable);
+    }
+    if (bytes.isEmpty) {
+      throw const PhotoPreparationException(GalleryUploadError.unreadable);
+    }
+    if (bytes.lengthInBytes > documentMaxBytes) {
+      throw const PhotoPreparationException(GalleryUploadError.tooLarge);
+    }
+
+    final ref = _storage.ref('gallery/$albumId/${documentObjectName(itemId)}');
+    try {
+      final url = await _upload(
+        ref,
+        bytes,
+        SettableMetadata(contentType: documentContentType),
+        onProgress: onProgress,
+      );
+      final batch = _db.batch()
+        ..set(_items(albumId).doc(itemId), <String, Object?>{
+          'type': GalleryItemKind.document.key,
+          'url': url,
+          'name': displayName,
+          'sortOrder': sortOrder,
+        })
+        ..update(_albums.doc(albumId), <String, Object?>{
+          'itemCount': FieldValue.increment(1),
+          'updatedAt': FieldValue.serverTimestamp(),
+          'updatedBy': uid,
+        });
+      await _run(batch.commit());
+      onProgress?.call(1);
+    } catch (_) {
+      await _deleteObjectQuietly(ref);
+      rethrow;
+    }
+  }
+
+  /// ADR-0021 D4 — the Storage cap for a document, mirrored from
+  /// `storage.rules` `isDocument(20 * 1024 * 1024)`.
+  static const documentMaxBytes = 20 * 1024 * 1024;
+
+  /// The one content type `storage.rules` accepts for a document.
+  static const documentContentType = 'application/pdf';
+
+  /// `gallery/{albumId}/{itemId}.pdf` — a Firestore auto-ID plus the
+  /// extension satisfies `safeName()` by construction, exactly as the
+  /// photograph derivatives do.
+  static String documentObjectName(String itemId) => '$itemId.pdf';
+
+  /// Renames a document. `update()`, so `type`, `url` and `sortOrder`
+  /// survive untouched.
+  Future<void> renameDocument({
+    required String albumId,
+    required GalleryItem item,
+    required String name,
+  }) async {
+    _requireUid();
+    final displayName = AdminText.line(name);
+    if (displayName.isEmpty || displayName.length > GalleryItem.nameMaxChars) {
+      throw const GalleryFailure(
+        GalleryFailureKind.invalidDraft,
+        problems: {GalleryProblem.tooLong},
+      );
+    }
+    await _run(
+      _items(
+        albumId,
+      ).doc(item.id).update(<String, Object?>{'name': displayName}),
+    );
+  }
+
   /// **FR-327** — the object and the document go together, and `itemCount`
   /// comes down in the same batch.
   ///
@@ -334,7 +450,10 @@ class GalleryRepository {
   /// for the same reason. A leftover object is invisible and costs a fraction
   /// of a paisa; a document pointing at a deleted object is a broken tile in
   /// front of the whole community.
-  Future<void> deletePhoto({
+  ///
+  /// A `document` decrements `itemCount` only — it was never counted in
+  /// `photoCount` — and removes the single PDF object.
+  Future<void> deleteItem({
     required String albumId,
     required GalleryItem item,
     required int knownItemCount,
@@ -347,10 +466,12 @@ class GalleryRepository {
       // already drifted to zero must not be pushed below it. `recount()`
       // repairs the drift itself.
       'itemCount': knownItemCount > 0 ? FieldValue.increment(-1) : 0,
-      'photoCount': knownItemCount > 0 ? FieldValue.increment(-1) : 0,
       'updatedAt': FieldValue.serverTimestamp(),
       'updatedBy': uid,
     };
+    if (!item.isDocument) {
+      album['photoCount'] = knownItemCount > 0 ? FieldValue.increment(-1) : 0;
+    }
     // A cover pointing at a deleted photograph would paint the broken tile on
     // the member grid, so it is cleared in the same batch. Cleared to `''`
     // and not deleted — see [saveAlbum] on the unguarded `opt()`.
@@ -361,6 +482,12 @@ class GalleryRepository {
       ..update(_albums.doc(albumId), album);
     await _run(batch.commit());
 
+    if (item.isDocument) {
+      await _deleteObjectQuietly(
+        _storage.ref('gallery/$albumId/${documentObjectName(item.id)}'),
+      );
+      return;
+    }
     await _deleteObjectQuietly(
       _storage.ref(
         'gallery/$albumId/${GalleryPhotoPipeline.objectName(item.id)}',

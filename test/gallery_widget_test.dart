@@ -153,10 +153,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Ashura Juloos 1447'), findsOneWidget);
+    // Twice, by design (ADR-0021 D11): once as a By Events card — with no
+    // event-linked albums the most recent ones fill that rail — and once as
+    // an All Albums row.
+    expect(find.text('Ashura Juloos 1447'), findsNWidgets(2));
     expect(
       find.textContaining(galleryPhotoCountLabel(l10n, 42)),
-      findsOneWidget,
+      findsNWidgets(2),
     );
   });
 

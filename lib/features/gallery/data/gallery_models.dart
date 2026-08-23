@@ -30,12 +30,16 @@ enum GalleryStatus {
       key == 'published' ? GalleryStatus.published : GalleryStatus.draft;
 }
 
-/// `items.type`. Only [photo] is authored by this editor today — see the
-/// note on [GalleryItem].
+/// `items.type`. The editor authors [photo] and [document]; see the note on
+/// [GalleryItem] for the other two.
 enum GalleryItemKind {
   photo('photo'),
   youtube('youtube'),
-  link('link');
+  link('link'),
+
+  /// ADR-0021 D4 — a PDF in Storage under the album's path, carrying a
+  /// display `name` and no thumbnail. Members open it in the system viewer.
+  document('document');
 
   const GalleryItemKind(this.key);
   final String key;
@@ -113,9 +117,21 @@ class GalleryAlbum {
 
   bool get isNew => id == null;
 
+  /// Items that are not photographs — documents, or a video filed into this
+  /// album. The album document carries no per-kind count beyond [photoCount]
+  /// (the rules' `hasOnly` fixes its shape), so this is the only number the
+  /// member list can show beside the photographs: "2 files".
+  int get otherCount => itemCount > photoCount ? itemCount - photoCount : 0;
+
   /// **FR-180** — an album with no photographs is hidden from members. An
   /// album is created before its items are uploaded, so a freshly published
   /// empty album would otherwise be an empty room with a door.
+  ///
+  /// Still `photoCount`, not `itemCount`, after ADR-0021 D4: the album
+  /// document cannot tell a document from a video link, and a video-only
+  /// album (one per published YouTube link) must stay off the Gallery. A
+  /// document therefore reaches members inside an album that also holds a
+  /// photograph; the editor says so where it matters.
   bool get visibleToMembers =>
       status == GalleryStatus.published && photoCount > 0;
 
@@ -133,11 +149,11 @@ class GalleryAlbum {
 
 /// One item inside an album.
 ///
-/// The editor authors **photographs only**. `youtube` and `link` are in the
-/// data model because `02 §5.7` reads the same subcollection for the Videos
-/// screen, but neither is created here and neither is shown in the member
-/// grid: an item this app cannot open would be a tile that does nothing,
-/// which is the dead end the access model forbids.
+/// The editor authors **photographs and documents**. `youtube` and `link`
+/// are in the data model because `02 §5.7` reads the same subcollection for
+/// the Videos screen, but neither is created here and neither is shown in
+/// the member album: an item this app cannot open would be a tile that does
+/// nothing, which is the dead end the access model forbids.
 class GalleryItem {
   const GalleryItem({
     required this.id,
@@ -146,36 +162,55 @@ class GalleryItem {
     required this.thumbUrl,
     required this.caption,
     required this.sortOrder,
+    this.name = '',
   });
 
   /// ≤ 200 per locale (`04 §7.4`).
   static const captionMaxChars = 200;
 
-  /// Step 10 so an insert never rewrites its neighbours (`04 §7.4`).
+  /// ≤ 160 — `firestore.rules` `str(d().name, 160)` (ADR-0021 D4).
+  static const nameMaxChars = 160;
+
+  /// Step 10 — the spacing [saveOrder] rewrites a dragged album to
+  /// (`04 §7.4`). New items no longer use it: ADR-0021 D1 appends them at
+  /// the wall-clock millisecond, so a fresh upload always lands last.
   static const sortStep = 10;
 
   final String id;
   final GalleryItemKind kind;
 
   /// `photo` → the Storage download URL of the ≤ 1920 px derivative.
+  /// `document` → the Storage download URL of the PDF.
   final String url;
 
   /// Required for `photo` by the rules — the 480 px derivative. The grid
-  /// paints this; the viewer paints [url].
+  /// paints this; the viewer paints [url]. Empty for a `document`.
   final String thumbUrl;
 
   final LocalizedDraft caption;
   final int sortOrder;
 
-  GalleryItem copyWith({int? sortOrder}) => GalleryItem(
+  /// Required for `document` by the rules — the display name members see on
+  /// the tile. Empty for every other kind.
+  final String name;
+
+  bool get isDocument => kind == GalleryItemKind.document;
+
+  GalleryItem copyWith({int? sortOrder, String? name}) => GalleryItem(
     id: id,
     kind: kind,
     url: url,
     thumbUrl: thumbUrl,
     caption: caption,
     sortOrder: sortOrder ?? this.sortOrder,
+    name: name ?? this.name,
   );
 }
+
+/// How the member Gallery orders "All Albums". The query itself is fixed
+/// (`status == published`, newest first — index #17); the sort is applied
+/// to the page in hand, so changing it costs no read.
+enum GallerySort { newest, oldest, name }
 
 /// A list as a screen sees it, including whether Firestore answered from its
 /// cache — the honest offline signal, because it says whether *this query*
@@ -214,10 +249,11 @@ enum GalleryUploadPhase {
   failed,
 }
 
-/// Why one photograph could not be added.
+/// Why one photograph or document could not be added.
 enum GalleryUploadError {
-  /// Still over 2 MB after compression (FR-277) — a scan or a poster, not a
-  /// photograph.
+  /// A photograph still over 2 MB after compression (FR-277) — a scan or a
+  /// poster, not a photograph — or a document over the 20 MB Storage cap
+  /// (ADR-0021 D4).
   tooLarge,
 
   /// Nothing in the file the device can decode as an image.
@@ -235,7 +271,7 @@ enum GalleryUploadError {
   unknown,
 }
 
-/// One photograph on its way into an album.
+/// One photograph or document on its way into an album.
 ///
 /// Mutable and identity-stable on [id]: the id is the Firestore document id,
 /// minted on the client **before** anything is written, so the Storage object
@@ -247,9 +283,14 @@ class GalleryUploadTask {
     required this.sourcePath,
     required this.label,
     required this.sortOrder,
+    this.kind = GalleryItemKind.photo,
   });
 
   final String id;
+
+  /// [GalleryItemKind.photo] goes through the resize pipeline;
+  /// [GalleryItemKind.document] is uploaded as the bytes the admin chose.
+  final GalleryItemKind kind;
 
   /// The picked file on disk. Kept so a failed upload can be retried without
   /// asking the admin to find the photograph again.

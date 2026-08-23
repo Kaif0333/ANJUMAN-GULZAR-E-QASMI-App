@@ -77,7 +77,9 @@ stale, must remain deletable in a day)*
 
 **Platform:** `url_launcher` · `share_plus` · `image_picker` · `device_info_plus` ·
 `connectivity_plus` · `package_info_plus` · `permission_handler` · `timezone` · `hijri` ·
-`flutter_image_compress` · `qr_flutter` *(only if a QR must be generated rather than displayed)*
+`flutter_image_compress` · `qr_flutter` *(only if a QR must be generated rather than displayed)* ·
+`file_picker` *(ADR-0021 D4 — the Gallery's PDF documents; `FileType.custom` + `pdf` only, which
+routes through the Storage Access Framework and adds no storage permission to the merged manifest)*
 
 **The 3D Alam route — conditional approval.** The client approved one real 3D model screen, which
 needs a WebView-backed `<model-viewer>` (`flutter_3d_controller` **or** `model_viewer_plus`; pick one

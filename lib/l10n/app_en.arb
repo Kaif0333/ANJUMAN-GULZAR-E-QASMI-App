@@ -2430,5 +2430,204 @@
   "errBackendDown": "The Anjuman service is temporarily unavailable. This is not a problem with your account or your phone. Please try again later.",
   "@errBackendDown": {
     "description": "Shown when the backend refuses every request - a suspended project, an outage, or rules that deny everyone. It must NOT read as a problem with the member: on 2026-08-15 a backend outage was rendered as errAccessRevoked, which tells a member their membership was withdrawn."
+  },
+  "gallerySubtitle": "Relive moments. Cherish memories.",
+  "@gallerySubtitle": {
+    "description": "Gallery header line under the title, in the accent colour (ADR-0021 D11)."
+  },
+  "gallerySearchAction": "Search albums",
+  "@gallerySearchAction": {
+    "description": "Semantic label of the round search button in the Gallery header; it opens the album filter field."
+  },
+  "galleryNoMatch": "No album matches “{query}”.",
+  "@galleryNoMatch": {
+    "description": "Empty album search result; {query} is what the member typed.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "galleryByEvents": "By Events",
+  "@galleryByEvents": {
+    "description": "Heading of the horizontal scroller of event albums on the Gallery (ADR-0021 D11)."
+  },
+  "galleryViewAll": "View All",
+  "@galleryViewAll": {
+    "description": "Link at the end of the By Events heading; opens the full list of event albums."
+  },
+  "galleryAllAlbums": "All Albums",
+  "@galleryAllAlbums": {
+    "description": "Heading of the vertical album list on the Gallery (ADR-0021 D11)."
+  },
+  "gallerySort": "Sort",
+  "@gallerySort": {
+    "description": "Label beside the sliders icon that opens the album sort sheet."
+  },
+  "gallerySortTitle": "Sort albums",
+  "@gallerySortTitle": {
+    "description": "Title of the album sort bottom sheet."
+  },
+  "gallerySortNewest": "Newest first",
+  "@gallerySortNewest": {
+    "description": "Sort option: most recently created album first (the default)."
+  },
+  "gallerySortOldest": "Oldest first",
+  "@gallerySortOldest": {
+    "description": "Sort option: oldest album first."
+  },
+  "gallerySortName": "By name",
+  "@gallerySortName": {
+    "description": "Sort option: albums in alphabetical order of their title."
+  },
+  "galleryMonthShort1": "Jan",
+  "@galleryMonthShort1": {
+    "description": "Abbreviated Gregorian month 1, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort2": "Feb",
+  "@galleryMonthShort2": {
+    "description": "Abbreviated Gregorian month 2, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort3": "Mar",
+  "@galleryMonthShort3": {
+    "description": "Abbreviated Gregorian month 3, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort4": "Apr",
+  "@galleryMonthShort4": {
+    "description": "Abbreviated Gregorian month 4, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort5": "May",
+  "@galleryMonthShort5": {
+    "description": "Abbreviated Gregorian month 5, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort6": "Jun",
+  "@galleryMonthShort6": {
+    "description": "Abbreviated Gregorian month 6, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort7": "Jul",
+  "@galleryMonthShort7": {
+    "description": "Abbreviated Gregorian month 7, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort8": "Aug",
+  "@galleryMonthShort8": {
+    "description": "Abbreviated Gregorian month 8, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort9": "Sep",
+  "@galleryMonthShort9": {
+    "description": "Abbreviated Gregorian month 9, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort10": "Oct",
+  "@galleryMonthShort10": {
+    "description": "Abbreviated Gregorian month 10, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort11": "Nov",
+  "@galleryMonthShort11": {
+    "description": "Abbreviated Gregorian month 11, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryMonthShort12": "Dec",
+  "@galleryMonthShort12": {
+    "description": "Abbreviated Gregorian month 12, used in the Gallery album date (12 Jun 2024). Latin digits always."
+  },
+  "galleryFileCountOne": "1 file",
+  "@galleryFileCountOne": {
+    "description": "Count of non-photograph items (documents) in an album, singular. Digits stay Latin."
+  },
+  "galleryFileCountMany": "{count} files",
+  "@galleryFileCountMany": {
+    "description": "Count of non-photograph items (documents) in an album; {count} is 2 or more. Digits stay Latin.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "galleryDocuments": "Documents",
+  "@galleryDocuments": {
+    "description": "Section heading inside an album above its PDF document tiles (ADR-0021 D4)."
+  },
+  "galleryFileTypePdf": "PDF",
+  "@galleryFileTypePdf": {
+    "description": "File-type label on a document tile. The format name is the same in every language."
+  },
+  "galleryOpenDocumentAction": "Open document",
+  "@galleryOpenDocumentAction": {
+    "description": "Semantic action on a document tile; the file opens in the system viewer."
+  },
+  "galleryDocumentOpenFailed": "No app on this device can open this document.",
+  "@galleryDocumentOpenFailed": {
+    "description": "Toast when the system has no viewer for the PDF, or the launch failed."
+  },
+  "galleryDocumentNeedConnection": "You need a connection to open this document.",
+  "@galleryDocumentNeedConnection": {
+    "description": "Toast when a document tile is tapped while the album is showing from the offline cache."
+  },
+  "adminGalleryQuickPublishExplains": "Choose photographs and the album is published as they upload. A title is optional — an untitled album is named by its date.",
+  "@adminGalleryQuickPublishExplains": {
+    "description": "Notice at the top of a NEW album in the editor (ADR-0021 D3: one action, no draft first)."
+  },
+  "adminGalleryKeepPrivate": "Keep private for now",
+  "@adminGalleryKeepPrivate": {
+    "description": "Switch on a new album: create it as a draft instead of publishing with the first upload."
+  },
+  "adminGalleryKeepPrivateExplains": "The album stays a draft that members cannot see until you publish it. Use this when you are assembling a large album over several days.",
+  "@adminGalleryKeepPrivateExplains": {
+    "description": "Helper under the Keep private switch."
+  },
+  "adminGalleryAlbumDateTitle": "Album · {date}",
+  "@adminGalleryAlbumDateTitle": {
+    "description": "Default title of an album created without one; {date} is the creation date such as 19 Aug 2026.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adminGalleryAddDocument": "Add document (PDF)",
+  "@adminGalleryAddDocument": {
+    "description": "Secondary action in the album editor beside Add photographs (ADR-0021 D4)."
+  },
+  "adminGalleryDocumentExplains": "PDF only, up to 20 MB — programmes, notices, schedules. Members open it in the viewer on their phone.",
+  "@adminGalleryDocumentExplains": {
+    "description": "Notice above the Add document action."
+  },
+  "adminGalleryDocumentTooLarge": "That document is larger than 20 MB. Choose a smaller PDF.",
+  "@adminGalleryDocumentTooLarge": {
+    "description": "Error when the picked PDF exceeds the Storage cap; nothing was uploaded."
+  },
+  "adminGalleryCreatedPublished": "Album created and published. Members will see it once the first photograph has uploaded.",
+  "@adminGalleryCreatedPublished": {
+    "description": "Toast after the one-action publish created the album."
+  },
+  "adminGalleryCreatedDraft": "Album created as a draft. Publish it when it is ready.",
+  "@adminGalleryCreatedDraft": {
+    "description": "Toast after creating an album with Keep private switched on."
+  },
+  "adminGalleryEditDocument": "Edit document",
+  "@adminGalleryEditDocument": {
+    "description": "Title of the document edit screen in the admin portal."
+  },
+  "adminGalleryFieldDocumentName": "Document name",
+  "@adminGalleryFieldDocumentName": {
+    "description": "Label of the document name field."
+  },
+  "adminGalleryDocumentNameHelper": "What members see on the tile. Keep it short.",
+  "@adminGalleryDocumentNameHelper": {
+    "description": "Helper under the document name field."
+  },
+  "adminGalleryErrName": "Give the document a name of up to 160 characters.",
+  "@adminGalleryErrName": {
+    "description": "Validation error for an empty or over-long document name."
+  },
+  "adminGalleryDeleteDocumentExplains": "Removes the document from the album and from storage. Members lose access at once.",
+  "@adminGalleryDeleteDocumentExplains": {
+    "description": "Notice above the hold-to-delete control on the document edit screen."
+  },
+  "adminGalleryDeleteDocumentAction": "Delete this document",
+  "@adminGalleryDeleteDocumentAction": {
+    "description": "Hold-to-confirm label that deletes one document."
+  },
+  "adminGalleryHiddenNoPhotos": "Published, but hidden from members until it holds at least one photograph. Documents alone do not make an album visible.",
+  "@adminGalleryHiddenNoPhotos": {
+    "description": "Under a published album in the admin list whose photoCount is 0 (FR-180 after ADR-0021 D4)."
   }
 }
