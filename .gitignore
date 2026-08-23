@@ -125,3 +125,6 @@ firebase-debug.log
 firestore-debug.log
 ui-debug.log
 rules-tests/node_modules/
+
+# Agent worktrees (machine-local, never committed)
+.claude/worktrees/

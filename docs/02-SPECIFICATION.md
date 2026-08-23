@@ -426,6 +426,9 @@ n/a (fails open, FR-060). Offline: n/a (fails open). RTL: text mirrors; the Alam
 
 ## 3. Onboarding and entry screens
 
+> **Amended by [ADR-0021](adr/0021-client-simplifications-after-first-device-round.md) D6, D9 (2026-08-19):** the splash and welcome screens render the client's supplied logo artwork (`assets/brand/logo_mark.png`), not the procedural Alam. The separate Nastaliq wordmark text renders only for language `ur`.
+
+
 ### 3.1 `SPL` — Splash
 
 **Purpose.** Cover Firebase init, locale resolution, remote-config read, shader precompilation and
@@ -915,6 +918,9 @@ and the haptic, with no transforms.
 
 ### 5.1 `HOM` — Home
 
+> **Amended by ADR-0021 D7, D8:** the header eyebrow becomes the wordmark *Gulzar E Qasimi*; the line under *Assalamu Alaikum* is the member's own `displayName`, nothing while unknown.
+
+
 **Purpose.** Answer "what is happening, and where do I stand" in one screen, differently for each
 access tier.
 
@@ -993,6 +999,9 @@ even a failing one — so the console is free of `permission-denied` noise and n
 6. `AC-HOM-6` Scrolling the full screen on the reference budget device records zero frames > 40 ms.
 
 ### 5.2 `MJL` — Majlis and events list
+
+> **Amended by ADR-0021 D11:** the member-facing label for this tab and screen is **Events** (`تقریبات`); the layout follows the client's reference — title left over the hero image right, Upcoming/Past segmented control, date-block rows with a venue thumbnail. `events.imageUrl` is set from the Majlis editor. Code identifiers stay `majalis`.
+
 
 **Purpose.** The complete schedule, past and future, browsable by community day.
 
@@ -1187,6 +1196,9 @@ the toggle controls the block's direction independently of the app.
 
 ### 5.6 `GAL` / `GAI` / `GAV` — Gallery
 
+> **Amended by ADR-0021 D3, D4, D11:** layout follows the client's reference (By Events scroller over an All Albums list); a fourth item kind `document` (PDF ≤20 MB) with a `name`; the admin editor publishes in one action — *Add photographs* creates the album published, with *Keep private for now* as the secondary path. No visible sort-order field (D1).
+
+
 **Visible to.** Every verified account. Open content.
 
 #### `GAL` — Albums
@@ -1241,6 +1253,9 @@ ratio. 4. `AC-GAL-4` Chrome auto-hides at 2.5 s and returns on a single tap. 5. 
 permission is declared in the merged Android manifest.
 
 ### 5.7 `YTL` — Videos
+
+> **Amended by ADR-0021 D1, D3:** no Order field in the editor; Publish is the primary action.
+
 
 **Purpose.** Recorded majalis and recitations, without a WebView and without a ToS surface.
 
@@ -1301,6 +1316,9 @@ Deep-linking to an announcement as a pending member lands on `HOM` with `LFS` op
 
 ### 5.9 `DON` — Donation
 
+> **Amended by ADR-0021 D10:** no *Sample* badge beside the UPI ID.
+
+
 **Purpose.** Present the organisation's UPI details for a **tax-exempt donation**, collected entirely
 outside the app.
 
@@ -1346,6 +1364,9 @@ name and registration number in the same viewport as the QR. 4. `AC-DON-4` In `u
 mirrored and still scans. 5. `AC-DON-5` Nothing on this screen changes any user state.
 
 ### 5.10 `CMT` — Committee
+
+> **Amended by ADR-0021 D1, D2:** a committee entry is name, designation, optional phone, optional photograph. `whatsappE164` and the Order field are withdrawn from the editor and the card; `sortOrder` is assigned automatically.
+
 
 **Purpose.** Reach the right person.
 
@@ -1495,6 +1516,9 @@ unit test). 2. `AC-PRF-2` Sign out is reachable when the `users/{uid}` read yiel
 Profile offers a way out (`test/navigation_smoke_test.dart`).
 
 ### 5.14 `NTC` — Notifications centre
+
+> **Amended by ADR-0021 D5:** the OS notification-permission dialog is shown once, on first entry to the shell after sign-in — not deferred to a moment of value. No storage permission is ever requested.
+
 
 **Purpose.** A complete history, independent of whether the OS ever displayed a notification.
 
