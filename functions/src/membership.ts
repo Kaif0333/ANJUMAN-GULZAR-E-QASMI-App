@@ -320,3 +320,70 @@ export const deleteAccount = onCall(
     return { ok: true };
   },
 );
+
+/**
+ * The ONE way the first administrator comes into existence.
+ *
+ * Every other path to admin (`setAdminRole`) requires an admin caller, so a
+ * brand-new deployment is a chicken-and-egg: somebody has to be first. The
+ * alternative -- editing `roles/{uid}` by hand in the Firestore console --
+ * is what was tried on 2026-08-19, and it does not work: the console can
+ * write the mirror but cannot set the custom CLAIM, and Storage rules then
+ * have to fall back to a cross-service Firestore read for every upload. On a
+ * fresh project that fallback is not guaranteed, and the committee's first
+ * photograph was refused with "the server refused this change".
+ *
+ * Three locks, all server-side:
+ *   1. The caller's verified sign-in address must be on FIRST_ADMINS.
+ *   2. It only works while no OTHER admin exists. The moment one does --
+ *      through this call or any other -- it refuses forever. (A mirror that
+ *      names only the caller, written by hand in the console, is the very
+ *      state this repairs: it carries no claim.)
+ *   3. It runs in a transaction, so two simultaneous callers cannot both win.
+ *
+ * After it succeeds the caller is approved and admin with a real claim, and
+ * every later admin is made through `setAdminRole` from inside the app.
+ */
+const FIRST_ADMINS = new Set(['razaair01@gmail.com', 'zedsam704@gmail.com']);
+
+export const claimFirstAdmin = onCall(
+  { region: REGION, enforceAppCheck: false },
+  async (req) => {
+    const uid = requireSignedIn(req);
+    const email = String(req.auth?.token?.email ?? '').toLowerCase();
+    if (!FIRST_ADMINS.has(email)) {
+      throw new HttpsError('permission-denied', 'not_eligible');
+    }
+
+    const rolesCol = db().collection('roles');
+    await db().runTransaction(async (tx) => {
+      const admins = await tx.get(rolesCol.where('admin', '==', true));
+      // "No admin exists" includes the case where the only admin on record
+      // is the caller -- a mirror written by hand in the console carries no
+      // claim, and this call is precisely the repair for that. Any OTHER
+      // admin on record closes the door for good.
+      if (admins.docs.some((d) => d.id !== uid)) {
+        throw new HttpsError('failed-precondition', 'admin_exists');
+      }
+      // A membership record must exist: this is a committee member who
+      // registered through the app like anyone else, not a bare Auth user.
+      const me = await tx.get(db().doc(`users/${uid}`));
+      if (!me.exists) {
+        throw new HttpsError('failed-precondition', 'register_first');
+      }
+      // Written inside the transaction so a racing second caller sees it.
+      tx.set(rolesCol.doc(uid), { approved: true, admin: true }, { merge: true });
+    });
+
+    await applyPrivileges({
+      uid,
+      approved: true,
+      admin: true,
+      status: 'approved',
+      removal: false,
+    });
+    await db().doc(`users/${uid}`).set({ role: 'admin' }, { merge: true });
+    audit('role.changed', { uid, by: 'claimFirstAdmin', email, admin: true });
+    return { ok: true };
+  },
+);

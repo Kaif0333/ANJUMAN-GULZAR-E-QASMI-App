@@ -65,7 +65,7 @@ class ConsentRepository {
         // purposes the callable accepts, and an unbounded snapshot listener
         // is a rule we do not want to have exceptions to.
         .limit(ConsentPurpose.values.length)
-        .snapshots()
+        .snapshots(includeMetadataChanges: true)
         .map(
           (snap) => {for (final doc in snap.docs) doc.id: _record(doc.data())},
         );

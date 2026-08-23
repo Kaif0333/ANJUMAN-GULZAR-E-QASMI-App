@@ -73,7 +73,7 @@ class NotificationsRepository {
     return query
         .orderBy('createdAt', descending: true)
         .limit(limit)
-        .snapshots()
+        .snapshots(includeMetadataChanges: true)
         .map(
           (snap) => NotificationFeed(
             items: snap.docs

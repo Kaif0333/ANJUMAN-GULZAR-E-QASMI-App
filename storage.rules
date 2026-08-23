@@ -1,6 +1,7 @@
 // GENERATED FROM docs/05-SECURITY.md §6 — that document is authoritative.
-// Edit the doc first, then re-extract. Hand-editing this file puts the
-// deployed authorization boundary out of step with its specification.
+// Edit the doc first, then run scripts/extract_rules.py. Hand-editing this
+// file puts the deployed authorization boundary out of step with its
+// specification.
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
@@ -19,11 +20,19 @@ service firebase.storage {
       return request.resource != null && request.resource.size < maxBytes
           && request.resource.contentType.matches('image/(jpeg|png|webp)');
     }
+    // ADR-0021 — the Gallery also carries documents. PDF only: it is the one
+    // format every Android viewer opens, and the one a committee actually
+    // circulates (programmes, notices, majlis schedules).
+    function isDocument(maxBytes) {
+      return request.resource != null && request.resource.size < maxBytes
+          && request.resource.contentType == 'application/pdf';
+    }
     function safeName(n) { return n.matches('^[A-Za-z0-9._-]{1,128}$'); }
 
     match /gallery/{albumId}/{fileName} {        // TIER 1 — pending members included
       allow read:   if verified();
-      allow write:  if t3() && safeName(fileName) && isImage(8 * 1024 * 1024);
+      allow write:  if t3() && safeName(fileName)
+                    && (isImage(8 * 1024 * 1024) || isDocument(20 * 1024 * 1024));
       allow delete: if t3();
     }
     match /events/{eventId}/{fileName} {         // TIER 2

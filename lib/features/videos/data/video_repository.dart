@@ -300,6 +300,11 @@ class VideoRepository {
       // these albums too — draws the same picture the Videos list does.
       'coverUrl': YouTubeLink.thumbnailUrl(videoId),
       'itemCount': 1,
+      // REQUIRED by the album rule (`hasAll` includes it): photoCount counts
+      // only `type == 'photo'` items, and a video owns none. Its absence made
+      // the rules refuse EVERY video publish with "the server refused this
+      // change" -- the rule was tightened after this payload was written.
+      'photoCount': 0,
       'status': draft.status.key,
       'searchTokens': AdminSearchTokens.build([draft.title.values]),
       'missingLocales': AdminLocale.values

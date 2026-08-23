@@ -74,13 +74,13 @@ class MajalisRepository {
   Stream<Majlis?> watchOne(String id) => _db
       .collection('events')
       .doc(id)
-      .snapshots()
+      .snapshots(includeMetadataChanges: true)
       .map((doc) => doc.exists ? _majlisFrom(doc.id, doc.data()) : null)
       .handleError(_rethrowAsFailure);
 
   Stream<MajalisFeed> _watch(Query<Map<String, dynamic>> query, int limit) =>
       query
-          .snapshots()
+          .snapshots(includeMetadataChanges: true)
           .map(
             (snap) => MajalisFeed(
               items: snap.docs

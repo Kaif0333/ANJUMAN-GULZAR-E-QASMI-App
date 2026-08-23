@@ -263,3 +263,89 @@ describe('favourites are keyed to a real noha', () => {
     await assertSucceeds(deleteDoc(doc(pending(), 'users/u_pending/favorites/n1')));
   });
 });
+
+// ── admin content writes, with the payloads the editors ACTUALLY send ──────
+//
+// Every object below is copied from the Dart repository that writes it, and
+// says so. This block exists because the album rule was tightened to require
+// `photoCount` while lib/features/videos/data/video_repository.dart kept
+// sending an album without it — and nothing here noticed, because the suite
+// only ever tested READS. The committee then saw "the server refused this
+// change" on every video they tried to publish (2026-08-19).
+describe('admin content writes use the payloads the editors send', () => {
+  const stamp = () => serverTimestamp();
+  const asAdmin = (path) => doc(admin(), path);
+
+  // lib/features/videos/data/video_repository.dart `_albumPayload`
+  const videoAlbum = () => ({
+    title: { en: 'Noha' },
+    coverUrl: 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+    itemCount: 1,
+    photoCount: 0,
+    status: 'published',
+    searchTokens: ['noha'],
+    missingLocales: ['ur', 'urLatn'],
+    createdAt: stamp(),
+    updatedAt: stamp(),
+    updatedBy: 'u_admin',
+    schemaVersion: 1,
+  });
+
+  it('a video-only album (photoCount: 0) is accepted', () =>
+    assertSucceeds(setDoc(asAdmin('gallery_albums/v1'), videoAlbum())));
+
+  it('the SAME album without photoCount is refused — the 2026-08-19 defect', () => {
+    const { photoCount, ...withoutPhotoCount } = videoAlbum();
+    return assertFails(setDoc(asAdmin('gallery_albums/v2'), withoutPhotoCount));
+  });
+
+  // lib/features/videos/data/video_repository.dart `itemPayload`
+  it('a youtube item is accepted', async () => {
+    await assertSucceeds(setDoc(asAdmin('gallery_albums/v1'), videoAlbum()));
+    await assertSucceeds(
+      setDoc(asAdmin('gallery_albums/v1/items/i1'), {
+        type: 'youtube',
+        url: 'dQw4w9WgXcQ',
+        thumbUrl: 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+        caption: { en: 'Noha' },
+        sortOrder: 1000,
+      }),
+    );
+  });
+
+  // lib/features/gallery/data/gallery_repository.dart `addPhoto`
+  it('a photo item is accepted', async () => {
+    await assertSucceeds(setDoc(asAdmin('gallery_albums/p1'), { ...videoAlbum(), itemCount: 0 }));
+    await assertSucceeds(
+      setDoc(asAdmin('gallery_albums/p1/items/i1'), {
+        type: 'photo',
+        url: 'https://firebasestorage.example/o/gallery%2Fp1%2Fi1.jpg',
+        thumbUrl: 'https://firebasestorage.example/o/gallery%2Fp1%2Fi1_480.jpg',
+        sortOrder: 1,
+      }),
+    );
+  });
+
+  // ADR-0021 — lib/features/gallery/data/gallery_repository.dart `addDocument`
+  it('a document item needs a name and no thumbnail', async () => {
+    await assertSucceeds(setDoc(asAdmin('gallery_albums/d1'), { ...videoAlbum(), itemCount: 0 }));
+    await assertSucceeds(
+      setDoc(asAdmin('gallery_albums/d1/items/i1'), {
+        type: 'document',
+        url: 'https://firebasestorage.example/o/gallery%2Fd1%2Fi1.pdf',
+        name: 'Muharram programme 1448.pdf',
+        sortOrder: 1,
+      }),
+    );
+    await assertFails(
+      setDoc(asAdmin('gallery_albums/d1/items/i2'), {
+        type: 'document',
+        url: 'https://firebasestorage.example/o/gallery%2Fd1%2Fi2.pdf',
+        sortOrder: 2, // no name
+      }),
+    );
+  });
+
+  it('an approved member still cannot write any of it', () =>
+    assertFails(setDoc(doc(approvedByClaim(), 'gallery_albums/x'), videoAlbum())));
+});

@@ -13,6 +13,7 @@ export {
   decideApplication,
   setAdminRole,
   deleteAccount,
+  claimFirstAdmin,
 } from './membership';
 
 // ADR-0020 — there is NO OTP anywhere in this app. Sign-in is email and

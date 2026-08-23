@@ -118,6 +118,11 @@ flutter:
   assets:
     - assets/licenses/
     - assets/images/
+    # The logo, exactly as the client supplied it, with the square plate keyed
+    # out (logo_mark.png). Splash, onboarding and About draw THIS file; the
+    # procedural AlamMark path is only a fallback for a frame that has not
+    # decoded it yet. The client rejected the procedural mark on 2026-08-19.
+    - assets/brand/logo_mark.png
     # The Anjuman's own noha collection, bundled so the library is full on
     # first launch with no network — and so the event APK ships with real
     # content behind it. The backend supersedes this when it lands.

@@ -228,11 +228,49 @@ class AuthRepository implements AuthSession {
       // emission, it ENDS the stream, and Riverpod then answers every reader
       // with AsyncLoading(retrying:) through ten backoff attempts — 38 s of
       // blank screen — before finally settling on AsyncError.
+      AppAuthState state;
       try {
-        yield await resolveState(user);
+        state = await resolveState(user);
       } catch (_) {
-        yield AppAuthState.applicationPending;
+        state = AppAuthState.applicationPending;
       }
+      yield state;
+
+      // The committee's first administrator comes into being here, with no
+      // console step and no button: an allow-listed address that is signed
+      // in and not yet admin asks the server once per session. The server
+      // refuses everyone else and refuses forever once another admin exists
+      // (functions/src/membership.ts `claimFirstAdmin`). On success the
+      // forced token refresh re-enters this loop with the real claim.
+      if (!state.isAdmin && !_claimTried.contains(user.uid)) {
+        _claimTried.add(user.uid);
+        if (await _tryClaimFirstAdmin(user)) continue;
+      }
+    }
+  }
+
+  /// Mirrors `FIRST_ADMINS` in `functions/src/membership.ts`. The server is
+  /// the boundary; this list only spares everyone else a pointless call.
+  static const _firstAdmins = {'razaair01@gmail.com', 'zedsam704@gmail.com'};
+  final Set<String> _claimTried = {};
+
+  Future<bool> _tryClaimFirstAdmin(User user) async {
+    // Nothing in here may throw into the generator above — see resolveState.
+    try {
+      final email = user.email?.toLowerCase();
+      if (email == null || !_firstAdmins.contains(email)) return false;
+      await _fns
+          .httpsCallable('claimFirstAdmin')
+          .call<void>()
+          .timeout(const Duration(seconds: 15));
+      // The claim now exists server-side; pull it into this session's token.
+      // idTokenChanges fires, and resolveState reads admin from the claim.
+      await user.getIdToken(true);
+      return true;
+    } catch (_) {
+      // not_eligible, admin_exists, register_first, or no network. Every
+      // one of them means "carry on as you were".
+      return false;
     }
   }
 

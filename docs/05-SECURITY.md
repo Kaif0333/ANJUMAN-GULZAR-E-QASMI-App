@@ -319,10 +319,15 @@ service cloud.firestore {
         allow read: if t1();          // no status field; reachable only via a published album's ID
         allow create, update: if t3()
           && d().keys().hasAll(['type','url','sortOrder'])
-          && d().keys().hasOnly(['type','url','thumbUrl','caption','sortOrder'])
-          && d().type in ['photo','youtube','link'] && str(d().url, 800)
-          && (d().type == 'link' || (has('thumbUrl') && str(d().thumbUrl, 800)))
+          && d().keys().hasOnly(['type','url','thumbUrl','caption','name','sortOrder'])
+          // `document` (ADR-0021): a PDF in Storage under the album's path.
+          // It carries a display `name` and no thumbnail; the member Gallery
+          // draws a document tile and opens the file in the system viewer.
+          && d().type in ['photo','youtube','link','document'] && str(d().url, 800)
+          && (d().type in ['link','document'] || (has('thumbUrl') && str(d().thumbUrl, 800)))
           && (!has('thumbUrl') || opt(d().thumbUrl, 800))
+          && (d().type != 'document' || (has('name') && str(d().name, 160)))
+          && (!has('name') || str(d().name, 160))
           && (!has('caption') || i18n(d().caption, 200)) && d().sortOrder is int;
         allow delete: if t3();
       }
@@ -483,11 +488,19 @@ service firebase.storage {
       return request.resource != null && request.resource.size < maxBytes
           && request.resource.contentType.matches('image/(jpeg|png|webp)');
     }
+    // ADR-0021 — the Gallery also carries documents. PDF only: it is the one
+    // format every Android viewer opens, and the one a committee actually
+    // circulates (programmes, notices, majlis schedules).
+    function isDocument(maxBytes) {
+      return request.resource != null && request.resource.size < maxBytes
+          && request.resource.contentType == 'application/pdf';
+    }
     function safeName(n) { return n.matches('^[A-Za-z0-9._-]{1,128}$'); }
 
     match /gallery/{albumId}/{fileName} {        // TIER 1 — pending members included
       allow read:   if verified();
-      allow write:  if t3() && safeName(fileName) && isImage(8 * 1024 * 1024);
+      allow write:  if t3() && safeName(fileName)
+                    && (isImage(8 * 1024 * 1024) || isDocument(20 * 1024 * 1024));
       allow delete: if t3();
     }
     match /events/{eventId}/{fileName} {         // TIER 2
