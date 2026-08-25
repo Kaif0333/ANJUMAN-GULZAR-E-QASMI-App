@@ -173,8 +173,15 @@ class AuthRepository implements AuthSession {
             .doc('roles/${user.uid}')
             .get()
             .timeout(_resolveDeadline);
-        approved = approved || mirror.data()?['approved'] == true;
-        admin = admin || mirror.data()?['admin'] == true;
+        final mirrorApproved = mirror.data()?['approved'] == true;
+        final mirrorAdmin = mirror.data()?['admin'] == true;
+        // The mirror AHEAD of the token is the console-promotion signature:
+        // the Security Rules honour it, but Storage has to consult Firestore
+        // cross-service for every upload to do so. _syncClaimsIfBehind closes
+        // the gap by asking the server to re-issue the claim.
+        _mirrorAhead = (mirrorApproved && !approved) || (mirrorAdmin && !admin);
+        approved = approved || mirrorApproved;
+        admin = admin || mirrorAdmin;
       } catch (_) {
         // Offline with a cold cache, or a backend refusing every read.
       }
@@ -246,6 +253,12 @@ class AuthRepository implements AuthSession {
         _claimTried.add(user.uid);
         if (await _tryClaimFirstAdmin(user)) continue;
       }
+      // A privilege the mirror grants but the token does not: have the
+      // server re-issue the claim, then re-enter with the refreshed token.
+      if (_mirrorAhead && !_syncTried.contains(user.uid)) {
+        _syncTried.add(user.uid);
+        if (await _syncClaimsIfBehind(user)) continue;
+      }
     }
   }
 
@@ -253,6 +266,26 @@ class AuthRepository implements AuthSession {
   /// the boundary; this list only spares everyone else a pointless call.
   static const _firstAdmins = {'razaair01@gmail.com', 'zedsam704@gmail.com'};
   final Set<String> _claimTried = {};
+  final Set<String> _syncTried = {};
+
+  /// Set by [resolveState] when `roles/{uid}` grants more than the token.
+  bool _mirrorAhead = false;
+
+  /// `syncMyClaims` (functions/src/membership.ts): the server copies the
+  /// mirror — which only the server can write — onto the token. Nothing here
+  /// may throw into the generator.
+  Future<bool> _syncClaimsIfBehind(User user) async {
+    try {
+      await _fns
+          .httpsCallable('syncMyClaims')
+          .call<void>()
+          .timeout(const Duration(seconds: 15));
+      await user.getIdToken(true);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<bool> _tryClaimFirstAdmin(User user) async {
     // Nothing in here may throw into the generator above — see resolveState.

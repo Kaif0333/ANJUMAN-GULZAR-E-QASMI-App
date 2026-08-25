@@ -47,6 +47,19 @@ Each released version gets its own `## [x.y.z] — YYYY-MM-DD` section, newest f
 
 _Nothing yet._
 
+## [1.1.1] — 2026-08-25
+
+### Fixed
+- **Every admin upload refused on the new project.** `roles/firebaserules.firestoreServiceAgent` is
+  not granted to the Storage service agent on `gulzaar-83b23`, so `storage.rules`' `mirror()`
+  fallback — the path a console-promoted admin (no token claim) takes — is refused, and with it
+  every photograph and PDF. Two fixes: `syncMyClaims` (functions/src/membership.ts) re-issues the
+  token claim from the server-written mirror, and `AuthRepository` calls it once per session whenever
+  the mirror is ahead of the token, so Storage authorises on the claim alone. The IAM grant itself is
+  still owed (docs/11 §sideload, one console step) for the mirror path to work as designed.
+- **Home shows dated event cards** — the same `EventCard` the Events screen draws (date block, time,
+  title, venue, thumbnail) replaces the undated cover flow (client, 2026-08-25).
+
 ## [1.1.0] — 2026-08-25
 
 The first update to the launched app (0.1.0+1, sideloaded from 2026-08-21). Installs in place over

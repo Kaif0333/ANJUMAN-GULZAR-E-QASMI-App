@@ -401,3 +401,36 @@ export const claimFirstAdmin = onCall(
     return { ok: true };
   },
 );
+
+/**
+ * Re-applies the caller's custom claims from the `roles/{uid}` mirror.
+ *
+ * The mirror is server-written only (rules deny every client write), so it is
+ * a trustworthy source — and it is the ONE place a privilege can exist without
+ * a matching claim: an account promoted by hand in the console. Storage rules
+ * then have to consult Firestore cross-service for every upload, which a
+ * fresh project may not permit (2026-08-25: every admin upload refused).
+ *
+ * Idempotent and cheap. The client calls it only when it can see the mirror
+ * ahead of its own token. Never widens: a mirror that says false clears the
+ * claim too.
+ */
+export const syncMyClaims = onCall(
+  { region: REGION, enforceAppCheck: false },
+  async (req) => {
+    const uid = requireSignedIn(req);
+    const role = await db().doc(`roles/${uid}`).get();
+    const approved = role.get('approved') === true;
+    const admin = role.get('admin') === true;
+    const current = (req.auth?.token ?? {}) as Record<string, unknown>;
+    if (current.approved === approved && current.admin === admin) {
+      return { changed: false, approved, admin };
+    }
+    await auth().setCustomUserClaims(uid, { approved, admin });
+    await db()
+      .doc(`users/${uid}/private/meta`)
+      .set({ refreshTime: FieldValue.serverTimestamp() }, { merge: true });
+    audit('claims.synced', { actor: uid, subject: uid, approved, admin });
+    return { changed: true, approved, admin };
+  },
+);

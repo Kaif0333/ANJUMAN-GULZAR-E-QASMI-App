@@ -1083,14 +1083,26 @@ class _NextMajlisCard extends ConsumerWidget {
         // half of Home now carries it, from below the countdown to the
         // navigation bar (see the SceneBand in _HomeTab). Two shrine layers
         // over one another would double the exposure.
+        // The same card the Events screen draws — date block, time, title,
+        // venue, thumbnail — so Home shows the DATE of what is coming (client,
+        // 2026-08-25) and the two screens read as one product. Spec HOM
+        // block 4: the next five, not the whole programme.
         Padding(
           padding: const EdgeInsetsDirectional.symmetric(
             vertical: AGQSpacing.xl,
           ),
-          // Spec HOM block 4: the next five, not the whole programme.
-          child: MajlisCoverFlow(
-            majalis: majalis.take(5).toList(growable: false),
-            onTap: open,
+          child: Column(
+            children: [
+              for (final m in majalis.take(5)) ...[
+                EventCard(
+                  majlis: m,
+                  language: contentLanguageOf(context),
+                  now: DateTime.now(),
+                  onTap: () => open(m),
+                ),
+                const SizedBox(height: AGQSpacing.md),
+              ],
+            ],
           ),
         ),
       ],
