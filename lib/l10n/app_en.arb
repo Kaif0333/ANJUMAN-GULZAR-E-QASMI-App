@@ -68,9 +68,9 @@
   "@navHome": {
     "description": "Bottom navigation label for the home tab."
   },
-  "navMajalis": "Majalis",
+  "navMajalis": "Events",
   "@navMajalis": {
-    "description": "Bottom navigation label for the majlis and events tab."
+    "description": "Bottom-nav label for the majalis/events tab. ADR-0021 D11: the client's reference calls it Events."
   },
   "navNohas": "Nohas",
   "@navNohas": {
