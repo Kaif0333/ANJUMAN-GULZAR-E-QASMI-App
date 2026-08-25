@@ -311,10 +311,13 @@ void main() {
 
     test('the count line adds files only when there are any', () async {
       final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      // documentCount is explicit (ADR-0021 D4); `items - photos` would
+      // count a video link as a file.
       GalleryAlbum album(int items, int photos) => GalleryAlbum(
         id: 'a',
         itemCount: items,
         photoCount: photos,
+        documentCount: items - photos,
         status: GalleryStatus.published,
       );
       expect(
