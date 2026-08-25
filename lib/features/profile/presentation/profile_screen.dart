@@ -246,6 +246,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             controller: _name,
                             textCapitalization: TextCapitalization.words,
                             textInputAction: TextInputAction.next,
+                            // The rule says str(displayName, 60); the form
+                            // refuses before the server has to.
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(60),
+                            ],
                             validator: (v) => (v ?? '').trim().length < 2
                                 ? l10n.errRequired
                                 : null,
@@ -255,6 +260,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             controller: _address,
                             minLines: 2,
                             maxLines: 4,
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(300),
+                            ],
                             textCapitalization: TextCapitalization.sentences,
                             validator: (v) => (v ?? '').trim().length < 5
                                 ? l10n.errRequired

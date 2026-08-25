@@ -396,7 +396,7 @@ class _NoticeBody extends StatelessWidget {
     return Text(
       text,
       maxLines: _maxLines,
-      overflow: TextOverflow.ellipsis,
+      overflow: TextOverflow.fade,
       textAlign: TextAlign.start,
       style: AGQTypography.caption.copyWith(color: AGQColors.fgTertiary),
     );

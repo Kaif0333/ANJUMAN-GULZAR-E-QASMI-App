@@ -379,7 +379,7 @@ class GalleryRepository {
     if (bytes.isEmpty) {
       throw const PhotoPreparationException(GalleryUploadError.unreadable);
     }
-    if (bytes.lengthInBytes > documentMaxBytes) {
+    if (bytes.lengthInBytes >= documentMaxBytes) {
       throw const PhotoPreparationException(GalleryUploadError.tooLarge);
     }
 

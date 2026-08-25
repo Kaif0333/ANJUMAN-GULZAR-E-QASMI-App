@@ -74,7 +74,7 @@ class CommitteeRepository {
       .where('status', isEqualTo: 'published')
       .orderBy('sortOrder')
       .limit(limit)
-      .snapshots()
+      .snapshots(includeMetadataChanges: true)
       .map(
         (snap) => CommitteeRoster(
           members: snap.docs

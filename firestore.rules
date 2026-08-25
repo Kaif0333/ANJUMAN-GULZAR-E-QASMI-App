@@ -216,13 +216,17 @@ service cloud.firestore {
              'crossesMidnight','hijri','status','notifyOnPublish','searchTokens','missingLocales',
              'createdAt','updatedAt','updatedBy','schemaVersion'])
         && d().keys().hasOnly(['title','description','speaker','venueName','startAt','endAt','tzId',
-             'localDayKey','crossesMidnight','hijri','mapUrl','geo','imageUrl','status',
+             'localDayKey','crossesMidnight','hijri','mapUrl','geo','imageUrl','thumbUrl','status',
              'notifyOnPublish','reminderSentAt','searchTokens','missingLocales',
              'createdAt','updatedAt','updatedBy','schemaVersion'])
         && i18n(d().title, 120)
         && (!has('description') || i18n(d().description, 4000))
         && (!has('speaker')     || i18n(d().speaker, 120))
         && i18n(d().venueName, 160)
+        // has()-guarded, like eventId: an unguarded opt() on an absent key is
+        // an evaluation error, which would refuse every event without a picture.
+        && (!has('imageUrl') || opt(d().imageUrl, 800))
+        && (!has('thumbUrl') || opt(d().thumbUrl, 800))
         && d().startAt is timestamp && d().endAt is timestamp && d().endAt > d().startAt
         && str(d().tzId, 64) && d().localDayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d().crossesMidnight is bool

@@ -383,7 +383,14 @@ export const claimFirstAdmin = onCall(
       removal: false,
     });
     await db().doc(`users/${uid}`).set({ role: 'admin' }, { merge: true });
-    audit('role.changed', { uid, by: 'claimFirstAdmin', email, admin: true });
+    audit('role.changed', {
+      actor: uid,
+      subject: uid,
+      by: 'claimFirstAdmin',
+      from: 'member',
+      to: 'admin',
+      adminCountAfter: 1,
+    });
     return { ok: true };
   },
 );

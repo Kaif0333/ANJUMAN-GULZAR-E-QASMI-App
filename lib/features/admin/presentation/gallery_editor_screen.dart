@@ -589,7 +589,7 @@ class _AlbumEditScreenState extends ConsumerState<AlbumEditScreen> {
       return;
     }
     if (!mounted) return;
-    if (size > GalleryRepository.documentMaxBytes) {
+    if (size >= GalleryRepository.documentMaxBytes) {
       editorMessage(context, l10n.adminGalleryDocumentTooLarge, failed: true);
       return;
     }

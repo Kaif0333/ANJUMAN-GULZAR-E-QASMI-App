@@ -13,6 +13,7 @@ import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
+import '../../../core/notifications/push_repository.dart' show kAppVersion;
 import '../data/about_repository.dart';
 
 /// `ABT` — who the Anjuman is, in the member's own language.
@@ -208,7 +209,7 @@ class _VersionRow extends ConsumerWidget {
           Text(
             // From --dart-define at build time, so no plugin is added for
             // one line of text and the value cannot drift from the binary.
-            const String.fromEnvironment('AGQ_VERSION', defaultValue: '1.0.0'),
+            kAppVersion,
             style: AGQTypography.micro.copyWith(color: AGQColors.fgSecondary),
           ),
         ],
