@@ -136,6 +136,12 @@ abstract final class AGQColors {
   /// directly from a screen.
   static const muharramAccent = Color(0xFFB9A7A9);
 
+  /// The sheen band that crosses the Alam once on the splash — the brief's
+  /// `alamSheen` highlight (`#FFFFFF` at the 50 % stop) at 55 %, which is the
+  /// additive weight the sheen shader gives it. Laid over the logo bitmap
+  /// through a `ShaderMask`; never a text or surface colour.
+  static const sheenHighlight = Color(0x8CFFFFFF); // white 55%
+
   /// A metallic gradient's darkest legal stop (6.03:1). Never go below it.
   static const metalFloor = Color(0xFF8A8F94);
 

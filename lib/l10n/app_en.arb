@@ -2430,5 +2430,13 @@
   "errBackendDown": "The Anjuman service is temporarily unavailable. This is not a problem with your account or your phone. Please try again later.",
   "@errBackendDown": {
     "description": "Shown when the backend refuses every request - a suspended project, an outage, or rules that deny everyone. It must NOT read as a problem with the member: on 2026-08-15 a backend outage was rendered as errAccessRevoked, which tells a member their membership was withdrawn."
+  },
+  "brandWordmark": "Gulzar E Qasimi",
+  "@brandWordmark": {
+    "description": "The short brand wordmark in the Home header (ADR-0021 D8): the organisation name without the word Anjuman, set as a lockup in the Gulzar face. The Urdu file carries the Nastaliq form with its izafat, as on the logo badge. The full name stays everywhere else."
+  },
+  "brandLogoLabel": "Anjuman Gulzar E Qasimi logo",
+  "@brandLogoLabel": {
+    "description": "Screen-reader label for the logo image (the client-supplied artwork in assets/brand/logo_mark.png) where it stands alone on onboarding and About."
   }
 }

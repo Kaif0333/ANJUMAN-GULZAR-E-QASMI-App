@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app_restart.dart';
 import '../../../core/auth/auth_state.dart';
+import '../../../core/brand/brand_wordmark.dart';
 import '../../../core/env/flavor.dart';
 import '../../../core/l10n/localized_text.dart';
 import '../../../core/prefs/prefs.dart';
@@ -25,6 +26,7 @@ import '../../../core/widgets/sanad_frame.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/agq_tokens.dart';
 import '../../../theme/tokens/colors.dart';
+import '../../../theme/tokens/curves.dart';
 import '../../../theme/tokens/durations.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
@@ -50,6 +52,7 @@ import '../../majalis/presentation/majlis_detail_screen.dart';
 import '../../notifications/data/notifications_repository.dart';
 import '../../nohas/presentation/noha_library_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
+import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../settings/presentation/language_sheet.dart';
 import '../../videos/presentation/videos_screen.dart';
@@ -385,29 +388,20 @@ class _HomeTab extends ConsumerWidget {
             ),
             children: [
               const SizedBox(height: AGQSpacing.xl),
-              // Editorial header: overline eyebrow, then the greeting large,
-              // then the Urdu name as a quiet signature under it. The two
-              // quick actions ride the eyebrow's baseline at the far end —
-              // reachable without a trip through More.
+              // The masthead (ADR-0021 D8): the wordmark as a lockup with the
+              // two action plates at the far end — reachable without a trip
+              // through More. "Gulzar E Qasimi" in the brand's own face and
+              // silver; the word Anjuman is dropped here and nowhere else.
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Expanded(
-                    child: Padding(
-                      // Optically centres the overline against the 44 dp
-                      // action row beside it.
-                      padding: const EdgeInsetsDirectional.only(
-                        top: AGQSpacing.md,
-                      ),
-                      child: StaggerIn(
-                        onceId: 'home-eyebrow',
-                        child: Eyebrow(
-                          text: l10n.appTitle,
-                          color: AGQColors.accentOn(AGQColors.bg),
-                        ),
-                      ),
+                  const Expanded(
+                    child: StaggerIn(
+                      onceId: 'home-wordmark',
+                      child: BrandWordmark.short(),
                     ),
                   ),
+                  const SizedBox(width: AGQSpacing.md),
                   StaggerIn(
                     index: 1,
                     onceId: 'home-actions',
@@ -415,29 +409,21 @@ class _HomeTab extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: AGQSpacing.md),
+              const SizedBox(height: AGQSpacing.lg),
+              // The greeting, then the member's own name beneath it (D7) —
+              // the organisation's Urdu line is gone from here: the logo and
+              // the masthead already say who we are; this line says who the
+              // member is.
               StaggerIn(
                 index: 1,
                 onceId: 'home-greeting',
-                child: Text(
-                  l10n.greeting,
-                  style: AGQTypography.display.copyWith(color: AGQColors.fg),
-                ),
+                child: _Greeting(text: l10n.greeting),
               ),
-              const SizedBox(height: AGQSpacing.sm),
-              StaggerIn(
+              const SizedBox(height: AGQSpacing.xs),
+              const StaggerIn(
                 index: 2,
                 onceId: 'home-signature',
-                child: Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: Text(
-                    l10n.brandNameUrdu,
-                    textAlign: TextAlign.end,
-                    style: AGQTokens.of(
-                      context,
-                    ).typography.urLabel.copyWith(color: AGQColors.fgTertiary),
-                  ),
-                ),
+                child: _GreetingName(),
               ),
               const SizedBox(height: AGQSpacing.section),
               // ADMIN QUICK ACTIONS, above everything else on Home.
@@ -505,6 +491,78 @@ class _HomeTab extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Assalamu Alaikum", large. Display type for Latin; for the Urdu locale
+/// the greeting arrives in Arabic script and goes to Nastaliq at a matching
+/// size — never Inter with display tracking, which severs the joins.
+class _Greeting extends StatelessWidget {
+  const _Greeting({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isArabicScript(text)) {
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: Text(
+          text,
+          textAlign: TextAlign.start,
+          style: AGQTokens.of(
+            context,
+          ).typography.urTitle.copyWith(fontSize: 30, color: AGQColors.fg),
+        ),
+      );
+    }
+    return Text(
+      text,
+      style: AGQTypography.display.copyWith(color: AGQColors.fg),
+    );
+  }
+}
+
+/// The member's own name under the greeting (ADR-0021 D7), from
+/// `users/{uid}` — and NOTHING while it is not yet known: no placeholder, no
+/// "Member". The slot keeps a fixed minimum height either way so the list
+/// does not jump when the record arrives; the name itself is never
+/// height-constrained, so an Urdu name keeps its Nastaliq descenders.
+class _GreetingName extends ConsumerWidget {
+  const _GreetingName();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = ref.watch(myProfileProvider).value?.displayName?.trim();
+    final urTitle = AGQTokens.of(context).typography.urTitle;
+    // Metric-driven: the taller of the two scripts' single-line boxes.
+    final latinLine = AGQTypography.h2.fontSize! * AGQTypography.h2.height!;
+    final urduLine = urTitle.fontSize! * urTitle.height!;
+    final slot = latinLine > urduLine ? latinLine : urduLine;
+
+    return AnimatedSwitcher(
+      duration: MotionScope.of(context).fade(AGQDur.standard),
+      switchInCurve: AGQCurve.standard,
+      switchOutCurve: AGQCurve.standard,
+      layoutBuilder: (current, previous) => Stack(
+        alignment: AlignmentDirectional.topStart,
+        children: [...previous, ?current],
+      ),
+      child: name == null || name.isEmpty
+          ? SizedBox(key: const ValueKey('unknown'), height: slot)
+          : ConstrainedBox(
+              key: ValueKey(name),
+              constraints: BoxConstraints(minHeight: slot),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ScriptTitle(
+                  text: name,
+                  align: TextAlign.start,
+                  color: AGQColors.fgSecondary,
+                ),
+              ),
+            ),
     );
   }
 }

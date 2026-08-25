@@ -3,12 +3,16 @@ import '../../ui/ui.dart';
 /// The organisation's monogram — traced as vector geometry from the
 /// client's own logo (supplied 2026-08-13): a central blade with an inner
 /// slot, rising from a ring that carries the G, flanked by two sweeping
-/// arms. Rendered by the sheen shader at runtime, so the metal treatment is
-/// live, crisp at any size, and costs bytes of geometry instead of a bitmap.
+/// arms.
+///
+/// **No longer the logo the app shows.** The client rejected the drawing on
+/// 2026-08-19 ("make it exact as I have given", ADR-0021 D9); every
+/// member-facing placement renders the supplied bitmap through `LogoMark`.
+/// This path survives for exactly two jobs: the silhouette `LogoMark` paints
+/// for the frame before the bitmap has decoded, and the app-icon source.
 ///
 /// The mark is never mirrored, rotated, recoloured or stretched
-/// (CLAUDE.md brand rules). Faithfulness is committee-checked against the
-/// source image; adjust coordinates only while comparing side-by-side.
+/// (CLAUDE.md brand rules).
 abstract final class AlamMark {
   /// The complete mark, ready to fill (carves included).
   static Path path(Size size) {

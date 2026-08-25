@@ -1,18 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/brand/alam_mark.dart';
+import '../../../core/brand/brand_wordmark.dart';
+import '../../../core/brand/logo_mark.dart';
 import '../../../core/widgets/agq_button.dart';
 import '../../../core/widgets/backdrops.dart';
 import '../../../core/widgets/atmosphere.dart';
 import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/eyebrow.dart';
-import '../../../theme/tokens/gradients.dart';
 
 import '../../../core/l10n/app_language.dart';
 import '../../../core/prefs/prefs.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../theme/agq_tokens.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/curves.dart';
 import '../../../theme/tokens/durations.dart';
@@ -217,29 +216,26 @@ class _WelcomePage extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // The splash's Alam flies here (FR-063) and stays, quietly, above
-                  // the name it stands for.
-                  const Hero(
+                  // The splash's logo flies here (FR-063) and stays, quietly,
+                  // above the name it stands for — the client's own artwork,
+                  // badge and all (ADR-0021 D9).
+                  Hero(
                     tag: 'alam',
-                    child: SizedBox(
-                      width: 88,
-                      height: 100,
-                      child: CustomPaint(painter: _StaticMarkPainter()),
+                    child: LogoMark(
+                      size: 120,
+                      glow: true,
+                      semanticLabel: l10n.brandLogoLabel,
                     ),
                   ),
                   const SizedBox(height: AGQSpacing.xl),
-                  // The organisation's own Urdu name, set large in Nastaliq — the
-                  // most beautiful asset this brand owns, treated as the hero.
-                  StaggerIn(
+                  // The name as a wordmark in the member's own language: the
+                  // Nastaliq line exists only for `ur` (D6) — an English or
+                  // Roman-Urdu member sees the Urdu on the badge alone, where
+                  // it is artwork. Then the identity line.
+                  const StaggerIn(
                     index: 1,
-                    child: Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: Text(
-                        l10n.brandNameUrdu,
-                        textAlign: TextAlign.center,
-                        style: AGQTokens.of(context).typography.urTitle
-                            .copyWith(fontSize: 34, color: AGQColors.fg),
-                      ),
+                    child: Center(
+                      child: BrandWordmark.full(align: TextAlign.center),
                     ),
                   ),
                   const SizedBox(height: AGQSpacing.md),
@@ -247,7 +243,7 @@ class _WelcomePage extends StatelessWidget {
                     index: 3,
                     child: Center(
                       child: Eyebrow(
-                        text: l10n.appTitle,
+                        text: l10n.establishedLine,
                         align: TextAlign.center,
                       ),
                     ),
@@ -548,13 +544,16 @@ class _SlidePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ur = lookupAppLocalizations(const Locale('ur'));
+    // The slide's own word as a ghost, in the member's language: Nastaliq
+    // for `ur`, Gulzar's matching Latin otherwise — never Urdu script for a
+    // member who chose English or Roman Urdu (ADR-0021 D6).
     final l10nHere = AppLocalizations.of(context);
     final watermark = title == l10nHere.obSlide1Title
-        ? ur.navMajalis
+        ? l10nHere.navMajalis
         : title == l10nHere.obSlide2Title
-        ? ur.navNohas
-        : ur.navGallery;
+        ? l10nHere.navNohas
+        : l10nHere.navGallery;
+    final watermarkRtl = isArabicScript(watermark);
 
     return Backdrop(
       kind: backdrop,
@@ -571,9 +570,11 @@ class _SlidePage extends StatelessWidget {
             start: AGQSpacing.section,
             child: IgnorePointer(
               child: Directionality(
-                textDirection: TextDirection.rtl,
+                textDirection: watermarkRtl
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
                 child: SizedBox(
-                  height: 120,
+                  height: watermarkRtl ? 120 : 72,
                   child: FittedBox(
                     fit: BoxFit.contain,
                     alignment: AlignmentDirectional.topEnd,
@@ -581,10 +582,7 @@ class _SlidePage extends StatelessWidget {
                       watermark,
                       style: const TextStyle(
                         fontFamily: AGQFonts.gulzar,
-                        fontFamilyFallback: [
-                          AGQFonts.nastaliqFallback,
-                          AGQFonts.naskh,
-                        ],
+                        fontFamilyFallback: AGQFonts.fallback,
                         fontSize: 64,
                         color: AGQColors.hairlineStrong,
                       ),
@@ -660,21 +658,4 @@ class _Dots extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The settled Alam for Hero destinations: fully drawn, flat silver — the
-/// sheen belongs to the splash alone.
-class _StaticMarkPainter extends CustomPainter {
-  const _StaticMarkPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..style = PaintingStyle.fill
-      ..shader = AGQGradients.alamSimple.createShader(Offset.zero & size);
-    canvas.drawPath(AlamMark.path(size), paint);
-  }
-
-  @override
-  bool shouldRepaint(_StaticMarkPainter old) => false;
 }

@@ -297,26 +297,16 @@ class _UpiRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AGQSpacing.xs),
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        upiId,
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                        style: AGQTypography.body.copyWith(color: AGQColors.fg),
-                      ),
-                    ),
-                    const SizedBox(width: AGQSpacing.sm),
-                    // Dev sample value — visibly marked (15 §2 rule).
-                    Text(
-                      l10n.sampleTag,
-                      style: AGQTypography.micro.copyWith(
-                        color: AGQColors.fgTertiary,
-                      ),
-                    ),
-                  ],
+                // The committee's real UPI ID, shown plainly. The "Sample"
+                // badge that once sat beside it is gone (ADR-0021 D10):
+                // status words belong in admin editors, never next to the
+                // one value a member is asked to trust.
+                Text(
+                  upiId,
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
+                  style: AGQTypography.body.copyWith(color: AGQColors.fg),
                 ),
               ],
             ),

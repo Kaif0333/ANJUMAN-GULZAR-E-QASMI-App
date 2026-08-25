@@ -582,5 +582,7 @@
   "profileErrUnknown": "Mehfooz nahin ho saka. Ek baar phir koshish karein.",
   "profileNotSignedIn": "Apna profile dekhne ke liye sign in karein.",
   "profileUnavailable": "Aap ka record nahin khul saka. Apna internet dekh kar dobara kholein.",
-  "errBackendDown": "Anjuman ki service aarzi taur par dastyab nahin hai. Yeh aap ke account ya phone ka masla nahin hai. Barah-e-karam kuch der baad koshish karein."
+  "errBackendDown": "Anjuman ki service aarzi taur par dastyab nahin hai. Yeh aap ke account ya phone ka masla nahin hai. Barah-e-karam kuch der baad koshish karein.",
+  "brandWordmark": "Gulzar E Qasimi",
+  "brandLogoLabel": "Anjuman Gulzar E Qasimi ka nishaan"
 }
