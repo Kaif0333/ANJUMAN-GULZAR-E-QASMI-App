@@ -1,3 +1,5 @@
+import 'dart:io' show File;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_language.dart';
@@ -11,6 +13,7 @@ import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
+import '../../gallery/data/gallery_photo_pipeline.dart';
 import '../data/admin_content_repository.dart';
 import '../data/admin_models.dart';
 import '../data/admin_time.dart';
@@ -178,8 +181,10 @@ class _MajlisRow extends StatelessWidget {
   }
 }
 
-/// The editor itself. Draft-first (FR-276): a new majlis is saved as a draft,
-/// and publishing is a separate, deliberate act with its own hold.
+/// The editor itself. **Publish is the primary action** (ADR-0021 D3: one
+/// deliberate hold, not a draft first and a publish second); "Save as draft"
+/// stays beneath it for a programme that is not ready to be seen. It also
+/// carries the venue / cover photograph (ADR-0021 D11, `events.imageUrl`).
 class MajlisEditScreen extends ConsumerStatefulWidget {
   const MajlisEditScreen({super.key, required this.draft});
 
@@ -206,6 +211,10 @@ class _MajlisEditScreenState extends ConsumerState<MajlisEditScreen> {
 
   bool _dirty = false;
   bool _busy = false;
+
+  /// An event image upload in flight. Locks the form like [_busy] does, and
+  /// draws the uploading state over the preview.
+  bool _imageBusy = false;
 
   /// Validation appears on the first save attempt, never while the admin is
   /// still typing (FR-500: an error that arrives mid-keystroke is hostile).
@@ -334,9 +343,30 @@ class _MajlisEditScreenState extends ConsumerState<MajlisEditScreen> {
     }
     setState(() => _busy = true);
     try {
-      await repo.saveMajlis(_draft);
+      final id = await repo.saveMajlis(_draft);
       if (!mounted) return;
       _dirty = false;
+      // A photograph chosen before the event existed is uploaded now that
+      // there is an id to file it under. The event itself is already saved:
+      // if the picture fails, the admin is told exactly that, and re-opening
+      // the event offers the picture again.
+      final pending = _draft.pendingImagePath;
+      if (pending != null) {
+        try {
+          _draft.imageUrl = await repo.setMajlisImage(id, pending);
+          _draft.pendingImagePath = null;
+        } catch (_) {
+          if (!mounted) return;
+          editorMessage(
+            context,
+            l10n.adminEventImageSavedWithoutImage,
+            failed: true,
+          );
+          Navigator.of(context).pop();
+          return;
+        }
+        if (!mounted) return;
+      }
       editorMessage(context, l10n.adminSaved);
       Navigator.of(context).pop();
     } on AdminFailure catch (failure) {
@@ -347,6 +377,93 @@ class _MajlisEditScreenState extends ConsumerState<MajlisEditScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  // ── event image ───────────────────────────────────────────────────────────
+
+  /// The SYSTEM picker, same path the gallery uses — which is what keeps the
+  /// merged manifest free of any media permission (FR-325 / AC-ADG-2).
+  ///
+  /// On a saved event the photograph is stored the moment it is chosen
+  /// (upload, then `imageUrl`, then the old object — FR-233's order), so it
+  /// can never be lost to a discarded form. On a new event there is no id to
+  /// file it under yet, so it waits for the first save.
+  Future<void> _pickImage() async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await GalleryPhotoPipeline.pick();
+    if (picked.isEmpty || !mounted) return;
+    final path = picked.first.path;
+
+    final id = _draft.id;
+    if (id == null) {
+      setState(() {
+        _draft.pendingImagePath = path;
+        _touch();
+      });
+      return;
+    }
+
+    final repo = ref.read(adminContentRepositoryProvider);
+    if (repo == null) {
+      editorMessage(context, l10n.adminBackendUnavailable, failed: true);
+      return;
+    }
+    setState(() => _imageBusy = true);
+    try {
+      final url = await repo.setMajlisImage(id, path);
+      if (!mounted) return;
+      _draft.imageUrl = url;
+      editorMessage(context, l10n.adminEventImageSaved);
+    } catch (error) {
+      if (!mounted) return;
+      editorMessage(context, _imageFailureMessage(l10n, error), failed: true);
+    } finally {
+      if (mounted) setState(() => _imageBusy = false);
+    }
+  }
+
+  Future<void> _removeImage() async {
+    final l10n = AppLocalizations.of(context);
+    if (_draft.pendingImagePath != null) {
+      setState(() => _draft.pendingImagePath = null);
+      return;
+    }
+    final id = _draft.id;
+    if (id == null || _draft.imageUrl == null) return;
+
+    final repo = ref.read(adminContentRepositoryProvider);
+    if (repo == null) {
+      editorMessage(context, l10n.adminBackendUnavailable, failed: true);
+      return;
+    }
+    setState(() => _imageBusy = true);
+    try {
+      await repo.removeMajlisImage(id);
+      if (!mounted) return;
+      _draft.imageUrl = null;
+      editorMessage(context, l10n.adminEventImageRemoved);
+    } catch (error) {
+      if (!mounted) return;
+      editorMessage(context, _imageFailureMessage(l10n, error), failed: true);
+    } finally {
+      if (mounted) setState(() => _imageBusy = false);
+    }
+  }
+
+  /// A picture failure in words that name the fix — and the write failures
+  /// in the same words the rest of the portal uses for them.
+  static String _imageFailureMessage(
+    AppLocalizations l10n,
+    Object error,
+  ) => switch (error) {
+    AdminImageFailure(error: AdminImageError.unreadable) =>
+      l10n.adminEventImageUnreadable,
+    AdminImageFailure(error: AdminImageError.tooLarge) =>
+      l10n.adminEventImageTooLarge,
+    AdminImageFailure(error: AdminImageError.refused) => l10n.adminSaveRefused,
+    AdminImageFailure(error: AdminImageError.offline) => l10n.adminSaveOffline,
+    final AdminFailure failure => adminFailureMessage(l10n, failure),
+    _ => l10n.adminEventImageFailed,
+  };
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
@@ -379,7 +496,7 @@ class _MajlisEditScreenState extends ConsumerState<MajlisEditScreen> {
     final deletable = !_draft.isNew && _draft.status != MajlisStatus.published;
     // Live offline signal from the list query this editor was opened from.
     final offline = ref.watch(adminMajalisProvider).value?.fromCache ?? false;
-    final locked = _busy || offline;
+    final locked = _busy || _imageBusy || offline;
 
     return PopScope(
       canPop: !_dirty,
@@ -443,6 +560,24 @@ class _MajlisEditScreenState extends ConsumerState<MajlisEditScreen> {
             onChanged: _touch,
             enabled: !_busy,
             error: _optionalTextError(_draft.description, 4000),
+          ),
+
+          EditorField(
+            label: l10n.adminEventImageLabel,
+            helper: _draft.pendingImagePath != null
+                ? l10n.adminEventImagePendingHelper
+                : l10n.adminEventImageHelper,
+            child: _EventImageField(
+              imageUrl: _draft.imageUrl,
+              pendingPath: _draft.pendingImagePath,
+              uploading: _imageBusy,
+              // Choosing on a saved event is a write, so it follows the
+              // offline rule like every other write control (FR-279); on a
+              // new event it only holds the file until the save.
+              enabled: !_busy && !_imageBusy && (_draft.isNew || !offline),
+              onChoose: _pickImage,
+              onRemove: _removeImage,
+            ),
           ),
 
           EditorField(
@@ -556,16 +691,19 @@ class _MajlisEditScreenState extends ConsumerState<MajlisEditScreen> {
           ],
 
           // ── actions ─────────────────────────────────────────────────────
-          EditorGate(
-            enabled: !locked,
-            child: AgqButton.primary(
-              label: published ? l10n.adminSaveChanges : l10n.adminSaveDraft,
-              onTap: _save,
+          // ADR-0021 D3: publishing is the primary action and one deliberate
+          // hold; the draft is the quieter way out beneath it. A published
+          // event has nothing to publish, so there the primary is the save.
+          if (published) ...[
+            EditorGate(
+              enabled: !locked,
+              child: AgqButton.primary(
+                label: l10n.adminSaveChanges,
+                onTap: _save,
+              ),
             ),
-          ),
-          const SizedBox(height: AGQSpacing.xl),
-
-          if (!published) ...[
+            const SizedBox(height: AGQSpacing.xl),
+          ] else ...[
             AdminNotice(
               icon: Icons.campaign_outlined,
               message: l10n.adminPublishExplains,
@@ -576,6 +714,14 @@ class _MajlisEditScreenState extends ConsumerState<MajlisEditScreen> {
               primary: true,
               enabled: !locked,
               onConfirmed: () => _save(becomes: MajlisStatus.published),
+            ),
+            const SizedBox(height: AGQSpacing.lg),
+            EditorGate(
+              enabled: !locked,
+              child: AgqButton.secondary(
+                label: l10n.adminSaveDraft,
+                onTap: _save,
+              ),
             ),
             const SizedBox(height: AGQSpacing.xl),
           ],
@@ -836,6 +982,175 @@ class _HijriRow extends StatelessWidget {
           onSelected: onMonth,
         ),
       ],
+    );
+  }
+}
+
+/// The venue / cover photograph: a 16:9 preview plate with the committee's
+/// own mark as its empty state, and Choose / Replace / Remove beneath it.
+/// Never a grey broken-image box — a photograph that will not load shows the
+/// same quiet mark.
+class _EventImageField extends StatelessWidget {
+  const _EventImageField({
+    required this.imageUrl,
+    required this.pendingPath,
+    required this.uploading,
+    required this.enabled,
+    required this.onChoose,
+    required this.onRemove,
+  });
+
+  final String? imageUrl;
+  final String? pendingPath;
+  final bool uploading;
+  final bool enabled;
+  final VoidCallback onChoose;
+  final VoidCallback onRemove;
+
+  bool get _hasImage => pendingPath != null || imageUrl != null;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final pending = pendingPath;
+    final url = imageUrl;
+
+    final Widget picture;
+    if (pending != null) {
+      picture = Image.file(
+        File(pending),
+        fit: BoxFit.cover,
+        cacheWidth: (width * ratio).round(),
+        errorBuilder: (_, _, _) => const _EventImagePlaceholder(),
+      );
+    } else if (url != null) {
+      picture = Image.network(
+        url,
+        fit: BoxFit.cover,
+        cacheWidth: (width * ratio).round(),
+        gaplessPlayback: true,
+        loadingBuilder: (context, child, progress) => progress == null
+            ? child
+            : const ColoredBox(color: AGQColors.surface1),
+        errorBuilder: (_, _, _) => const _EventImagePlaceholder(),
+      );
+    } else {
+      picture = const _EventImagePlaceholder();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AGQRadii.card),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                const ColoredBox(color: AGQColors.surface1),
+                Semantics(
+                  image: _hasImage,
+                  label: _hasImage ? l10n.adminEventImageLabel : null,
+                  child: picture,
+                ),
+                if (uploading)
+                  ColoredBox(
+                    color: AGQColors.scrimModal,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(
+                            width: AGQSpacing.xl,
+                            height: AGQSpacing.xl,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AGQColors.fgSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AGQSpacing.md),
+                          ScriptBody(
+                            text: l10n.adminEventImageUploading,
+                            compact: true,
+                            color: AGQColors.fgSecondary,
+                            align: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                // The hairline rides above the picture so the plate reads
+                // as one object with the fields around it.
+                IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AGQRadii.card),
+                      border: Border.all(color: AGQColors.hairline),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AGQSpacing.sm),
+        EditorGate(
+          enabled: enabled,
+          child: _hasImage
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: AgqButton.secondary(
+                        label: l10n.adminEventImageReplace,
+                        onTap: onChoose,
+                      ),
+                    ),
+                    const SizedBox(width: AGQSpacing.sm),
+                    Expanded(
+                      child: AgqButton.secondary(
+                        label: l10n.adminEventImageRemove,
+                        onTap: onRemove,
+                      ),
+                    ),
+                  ],
+                )
+              : AgqButton.secondary(
+                  label: l10n.adminEventImageChoose,
+                  onTap: onChoose,
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// No photograph yet: the organisation's own mark, quiet, on the sunken
+/// plate (ADR-0021 D9 — the supplied artwork, not the procedural drawing).
+class _EventImagePlaceholder extends StatelessWidget {
+  const _EventImagePlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    return ExcludeSemantics(
+      child: ColoredBox(
+        color: AGQColors.surface1,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.all(AGQSpacing.section),
+          child: Opacity(
+            opacity: 0.32,
+            child: Image.asset(
+              'assets/brand/logo_mark.png',
+              fit: BoxFit.contain,
+              cacheWidth: (160 * ratio).round(),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

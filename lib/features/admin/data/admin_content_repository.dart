@@ -1,10 +1,15 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../gallery/data/gallery_models.dart';
+import '../../gallery/data/gallery_photo_pipeline.dart';
 import 'admin_models.dart';
 import 'admin_search_tokens.dart';
 import 'admin_text.dart';
@@ -36,12 +41,22 @@ import 'localized_draft.dart';
 /// naming no field, which is why [saveMajlis], [saveAnnouncement] and
 /// [saveCommitteeMember] re-run the draft's own validation first.
 class AdminContentRepository {
-  AdminContentRepository({FirebaseFirestore? db, FirebaseAuth? auth})
-    : _db = db ?? FirebaseFirestore.instance,
-      _auth = auth ?? FirebaseAuth.instance;
+  AdminContentRepository({
+    FirebaseFirestore? db,
+    FirebaseAuth? auth,
+    FirebaseStorage? storage,
+  }) : _db = db ?? FirebaseFirestore.instance,
+       _auth = auth ?? FirebaseAuth.instance,
+       _storageOverride = storage;
 
   final FirebaseFirestore _db;
   final FirebaseAuth _auth;
+
+  /// Resolved on first use rather than in the initialiser: only the event
+  /// image touches Storage, and a host with no Firebase app must still be
+  /// able to construct this repository for everything else.
+  final FirebaseStorage? _storageOverride;
+  FirebaseStorage get _storage => _storageOverride ?? FirebaseStorage.instance;
 
   /// `04 §10` — every content document carries one.
   static const schemaVersion = 1;
@@ -108,7 +123,10 @@ class AdminContentRepository {
 
   // ── majalis ──────────────────────────────────────────────────────────────
 
-  Future<void> saveMajlis(MajlisDraft draft) async {
+  /// Returns the document id — the Firestore auto-ID on a create — because
+  /// the event image is stored under `events/{eventId}/` and a photograph
+  /// chosen before the first save needs that id to be uploaded at all.
+  Future<String> saveMajlis(MajlisDraft draft) async {
     final uid = _requireUid();
     _requireValid(draft.validate());
 
@@ -174,20 +192,155 @@ class AdminContentRepository {
       mapUrl.isEmpty ? null : mapUrl,
       isCreate: draft.isNew,
     );
+    // The venue / cover photograph (ADR-0021 D11). The draft carries the
+    // URL the document already holds, so a plain save preserves it and a
+    // cleared one removes it — same shape as every optional field here.
+    final imageUrl = draft.imageUrl?.trim();
+    _putOrDelete(
+      payload,
+      'imageUrl',
+      imageUrl == null || imageUrl.isEmpty ? null : imageUrl,
+      isCreate: draft.isNew,
+    );
 
     if (draft.isNew) {
       payload['createdAt'] = FieldValue.serverTimestamp();
       // Meaningful null: the reminder scheduler selects on `== null`, which
       // matches an explicit null and not a missing field (`04 §6`).
       payload['reminderSentAt'] = null;
-      await _run(_db.collection('events').add(payload));
-    } else {
-      // Moving the start re-arms the 24 h reminder (EC-067) — the one client
-      // write that field permits.
-      if (draft.reminderNeedsRearm) payload['reminderSentAt'] = null;
-      await _run(_db.collection('events').doc(draft.id).update(payload));
+      final ref = _db.collection('events').doc();
+      await _run(ref.set(payload));
+      return ref.id;
+    }
+    // Moving the start re-arms the 24 h reminder (EC-067) — the one client
+    // write that field permits.
+    if (draft.reminderNeedsRearm) payload['reminderSentAt'] = null;
+    final id = draft.id!;
+    await _run(_db.collection('events').doc(id).update(payload));
+    return id;
+  }
+
+  /// FR-233's order, applied to the event image: upload the new object,
+  /// write `imageUrl`, **then** delete the old one. A failure anywhere leaves
+  /// at most one orphaned object and never an event pointing at a file that
+  /// no longer exists.
+  ///
+  /// The object lives at `events/{eventId}/cover_{millis}.jpg`: the id is a
+  /// Firestore auto-ID and the name is ASCII by construction, which is what
+  /// `safeName` in `storage.rules` demands. The bytes are the pipeline's
+  /// full derivative — 1920 px long edge, JPEG, at most 2 MB against the
+  /// rule's 8 MB — so the detail hero has enough picture and the list tile
+  /// decodes it down at display size.
+  Future<String> setMajlisImage(
+    String eventId,
+    String sourcePath, {
+    Future<Uint8List> Function(String path)? readFile,
+    DateTime Function()? now,
+  }) async {
+    final uid = _requireUid();
+    final previous = await _currentImageUrl(eventId);
+
+    final Uint8List bytes;
+    try {
+      final source = await (readFile ?? _readFile)(sourcePath);
+      bytes = (await GalleryPhotoPipeline.prepare(source)).full;
+    } on PhotoPreparationException catch (e) {
+      throw AdminImageFailure(switch (e.reason) {
+        GalleryUploadError.tooLarge => AdminImageError.tooLarge,
+        _ => AdminImageError.unreadable,
+      });
+    } catch (_) {
+      throw const AdminImageFailure(AdminImageError.unreadable);
+    }
+    if (bytes.lengthInBytes >= _imageMaxBytes) {
+      throw const AdminImageFailure(AdminImageError.tooLarge);
+    }
+
+    final stamp = (now ?? DateTime.now).call().millisecondsSinceEpoch;
+    final ref = _storage.ref('events/$eventId/cover_$stamp.jpg');
+    final String url;
+    try {
+      await ref.putData(
+        bytes,
+        SettableMetadata(contentType: GalleryPhotoPipeline.contentType),
+      );
+      url = await ref.getDownloadURL();
+    } on FirebaseException catch (e) {
+      throw AdminImageFailure(switch (e.code) {
+        'unauthorized' => AdminImageError.refused,
+        'retry-limit-exceeded' => AdminImageError.offline,
+        _ => AdminImageError.unknown,
+      }, code: e.code);
+    }
+
+    try {
+      await _run(
+        _db.collection('events').doc(eventId).update(<String, Object?>{
+          'imageUrl': url,
+          'updatedAt': FieldValue.serverTimestamp(),
+          'updatedBy': uid,
+        }),
+      );
+    } catch (_) {
+      // The document never took the new URL, so the object is unreferenced.
+      await _deleteQuietly(ref);
+      rethrow;
+    }
+    await _deleteUrlQuietly(previous);
+    return url;
+  }
+
+  /// Removes the key (the rules list `imageUrl` in `hasOnly`, never in
+  /// `hasAll`) and only then the object, in the same order as above.
+  Future<void> removeMajlisImage(String eventId) async {
+    final uid = _requireUid();
+    final previous = await _currentImageUrl(eventId);
+    await _run(
+      _db.collection('events').doc(eventId).update(<String, Object?>{
+        'imageUrl': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedBy': uid,
+      }),
+    );
+    await _deleteUrlQuietly(previous);
+  }
+
+  /// The Storage rule refuses at 8 MB; the pipeline never produces more than
+  /// 2 MB, so this guards a future change to the pipeline, not a case an
+  /// admin can hit.
+  static const _imageMaxBytes = 8 * 1024 * 1024;
+
+  Future<String?> _currentImageUrl(String eventId) async {
+    try {
+      final snap = await _db.collection('events').doc(eventId).get();
+      final v = snap.data()?['imageUrl'];
+      return v is String && v.isNotEmpty ? v : null;
+    } catch (_) {
+      // Not knowing the old URL costs one orphaned object, which is a far
+      // better outcome than refusing to let the committee change a picture.
+      return null;
     }
   }
+
+  Future<void> _deleteUrlQuietly(String? url) async {
+    if (url == null || url.isEmpty) return;
+    try {
+      await _deleteQuietly(_storage.refFromURL(url));
+    } catch (_) {
+      // A URL from an older shape, or from another bucket. Nothing to do.
+    }
+  }
+
+  Future<void> _deleteQuietly(Reference ref) async {
+    try {
+      await ref.delete();
+    } catch (_) {
+      // Already gone is the state we wanted; anything else is an orphan the
+      // committee must never hear about.
+    }
+  }
+
+  static Future<Uint8List> _readFile(String path) => File(path).readAsBytes();
 
   Future<void> deleteMajlis(String id) async {
     _requireUid();
@@ -213,6 +366,9 @@ class AdminContentRepository {
       hijriDay: _intOf(hijriMap['d'], 1),
       hijriLabel: LocalizedDraft.fromMap(hijriMap['label']),
       mapUrl: d['mapUrl'] is String ? d['mapUrl'] as String : '',
+      imageUrl: d['imageUrl'] is String && (d['imageUrl'] as String).isNotEmpty
+          ? d['imageUrl'] as String
+          : null,
       status: MajlisStatus.fromKey(d['status'] as String?),
       notifyOnPublish: d['notifyOnPublish'] == true,
       createdAt: _dateOf(d['createdAt']),
@@ -413,6 +569,24 @@ class AdminContentRepository {
 
   static int _intOf(Object? value, int fallback) =>
       value is int ? value : (value is num ? value.toInt() : fallback);
+}
+
+/// Why an event image could not be set, in terms the editor can turn into a
+/// sentence that names the fix. Separate from [AdminFailure] because two of
+/// these — an unreadable file, a file too large even after compression — are
+/// about the photograph, not about the write.
+enum AdminImageError { unreadable, tooLarge, refused, offline, unknown }
+
+class AdminImageFailure implements Exception {
+  const AdminImageFailure(this.error, {this.code});
+
+  final AdminImageError error;
+
+  /// The provider's own code, carried for the developer (§2.7).
+  final String? code;
+
+  @override
+  String toString() => 'AdminImageFailure(${error.name}, $code)';
 }
 
 // ── providers ──────────────────────────────────────────────────────────────

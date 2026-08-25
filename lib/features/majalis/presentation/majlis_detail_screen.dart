@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/bidi.dart';
 import '../../../core/l10n/localized_text.dart';
 import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/stagger_in.dart';
@@ -200,7 +201,7 @@ class _MajlisDetailBodyState extends State<_MajlisDetailBody> {
                       Directionality(
                         textDirection: TextDirection.ltr,
                         child: Text(
-                          MajlisFormat.timeRange(_majlis),
+                          MajlisFormat.timeRange(l10n, _majlis),
                           style: AGQTypography.numeralOrnament.copyWith(
                             fontSize: 20,
                             color: AGQColors.fg,
@@ -359,9 +360,10 @@ class _MajlisDetailBodyState extends State<_MajlisDetailBody> {
       title: title ?? l10n.navMajalis,
       hijriLine: hijriLine,
       gregorianDate: MajlisFormat.gregorian(l10n, _majlis.startWall),
-      timeRange:
-          '${VenueTime.time(_majlis.startWall)} – '
-          '${VenueTime.time(_majlis.endWall)}',
+      // The same clock the screen shows, so a shared message never disagrees
+      // with what the member was looking at — minus the bidi isolates, which
+      // are a rendering aid and never leave the app (`04 §1`).
+      timeRange: AgqBidi.strip(MajlisFormat.timeRange(l10n, _majlis)),
       venueName: venue ?? '',
       signature: l10n.appTitle,
       cancelledNotice: _majlis.cancelled ? l10n.majlisCancelledNotice : null,

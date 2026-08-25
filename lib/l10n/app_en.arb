@@ -68,9 +68,9 @@
   "@navHome": {
     "description": "Bottom navigation label for the home tab."
   },
-  "navMajalis": "Majalis",
+  "navMajalis": "Events",
   "@navMajalis": {
-    "description": "Bottom navigation label for the majlis and events tab."
+    "description": "Bottom navigation label for the Events tab. The client renamed the tab from Majalis to Events (ADR-0021 D11); code identifiers keep majalis."
   },
   "navNohas": "Nohas",
   "@navNohas": {
@@ -2430,5 +2430,165 @@
   "errBackendDown": "The Anjuman service is temporarily unavailable. This is not a problem with your account or your phone. Please try again later.",
   "@errBackendDown": {
     "description": "Shown when the backend refuses every request - a suspended project, an outage, or rules that deny everyone. It must NOT read as a problem with the member: on 2026-08-15 a backend outage was rendered as errAccessRevoked, which tells a member their membership was withdrawn."
+  },
+  "eventsTitle": "Events",
+  "@eventsTitle": {
+    "description": "Display title of the Events (majalis) screen hero."
+  },
+  "eventsSubtitle": "Stay connected with all upcoming and past events.",
+  "@eventsSubtitle": {
+    "description": "Two-line subtitle under the Events hero title."
+  },
+  "eventsSectionUpcoming": "Upcoming Events",
+  "@eventsSectionUpcoming": {
+    "description": "Section heading above the list when the Upcoming segment is selected."
+  },
+  "eventsSectionPast": "Past Events",
+  "@eventsSectionPast": {
+    "description": "Section heading above the list when the Past segment is selected."
+  },
+  "eventsMeridiemAm": "AM",
+  "@eventsMeridiemAm": {
+    "description": "12-hour clock marker for times before noon. Kept Latin in every locale: it is a technical run beside Latin digits."
+  },
+  "eventsMeridiemPm": "PM",
+  "@eventsMeridiemPm": {
+    "description": "12-hour clock marker for times from noon onwards. Kept Latin in every locale: it is a technical run beside Latin digits."
+  },
+  "eventsMonthShort1": "Jan",
+  "@eventsMonthShort1": {
+    "description": "Short Gregorian month name on the event date block, January."
+  },
+  "eventsMonthShort2": "Feb",
+  "@eventsMonthShort2": {
+    "description": "Short Gregorian month name on the event date block, February."
+  },
+  "eventsMonthShort3": "Mar",
+  "@eventsMonthShort3": {
+    "description": "Short Gregorian month name on the event date block, March."
+  },
+  "eventsMonthShort4": "Apr",
+  "@eventsMonthShort4": {
+    "description": "Short Gregorian month name on the event date block, April."
+  },
+  "eventsMonthShort5": "May",
+  "@eventsMonthShort5": {
+    "description": "Short Gregorian month name on the event date block, May."
+  },
+  "eventsMonthShort6": "Jun",
+  "@eventsMonthShort6": {
+    "description": "Short Gregorian month name on the event date block, June."
+  },
+  "eventsMonthShort7": "Jul",
+  "@eventsMonthShort7": {
+    "description": "Short Gregorian month name on the event date block, July."
+  },
+  "eventsMonthShort8": "Aug",
+  "@eventsMonthShort8": {
+    "description": "Short Gregorian month name on the event date block, August."
+  },
+  "eventsMonthShort9": "Sep",
+  "@eventsMonthShort9": {
+    "description": "Short Gregorian month name on the event date block, September."
+  },
+  "eventsMonthShort10": "Oct",
+  "@eventsMonthShort10": {
+    "description": "Short Gregorian month name on the event date block, October."
+  },
+  "eventsMonthShort11": "Nov",
+  "@eventsMonthShort11": {
+    "description": "Short Gregorian month name on the event date block, November."
+  },
+  "eventsMonthShort12": "Dec",
+  "@eventsMonthShort12": {
+    "description": "Short Gregorian month name on the event date block, December."
+  },
+  "eventsWeekday1": "Mon",
+  "@eventsWeekday1": {
+    "description": "Short weekday name on the event date block, Monday."
+  },
+  "eventsWeekday2": "Tue",
+  "@eventsWeekday2": {
+    "description": "Short weekday name on the event date block, Tuesday."
+  },
+  "eventsWeekday3": "Wed",
+  "@eventsWeekday3": {
+    "description": "Short weekday name on the event date block, Wednesday."
+  },
+  "eventsWeekday4": "Thu",
+  "@eventsWeekday4": {
+    "description": "Short weekday name on the event date block, Thursday."
+  },
+  "eventsWeekday5": "Fri",
+  "@eventsWeekday5": {
+    "description": "Short weekday name on the event date block, Friday."
+  },
+  "eventsWeekday6": "Sat",
+  "@eventsWeekday6": {
+    "description": "Short weekday name on the event date block, Saturday."
+  },
+  "eventsWeekday7": "Sun",
+  "@eventsWeekday7": {
+    "description": "Short weekday name on the event date block, Sunday."
+  },
+  "eventsCoverSemantics": "Event photograph",
+  "@eventsCoverSemantics": {
+    "description": "Screen-reader label for the venue or cover thumbnail on an event card."
+  },
+  "eventsViewAllSemantics": "View all events",
+  "@eventsViewAllSemantics": {
+    "description": "Screen-reader label for the View all link in the section row."
+  },
+  "adminEventImageLabel": "Event image",
+  "@adminEventImageLabel": {
+    "description": "Field label for the venue or cover image section in the majlis editor."
+  },
+  "adminEventImageHelper": "Shown beside the event in the list and at the top of its page. A wide photograph of the venue works best.",
+  "@adminEventImageHelper": {
+    "description": "Helper sentence under the event image section."
+  },
+  "adminEventImagePendingHelper": "The image is uploaded when you save or publish this event.",
+  "@adminEventImagePendingHelper": {
+    "description": "Helper shown on a new, unsaved event after an image has been chosen."
+  },
+  "adminEventImageChoose": "Choose image",
+  "@adminEventImageChoose": {
+    "description": "Button that opens the system photo picker for the event image."
+  },
+  "adminEventImageReplace": "Replace",
+  "@adminEventImageReplace": {
+    "description": "Button that picks a different event image."
+  },
+  "adminEventImageRemove": "Remove",
+  "@adminEventImageRemove": {
+    "description": "Button that removes the event image."
+  },
+  "adminEventImageUploading": "Uploading the image…",
+  "@adminEventImageUploading": {
+    "description": "Shown over the preview while the event image uploads."
+  },
+  "adminEventImageSaved": "Image saved.",
+  "@adminEventImageSaved": {
+    "description": "Confirmation after the event image uploaded and was written to the event."
+  },
+  "adminEventImageRemoved": "Image removed.",
+  "@adminEventImageRemoved": {
+    "description": "Confirmation after the event image was removed."
+  },
+  "adminEventImageUnreadable": "That picture could not be used. Choose another one.",
+  "@adminEventImageUnreadable": {
+    "description": "Failure when the chosen file cannot be decoded as an image."
+  },
+  "adminEventImageTooLarge": "That picture is too large even after compression. Choose another one.",
+  "@adminEventImageTooLarge": {
+    "description": "Failure when the prepared JPEG still exceeds the upload limit."
+  },
+  "adminEventImageFailed": "The image could not be uploaded. Check your connection and try again.",
+  "@adminEventImageFailed": {
+    "description": "Failure when the upload or the follow-up write did not reach the server."
+  },
+  "adminEventImageSavedWithoutImage": "The event was saved, but its image could not be uploaded. Open the event and add it again.",
+  "@adminEventImageSavedWithoutImage": {
+    "description": "Shown when a new event was created but the pending image failed to upload afterwards."
   }
 }
