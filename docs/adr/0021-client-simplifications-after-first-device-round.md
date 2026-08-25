@@ -108,6 +108,24 @@ address that signs in while no other admin exists is promoted with a real
 claim. Hand-editing `roles/{uid}` in the console is no longer a supported
 path — it cannot set the claim, and Storage then refuses the admin's uploads.
 
+### D13 — A document-only album is visible (added 2026-08-23)
+`gallery_albums.documentCount` (optional, additive) counts `document` items in
+the same batch as `itemCount`; an album is visible to members when it holds a
+photograph **or** a document. A programme PDF alone is a reason to open an
+album. Video-only albums still stay on the Videos screen.
+
+### D14 — The tab is "Events"
+The client's reference names the tab *Events*; the member-facing label is
+**Events** / **تقریبات** in every locale. Code identifiers stay `majalis`.
+
+### D15 — Review-driven hardening (2026-08-23)
+From the adversarial review of the merged tree, all additive: `events.thumbUrl`
+(the 480 px derivative cards decode); covers are written on album create only
+and are the 480 px derivative; PDFs are checked for `%PDF-`; document tiles
+open `https` only; the notification ask fires on arrival in the shell, not on
+the tier flip; notification channels are created from an `Application`
+subclass; `deleteAccount` refuses an administrator (demote first).
+
 ## Consequences
 
 - `docs/02` §5.4, §5.6, §5.7, §5.14 and `docs/13` are amended by reference to

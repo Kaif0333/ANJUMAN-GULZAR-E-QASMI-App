@@ -45,6 +45,15 @@ Each released version gets its own `## [x.y.z] — YYYY-MM-DD` section, newest f
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.1.0] — 2026-08-25
+
+The first update to the launched app (0.1.0+1, sideloaded from 2026-08-21). Installs in place over
+it (same `applicationId`, same signing key, `versionCode` 1002/2002 with `--split-per-abi`); every
+data change is additive, so existing accounts, approvals, tokens and language choices carry through.
+Everything below was in `[Unreleased]` during the session that produced it.
+
 ### Added (2026-08-25) — liquid glass across the chrome (client request)
 
 - **`lib/core/widgets/glass_sheet.dart`** — `showGlassSheet(...)`, the one door for a modal sheet:
@@ -91,9 +100,9 @@ Each released version gets its own `## [x.y.z] — YYYY-MM-DD` section, newest f
 
 ### Known gaps at the end of this session
 
-- Glass was **not run on a device**. On tier A, Home carries the nav blur plus two 48 dp glyph
-  plates (three small `BackdropFilter`s); profile on the budget phone before the next release and
-  drop the glyphs to `force: GlassLevel.tint` if the raster track objects.
+- Glass was **not run on a device** before this release. `GlassGlyph` now forces
+  `GlassLevel.tint`, so Home carries exactly one live blur (the nav) on tier A — the docs/07 §14
+  budget. Still worth eyeballing tier B's tinted nav over the gallery grid on a real mid-range phone.
 
 ### Fixed (2026-08-23) — announcements now reach phones (ADR-0021 D1, D2, D5)
 
