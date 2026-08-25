@@ -464,6 +464,28 @@ Android, iOS device, and a 720p device before launch.
 - **Local storage: Isar is unmaintained** ([isar#1581](https://github.com/isar/isar/discussions/1581))
   and original Hive is abandoned. → **Firestore persistence + `shared_preferences`. No second database.**
   (`hive_ce` or `drift` only if full-text search across three scripts is later needed.)
+- **FCM on Android — how a `notification` message is drawn when the app is backgrounded or killed**
+  (VERIFIED 2026-08-23 by reading the strings of `com.google.firebase.messaging.CommonNotificationBuilder`
+  in `firebase-messaging-25.1.1.aar`, the version Gradle resolves for `firebase_messaging` 16.5.0):
+  - the SDK reads three `<meta-data>` keys from the merged manifest:
+    `com.google.firebase.messaging.default_notification_icon`, `…default_notification_color`,
+    `…default_notification_channel_id`;
+  - **an adaptive icon is refused** ("Adaptive icons cannot be used in notifications. Ignoring icon
+    id") and the SDK falls back to the launcher icon, which Android renders as a white square. The
+    small icon must be a plain alpha drawable → `@drawable/ic_notification`;
+  - if the message names a channel **the app never created**, the SDK uses the manifest default; if
+    that was never created either, it creates `fcm_fallback_notification_channel` labelled
+    `fcm_fallback_notification_channel_label` (default "Miscellaneous"). Channels therefore have to
+    be created by the app, natively, before the first push → `NotificationChannels.kt`;
+  - a **data-only** message (no `notification` block) is handed to the app process and draws
+    nothing when that process does not exist. Every community push carries a `notification` block
+    (`functions/src/notify.ts` `buildPushMessage`).
+  - **`UNVERIFIED` on a device in this session:** end-to-end delivery (trigger → FCM → tray → tap →
+    shell) has been verified against the Firestore emulator and widget tests only; the first real
+    phone to receive an announcement closes this item.
+- **`firebase-functions` v2 Firestore triggers** (verified in `firebase-functions@6.6.0` typings):
+  `onDocumentUpdated` does **not** fire on a create. A document created already `published` is a
+  write, not an update → `onDocumentWritten`, and `before.exists == false` on a create.
 
 ---
 

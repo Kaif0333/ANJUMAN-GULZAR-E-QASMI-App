@@ -15,12 +15,19 @@ import '../data/localized_draft.dart';
 import 'admin_widgets.dart';
 import 'editor_kit.dart';
 
-/// `ADC` — the committee editor (`02-SPECIFICATION.md` §6.9).
+/// `ADC` — the committee editor (`02-SPECIFICATION.md` §6.9, as amended by
+/// ADR-0021 D1, D2 and D3).
+///
+/// An entry is a **name**, a **designation** and optionally **one phone
+/// number**. There is no WhatsApp field (D2 — "already number is asked, why
+/// again WhatsApp number?") and no order field (D1 — order is the order of
+/// entry, assigned by the repository). **Publish** is the primary action;
+/// "Save as draft" is the quiet alternative (D3).
 ///
 /// Two rules from `docs/14` §7 are built into the screen rather than left to
 /// the admin to remember:
 ///  * **never publish a number without the agreement of the person it belongs
-///    to** — stated above the phone fields, every time;
+///    to** — stated above the phone field, every time;
 ///  * **a committee entry is content, not an account** (FR-330) — it creates
 ///    no login and grants no admin right, and the screen says so.
 class CommitteeEditorScreen extends ConsumerWidget {
@@ -60,10 +67,6 @@ class CommitteeEditorScreen extends ConsumerWidget {
     AdminListState<CommitteeDraft> state,
   ) {
     final offline = state.fromCache;
-    // Step 10 so an insert never rewrites its neighbours (`04 §7.5`).
-    final nextOrder = state.items.isEmpty
-        ? 1000
-        : state.items.last.sortOrder + 10;
     return [
       AdminNotice(
         icon: Icons.privacy_tip_outlined,
@@ -82,7 +85,8 @@ class CommitteeEditorScreen extends ConsumerWidget {
       if (!offline) ...[
         AgqButton.primary(
           label: l10n.adminNewCommitteeMember,
-          onTap: () => _open(context, CommitteeDraft(sortOrder: nextOrder)),
+          // No order is chosen here: the repository appends (ADR-0021 D1).
+          onTap: () => _open(context, CommitteeDraft()),
         ),
         const SizedBox(height: AGQSpacing.xl),
       ],
@@ -207,12 +211,6 @@ class _CommitteeEditScreenState extends ConsumerState<CommitteeEditScreen> {
   late final TextEditingController _phone = TextEditingController(
     text: _draft.phoneInput,
   );
-  late final TextEditingController _whatsapp = TextEditingController(
-    text: _draft.whatsappInput,
-  );
-  late final TextEditingController _order = TextEditingController(
-    text: '${_draft.sortOrder}',
-  );
 
   bool _dirty = false;
   bool _busy = false;
@@ -221,8 +219,6 @@ class _CommitteeEditScreenState extends ConsumerState<CommitteeEditScreen> {
   @override
   void dispose() {
     _phone.dispose();
-    _whatsapp.dispose();
-    _order.dispose();
     super.dispose();
   }
 
@@ -252,16 +248,10 @@ class _CommitteeEditScreenState extends ConsumerState<CommitteeEditScreen> {
         : null;
   }
 
-  void _pullControllers() {
-    _draft.phoneInput = _phone.text;
-    _draft.whatsappInput = _whatsapp.text;
-    _draft.sortOrder = int.tryParse(_order.text) ?? _draft.sortOrder;
-  }
-
   Future<void> _save({CommitteeStatus? becomes}) async {
     final l10n = AppLocalizations.of(context);
     setState(() => _showErrors = true);
-    _pullControllers();
+    _draft.phoneInput = _phone.text;
 
     final previous = _draft.status;
     if (becomes != null) _draft.status = becomes;
@@ -281,7 +271,12 @@ class _CommitteeEditScreenState extends ConsumerState<CommitteeEditScreen> {
       await repo.saveCommitteeMember(_draft);
       if (!mounted) return;
       _dirty = false;
-      editorMessage(context, l10n.adminSaved);
+      editorMessage(
+        context,
+        _draft.status == CommitteeStatus.published
+            ? l10n.adminCommitteePublished
+            : l10n.adminSaved,
+      );
       Navigator.of(context).pop();
     } on AdminFailure catch (failure) {
       if (!mounted) return;
@@ -377,8 +372,11 @@ class _CommitteeEditScreenState extends ConsumerState<CommitteeEditScreen> {
           ),
           const SizedBox(height: AGQSpacing.xl),
 
+          // ONE number per person (ADR-0021 D2). Optional: a member with no
+          // published number simply has no call button on the roster.
           EditorField(
             label: l10n.adminFieldPhoneNumber,
+            helper: l10n.adminCommitteePhoneHelper,
             error: _phoneError(_phone.text),
             child: EditorTextField(
               controller: _phone,
@@ -391,60 +389,38 @@ class _CommitteeEditScreenState extends ConsumerState<CommitteeEditScreen> {
               },
             ),
           ),
-          EditorField(
-            label: l10n.adminFieldWhatsapp,
-            error: _phoneError(_whatsapp.text),
-            child: EditorTextField(
-              controller: _whatsapp,
-              enabled: !_busy,
-              maxLength: 20,
-              direction: TextDirection.ltr,
-              onChanged: (value) {
-                _draft.whatsappInput = value;
-                _touch();
-              },
-            ),
-          ),
 
-          EditorField(
-            label: l10n.adminFieldOrder,
-            helper: l10n.adminOrderHelper,
-            child: EditorTextField(
-              controller: _order,
-              enabled: !_busy,
-              digitsOnly: true,
-              maxLength: 5,
-              direction: TextDirection.ltr,
-              onChanged: (value) {
-                _draft.sortOrder = int.tryParse(value) ?? _draft.sortOrder;
-                _touch();
-              },
-            ),
-          ),
-
-          EditorGate(
-            enabled: !locked,
-            child: AgqButton.primary(
-              label: published ? l10n.adminSaveChanges : l10n.adminSaveDraft,
-              onTap: _save,
-            ),
-          ),
-          const SizedBox(height: AGQSpacing.xl),
-
-          if (!published) ...[
-            AdminNotice(
-              icon: Icons.visibility_outlined,
-              message: l10n.adminPublishExplains,
+          // ADR-0021 D3 — Publish is the primary action, one tap. A draft is
+          // the quiet alternative, not the default. A published entry's
+          // primary action is simply to save the edit; it stays live.
+          if (published)
+            EditorGate(
+              enabled: !locked,
+              child: AgqButton.primary(
+                label: l10n.adminSaveChanges,
+                onTap: _save,
+              ),
+            )
+          else ...[
+            EditorGate(
+              enabled: !locked,
+              child: AgqButton.primary(
+                label: l10n.adminCommitteePublish,
+                onTap: () => _save(becomes: CommitteeStatus.published),
+              ),
             ),
             const SizedBox(height: AGQSpacing.md),
-            AdminHoldToConfirm(
-              label: l10n.adminPublishAction,
-              primary: true,
+            EditorGate(
               enabled: !locked,
-              onConfirmed: () => _save(becomes: CommitteeStatus.published),
+              child: AgqButton.secondary(
+                label: l10n.adminSaveDraft,
+                onTap: () => _save(becomes: CommitteeStatus.draft),
+              ),
             ),
-            const SizedBox(height: AGQSpacing.xl),
-          ] else ...[
+          ],
+          const SizedBox(height: AGQSpacing.xl),
+
+          if (published) ...[
             AdminNotice(
               icon: Icons.visibility_off_outlined,
               message: l10n.adminUnpublishExplains,

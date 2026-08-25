@@ -65,6 +65,52 @@ class PushIntent {
   int get hashCode => Object.hash(type, route, refId);
 }
 
+/// A message that arrived while the app was in the FOREGROUND.
+///
+/// Neither Android nor iOS draws a system notification in that state, so the
+/// app draws its own quiet notice (ADR-0021 D5) — the server-chosen title and
+/// body, in the member's own language, over a validated tap target. The text
+/// is admin-authored content passed through exactly as the server sent it;
+/// the target is never the raw payload.
+class PushNotice {
+  const PushNotice({required this.intent, required this.title, this.body});
+
+  final PushIntent intent;
+  final String title;
+  final String? body;
+
+  /// Builds a notice, or null when there is nothing worth showing: an
+  /// unrecognised payload, or a message with no title (a silent data push).
+  static PushNotice? from({
+    required PushIntent? intent,
+    required String? title,
+    String? body,
+  }) {
+    if (intent == null) return null;
+    final heading = title?.trim() ?? '';
+    if (heading.isEmpty) return null;
+    final text = body?.trim() ?? '';
+    return PushNotice(
+      intent: intent,
+      title: heading,
+      body: text.isEmpty ? null : text,
+    );
+  }
+
+  @override
+  String toString() => 'PushNotice($intent, $title)';
+
+  @override
+  bool operator ==(Object other) =>
+      other is PushNotice &&
+      other.intent == intent &&
+      other.title == title &&
+      other.body == body;
+
+  @override
+  int get hashCode => Object.hash(intent, title, body);
+}
+
 /// The route-pattern whitelist. Adding a pattern here is the ONLY way a push
 /// can reach a new screen.
 abstract final class PushRoutes {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_majlis">مجالس</string>
+    <string name="notification_channel_majlis_description">کمیٹی کی جانب سے اعلان کردہ مجلس یا پروگرام۔</string>
+    <string name="notification_channel_announcements">اعلانات</string>
+    <string name="notification_channel_announcements_description">انجمن کی طرف سے تمام اراکین کے لیے اطلاعات۔</string>
+    <string name="notification_channel_application">رکنیت کی اطلاعات</string>
+    <string name="notification_channel_application_description">آپ کی اپنی درخواست پر کمیٹی کا فیصلہ۔</string>
+</resources>

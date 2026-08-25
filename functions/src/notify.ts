@@ -3,9 +3,15 @@
  *
  * Three triggers, one shared pipeline:
  *
- *   onEventPublished        events/{id}         draft → published
- *   onAnnouncementPublished announcements/{id}  draft → published
+ *   onEventPublished        events/{id}         draft → published, or created published
+ *   onAnnouncementPublished announcements/{id}  draft → published, or created published
  *   onMemberDecided         users/{uid}         status → approved | rejected
+ *
+ * The first two listen to WRITES, not updates. The admin editors' primary
+ * action is Publish (ADR-0021 D3), and a brand-new entry that is published in
+ * one tap is CREATED with `status: 'published'` — an update trigger never sees
+ * it, and that was exactly the defect the first device round surfaced: "the
+ * announcement was published and nobody's phone rang".
  *
  * The first two are COMMUNITY notifications and are subject to the daily
  * ceiling in docs/14-ADMIN-GUIDE.md §6.2. The third is TRANSACTIONAL — one
@@ -22,7 +28,10 @@
  * Model: docs/04-DATA-MODEL.md §3.2 (tokens, notifications), §6 (events),
  * §7.3 (announcements), §7.7 (admin_notifications), §7.8 (notify_ledger).
  */
-import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import {
+  onDocumentUpdated,
+  onDocumentWritten,
+} from 'firebase-functions/v2/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import type {
   BatchResponse,
@@ -275,8 +284,69 @@ export function hasAnyLocale(map: L10n): boolean {
  * ellipsis added, because appending a character to somebody's Urdu is
  * inventing content, however small.
  */
-function clampForPush(text: string): string {
-  return text.length <= 1000 ? text : text.slice(0, 1000);
+export const PUSH_TEXT_MAX = 1000;
+
+export function clampForPush(text: string): string {
+  return text.length <= PUSH_TEXT_MAX ? text : text.slice(0, PUSH_TEXT_MAX);
+}
+
+/**
+ * The wire message for ONE locale bucket of devices — pure, so the shape the
+ * phone receives is unit-testable without FCM.
+ *
+ * Two blocks, both load-bearing:
+ *
+ *  * `notification` — title and body. This is what makes Android and iOS draw
+ *    the banner from the system tray while the app is backgrounded or killed,
+ *    with no Dart running. A data-only message shows NOTHING on a killed app;
+ *    the first device round proved that the hard way.
+ *  * `data` — `{type, refId, route}`, strings only (FCM rejects anything
+ *    else). FR-044: the tap payload the client validates against its route
+ *    whitelist before it navigates anywhere.
+ *
+ * Returns null when there is no title in any locale the reader could be
+ * offered: a notification with an empty title is a notification that says
+ * nothing, and saying nothing is better than saying something invented.
+ */
+export function buildPushMessage(
+  publication: Publication,
+  locale: LocaleKey,
+  tokens: readonly string[],
+): MulticastMessage | null {
+  const title = pickLocale(publication.title, locale);
+  if (title.length === 0) return null;
+  const body = pickLocale(publication.body, locale);
+
+  return {
+    tokens: [...tokens],
+    notification: {
+      title: clampForPush(title),
+      ...(body.length > 0 ? { body: clampForPush(body) } : {}),
+    },
+    data: {
+      type: publication.type,
+      refId: publication.refId,
+      route: publication.route,
+    },
+    android: {
+      // Never `high`. docs/02 FR-311: priority is presentation only and
+      // must never bypass a member's own notification preferences.
+      priority: 'normal',
+      notification: {
+        // FR-043 — the category a member can switch off on its own. The app
+        // creates every channel at launch (MainActivity.kt); a channel the
+        // app never created would fall back to the manifest default, and
+        // from there to FCM's own "Miscellaneous".
+        ...(publication.channelId ? { channelId: publication.channelId } : {}),
+        // Android collapses by tag: a re-delivered trigger replaces its own
+        // banner instead of stacking a second one.
+        tag: `${publication.type}:${publication.refId}`,
+      },
+    },
+    apns: {
+      payload: { aps: { sound: 'default', threadId: publication.type } },
+    },
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -536,41 +606,14 @@ async function pushToTokens(
   const dead: DeviceToken[] = [];
 
   for (const [locale, bucket] of byLocale) {
-    const title = pickLocale(publication.title, locale);
-    if (title.length === 0) continue; // nothing real to say; say nothing
-    const body = pickLocale(publication.body, locale);
-
     for (let i = 0; i < bucket.length; i += MULTICAST_CHUNK) {
       const chunk = bucket.slice(i, i + MULTICAST_CHUNK);
-      const message: MulticastMessage = {
-        tokens: chunk.map((t) => t.token),
-        notification: {
-          title: clampForPush(title),
-          ...(body.length > 0 ? { body: clampForPush(body) } : {}),
-        },
-        // FR-044 — the tap payload. Strings only: FCM rejects anything else.
-        data: {
-          type: publication.type,
-          refId: publication.refId,
-          route: publication.route,
-        },
-        android: {
-          // Never `high`. docs/02 FR-311: priority is presentation only and
-          // must never bypass a member's own notification preferences.
-          priority: 'normal',
-          notification: {
-            ...(publication.channelId
-              ? { channelId: publication.channelId }
-              : {}),
-            // Android collapses by tag: a re-delivered trigger replaces its
-            // own banner instead of stacking a second one.
-            tag: `${publication.type}:${publication.refId}`,
-          },
-        },
-        apns: {
-          payload: { aps: { sound: 'default', threadId: publication.type } },
-        },
-      };
+      const message = buildPushMessage(
+        publication,
+        locale,
+        chunk.map((t) => t.token),
+      );
+      if (message === null) break; // nothing real to say; say nothing
 
       let response: BatchResponse;
       try {
@@ -639,15 +682,23 @@ export interface PublishOutcome {
  * `notifyOnPublish == true`. Re-publishing never re-notifies; editing a
  * published entry never notifies.
  *
- * Note what is NOT a publish transition: `cancelled → published`. A
- * cancellation that is reinstated is an edit to something the community has
- * already been told about, and re-announcing it would read as a second majlis.
+ * A document that is CREATED already published counts as the same
+ * transition: `before` is undefined because there was no document, and the
+ * community has never been told about it. That is the one-tap Publish path
+ * of ADR-0021 D3 — the editor writes the new entry with `status: 'published'`
+ * in a single `add()`, and there is never a draft version to move from.
+ *
+ * Note what is NOT a publish transition: `cancelled → published` and
+ * `archived → published`. A cancellation that is reinstated is an edit to
+ * something the community has already been told about, and re-announcing it
+ * would read as a second majlis.
  */
 export function isPublishTransition(
   before: DocumentData | undefined,
   after: DocumentData | undefined,
 ): boolean {
-  return before?.status === 'draft' && after?.status === 'published';
+  if (after?.status !== 'published') return false;
+  return before === undefined || before.status === 'draft';
 }
 
 /**
@@ -759,11 +810,20 @@ export function announcementPublication(
 // Triggers
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * `undefined` for a snapshot that does not exist — the `before` of a create
+ * and the `after` of a delete, which `onDocumentWritten` delivers as
+ * non-existent snapshots rather than as missing ones.
+ */
 function dataOf(snap: DocumentSnapshot | undefined): DocumentData | undefined {
-  return snap?.data();
+  return snap?.exists ? snap.data() : undefined;
 }
 
-export const onEventPublished = onDocumentUpdated(
+/**
+ * `onDocumentWritten`, not `onDocumentUpdated`: a create is a write, and a
+ * brand-new entry published in one tap is created already published.
+ */
+export const onEventPublished = onDocumentWritten(
   'events/{eventId}',
   async (event) => {
     const before = dataOf(event.data?.before);
@@ -780,7 +840,7 @@ export const onEventPublished = onDocumentUpdated(
   },
 );
 
-export const onAnnouncementPublished = onDocumentUpdated(
+export const onAnnouncementPublished = onDocumentWritten(
   'announcements/{announcementId}',
   async (event) => {
     const before = dataOf(event.data?.before);

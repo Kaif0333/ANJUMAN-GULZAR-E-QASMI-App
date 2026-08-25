@@ -8,6 +8,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../prefs/prefs.dart';
 import 'push_intent.dart';
@@ -32,25 +33,34 @@ class PushPermissionController extends AsyncNotifier<PushPermission> {
     return repo.currentPermission(asked: asked);
   }
 
-  bool get _asked =>
-      ref.read(sharedPreferencesProvider).getBool(kPushAskedPref) ?? false;
+  SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
-  /// Whether the moment-of-value sheet may still be offered. False once the
-  /// member has answered the OS dialog either way: Android never shows it
-  /// again, so a second ask is a second dead end.
+  bool get _asked => _prefs.getBool(kPushAskedPref) ?? false;
+
+  /// Whether the one automatic ask of ADR-0021 D5 is still unspent on this
+  /// install. Read by [PushHost]; false forever after [askOnceAtFirstEntry]
+  /// has run, whatever the member answered.
+  bool get firstEntryAskPending =>
+      !(_prefs.getBool(kPushFirstEntryAskedPref) ?? false);
+
+  /// Whether Settings may still put the OS dialog to the member: only while
+  /// the platform has genuinely never been asked. After a refusal Android
+  /// never shows it again, so the row opens the system page instead.
   bool get canAsk =>
       !_asked &&
       (state.value ?? PushPermission.notAsked) == PushPermission.notAsked;
 
-  /// Shows the OS dialog and records the outcome. Called from exactly one
-  /// place — the **Allow notifications** button on the sheet.
+  /// Shows the OS dialog and records the outcome.
   ///
   /// The prefs flag is written BEFORE the platform call, not after: a member
   /// who answers the dialog and then loses the app to a low-memory kill must
-  /// not be asked again on the next launch. One chance, spent deliberately.
+  /// not be asked again on the next launch. One chance, spent deliberately —
+  /// but only when there is a platform to spend it on. A desktop dev build,
+  /// or a Firebase that never came up, burns nothing.
   Future<PushPermission> request() async {
     final repo = ref.read(pushRepositoryProvider);
-    await ref.read(sharedPreferencesProvider).setBool(kPushAskedPref, true);
+    if (!repo.isAvailable) return PushPermission.unavailable;
+    await _prefs.setBool(kPushAskedPref, true);
     state = const AsyncValue<PushPermission>.loading();
     final result = await repo.requestPermission();
     state = AsyncValue<PushPermission>.data(result);
@@ -61,12 +71,20 @@ class PushPermissionController extends AsyncNotifier<PushPermission> {
     return result;
   }
 
-  /// Records that the member declined our own sheet. The OS dialog was never
-  /// shown, so the platform state is untouched — but we do not ask twice
-  /// (FR-073: `NPM` is shown at most once automatically).
-  Future<void> declineWithoutAsking() async {
-    await ref.read(sharedPreferencesProvider).setBool(kPushAskedPref, true);
-    state = const AsyncValue<PushPermission>.data(PushPermission.notAsked);
+  /// ADR-0021 D5 — the conventional first-launch prompt, once per install.
+  ///
+  /// Called by [PushHost] the first time a session becomes signed in and the
+  /// member has reached the shell. The flag is spent before the dialog is
+  /// shown and is never reset — not by a sign-out, not by a refusal, not by a
+  /// later grant — so the app asks exactly once and never nags. Settings
+  /// shows the state and opens the system page from then on.
+  ///
+  /// Returns null when nothing was asked: already spent, or no platform.
+  Future<PushPermission?> askOnceAtFirstEntry() async {
+    if (!firstEntryAskPending) return null;
+    if (!ref.read(pushRepositoryProvider).isAvailable) return null;
+    await _prefs.setBool(kPushFirstEntryAskedPref, true);
+    return request();
   }
 
   /// Re-reads the platform after a trip to system settings.
@@ -76,6 +94,10 @@ class PushPermissionController extends AsyncNotifier<PushPermission> {
       await repo.currentPermission(asked: _asked),
     );
   }
+
+  /// FR-072 — the system page. False when the platform could not open it.
+  Future<bool> openSystemSettings() =>
+      ref.read(pushRepositoryProvider).openSystemNotificationSettings();
 }
 
 final pushPermissionProvider =
@@ -150,9 +172,11 @@ class PushTokenService {
     final prefs = _ref.read(sharedPreferencesProvider);
     await prefs.remove(kPushTokenPref);
     await prefs.remove(kPushSeenAtPref);
-    // `pushPermissionAsked` deliberately SURVIVES a sign-out. It records what
-    // the operating system was told, and the operating system does not forget
-    // when a member signs out of an app.
+    // `pushPermissionAsked` and `askedNotificationPermission` deliberately
+    // SURVIVE a sign-out. The first records what the operating system was
+    // told, and the operating system does not forget when a member signs out
+    // of an app; the second is the one automatic ask per INSTALL (ADR-0021
+    // D5), and signing out and back in is not a new install.
   }
 }
 

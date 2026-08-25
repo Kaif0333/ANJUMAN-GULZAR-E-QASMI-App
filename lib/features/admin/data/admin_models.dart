@@ -271,7 +271,6 @@ class CommitteeDraft {
     LocalizedDraft? name,
     LocalizedDraft? designation,
     this.phoneInput = '',
-    this.whatsappInput = '',
     this.photoUrl = '',
     this.sortOrder = 1000,
     this.status = CommitteeStatus.draft,
@@ -285,8 +284,11 @@ class CommitteeDraft {
   /// Exactly what the admin typed. Normalised to E.164 on save (FR-331); the
   /// raw form is never stored for a committee entry — `04 §7.5` defines only
   /// `phoneE164`.
+  ///
+  /// ONE number per person (ADR-0021 D2). There is no WhatsApp number on a
+  /// draft any more; the repository deletes a stored `whatsappE164` on the
+  /// next edit.
   String phoneInput;
-  String whatsappInput;
 
   /// Rules quirk, deliberately mirrored: `committee` validates
   /// `opt(d().photoUrl, 800)` **without** a `has()` guard, so the key must be
@@ -295,8 +297,9 @@ class CommitteeDraft {
   /// reader treats empty as absent. See the report note on `04 §7.5`.
   String photoUrl;
 
-  /// Protocol order, not alphabetical. Step 10 so an insert never rewrites
-  /// its neighbours (`04 §7.5`).
+  /// ADR-0021 D1: never shown, never typed. A new entry is appended — the
+  /// repository assigns `now.millisecondsSinceEpoch` on create — and an edit
+  /// keeps the stored value, so the roster order is the order of entry.
   int sortOrder;
   CommitteeStatus status;
 
@@ -304,17 +307,12 @@ class CommitteeDraft {
 
   String? get phoneE164 =>
       phoneInput.trim().isEmpty ? null : AdminText.toE164(phoneInput);
-  String? get whatsappE164 =>
-      whatsappInput.trim().isEmpty ? null : AdminText.toE164(whatsappInput);
 
   Set<DraftProblem> validate() {
     final problems = <DraftProblem>{};
     problems.addAll(_requiredText(name, 80));
     problems.addAll(_requiredText(designation, 80));
     if (phoneInput.trim().isNotEmpty && phoneE164 == null) {
-      problems.add(DraftProblem.phoneInvalid);
-    }
-    if (whatsappInput.trim().isNotEmpty && whatsappE164 == null) {
       problems.add(DraftProblem.phoneInvalid);
     }
     return problems;
