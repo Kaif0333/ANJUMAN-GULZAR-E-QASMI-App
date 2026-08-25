@@ -688,5 +688,9 @@
   "adminCommitteeCallFailed": "Is phone se call nahin ho saki.",
   "adminCommitteeRosterLoadFailed": "Committee ki fehrist nahin khul saki.",
   "brandWordmark": "Gulzar E Qasimi",
-  "brandLogoLabel": "Anjuman Gulzar E Qasimi ka nishaan"
+  "brandLogoLabel": "Anjuman Gulzar E Qasimi ka nishaan",
+  "pushTestRow": "Aazmaishi ittila bhejein",
+  "pushTestRowSubtitle": "Jaanchein ke elaanaat is phone tak pohanchte hain.",
+  "pushTestSent": "Bhej di gayi. Chand second mein is phone par nazar aani chahiye.",
+  "pushTestFailed": "Bheji nahin ja saki. Dekhein ke is app ke liye ittilaat ki ijazat hai, phir dobara koshish karein."
 }

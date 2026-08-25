@@ -47,6 +47,24 @@ Each released version gets its own `## [x.y.z] — YYYY-MM-DD` section, newest f
 
 _Nothing yet._
 
+## [1.1.2] — 2026-08-25
+
+### Changed
+- **Registration asks no optional consents.** The three withdrawable purposes (push, gallery
+  appearance, directory listing) are gone from the application form (client, 2026-08-25). Push
+  consent is recorded when the OS dialog is granted on first entry (`PushHost.onPermissionGranted`
+  → `setConsent`); the other two stay in Settings › Consent, defaulted off.
+- **Push priority is `high`** (FCM delivery, not presentation) so a Doze'd phone shows the banner
+  when the committee publishes rather than at the next maintenance window.
+
+### Added
+- **System banners in the foreground** — `flutter_local_notifications` draws the notification in the
+  server's own channel when a push arrives with the app open; FCM shows nothing in that state by
+  itself. Tap routes exactly as an FCM tap would. Android core-library desugaring enabled for it.
+- **Settings › Send a test notification** — `sendTestNotification` pushes one message to the caller's
+  own devices through the announcement pipeline (no feed row, nobody else), so the chain can be proved
+  on any phone in seconds.
+
 ## [1.1.1] — 2026-08-25
 
 ### Fixed

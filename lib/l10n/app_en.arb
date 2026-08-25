@@ -2869,5 +2869,21 @@
   "brandLogoLabel": "Anjuman Gulzar E Qasimi logo",
   "@brandLogoLabel": {
     "description": "Screen-reader label for the logo image (the client-supplied artwork in assets/brand/logo_mark.png) where it stands alone on onboarding and About."
+  },
+  "pushTestRow": "Send a test notification",
+  "@pushTestRow": {
+    "description": "Settings row: sends one notification to this phone through the real pipeline."
+  },
+  "pushTestRowSubtitle": "Check that announcements reach this phone.",
+  "@pushTestRowSubtitle": {
+    "description": "Subtitle under the test-notification row."
+  },
+  "pushTestSent": "Sent. It should appear on this phone within a few seconds.",
+  "@pushTestSent": {
+    "description": "After the test notification was requested."
+  },
+  "pushTestFailed": "Could not send. Check notifications are allowed for this app, then try again.",
+  "@pushTestFailed": {
+    "description": "The test notification request failed."
   }
 }

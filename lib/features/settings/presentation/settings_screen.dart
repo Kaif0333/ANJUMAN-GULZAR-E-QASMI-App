@@ -120,6 +120,8 @@ class SettingsScreen extends ConsumerWidget {
                 // re-asks, except while the platform has genuinely never been
                 // asked (a fresh iOS install, say), where the tap IS the ask.
                 const StaggerIn(index: 6, child: _NotificationsRow()),
+                const SizedBox(height: AGQSpacing.md),
+                const StaggerIn(index: 6, child: _TestNotificationRow()),
                 StaggerIn(
                   index: 6,
                   child: _Section(title: l10n.settingsSectionPrivacy),
@@ -480,6 +482,47 @@ class _LinkRow extends StatelessWidget {
         showPrivacyMessage(context, copiedMessage);
       },
       child: content,
+    );
+  }
+}
+
+/// One tap proves the whole push chain on THIS phone — server, FCM, channel,
+/// banner — without publishing anything to the community.
+class _TestNotificationRow extends ConsumerStatefulWidget {
+  const _TestNotificationRow();
+
+  @override
+  ConsumerState<_TestNotificationRow> createState() =>
+      _TestNotificationRowState();
+}
+
+class _TestNotificationRowState extends ConsumerState<_TestNotificationRow> {
+  bool _busy = false;
+
+  Future<void> _send() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    var message = l10n.pushTestSent;
+    try {
+      await ref.read(pushRepositoryProvider).sendTestNotification();
+    } catch (_) {
+      message = l10n.pushTestFailed;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return _SettingsRow(
+      icon: Icons.notifications_active_outlined,
+      label: l10n.pushTestRow,
+      subtitle: l10n.pushTestRowSubtitle,
+      onTap: _busy ? () {} : _send,
     );
   }
 }

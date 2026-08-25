@@ -51,6 +51,26 @@ class PushIntent {
   /// The target document, when the route has one.
   final String? refId;
 
+  /// Round-trips through the local-notification payload (LocalNotifier).
+  /// The payload only ever carries an intent the app itself already
+  /// validated against the route whitelist, so this is a plain encoding.
+  Map<String, String?> toJson() => {
+    'type': type.name,
+    'route': route,
+    'refId': refId,
+  };
+
+  static PushIntent? fromJson(Map<String, dynamic> json) {
+    final type = PushType.parse(json['type'] as String?);
+    final route = json['route'];
+    if (type == null || route is! String || route.isEmpty) return null;
+    return PushIntent(
+      type: type,
+      route: route,
+      refId: json['refId'] as String?,
+    );
+  }
+
   @override
   String toString() => 'PushIntent($type, $route)';
 
@@ -73,11 +93,20 @@ class PushIntent {
 /// is admin-authored content passed through exactly as the server sent it;
 /// the target is never the raw payload.
 class PushNotice {
-  const PushNotice({required this.intent, required this.title, this.body});
+  const PushNotice({
+    required this.intent,
+    required this.title,
+    this.body,
+    this.channelId,
+  });
 
   final PushIntent intent;
   final String title;
   final String? body;
+
+  /// The Android channel the server addressed (FR-043), so a foreground
+  /// copy drawn by the app lands in the same category a member controls.
+  final String? channelId;
 
   /// Builds a notice, or null when there is nothing worth showing: an
   /// unrecognised payload, or a message with no title (a silent data push).
@@ -85,6 +114,7 @@ class PushNotice {
     required PushIntent? intent,
     required String? title,
     String? body,
+    String? channelId,
   }) {
     if (intent == null) return null;
     final heading = title?.trim() ?? '';
@@ -94,6 +124,7 @@ class PushNotice {
       intent: intent,
       title: heading,
       body: text.isEmpty ? null : text,
+      channelId: channelId,
     );
   }
 

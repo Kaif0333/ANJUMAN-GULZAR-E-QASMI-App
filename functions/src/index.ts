@@ -32,4 +32,5 @@ export {
   onEventPublished,
   onAnnouncementPublished,
   onMemberDecided,
+  sendTestNotification,
 } from './notify';

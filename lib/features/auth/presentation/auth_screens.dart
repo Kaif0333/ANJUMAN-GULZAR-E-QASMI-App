@@ -329,13 +329,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _recordConsents(String locale) async {
     final l10n = AppLocalizations.of(context);
     final repo = ref.read(authFormRepositoryProvider);
-    for (final purpose in ConsentPurpose.values) {
-      final granted = purpose.withdrawable
-          ? (_optionalConsents[purpose] ?? false)
-          : true; // carried by submitting the form and ticking 18+
+    // Only the two blocking purposes are recorded at registration. The
+    // withdrawable ones are recorded where they are actually decided: push on
+    // the OS dialog (PushHost), the other two in Settings > Consent.
+    for (final purpose in ConsentPurpose.values.where((p) => !p.withdrawable)) {
       await repo.recordConsent(
         purpose: purpose.id,
-        granted: granted,
+        granted: true, // carried by submitting the form and ticking 18+
         locale: locale,
         noticeText: purpose.evidenceText(l10n),
         version: purpose.version,
@@ -743,60 +743,12 @@ class _ConsentBlock extends StatelessWidget {
             ),
           ),
 
-        // Genuinely optional, and defaulted off.
-        for (final purpose in ConsentPurpose.values.where(
-          (p) => p.withdrawable,
-        ))
-          Padding(
-            padding: const EdgeInsetsDirectional.only(bottom: AGQSpacing.md),
-            child: PressableScale(
-              semanticLabel: purpose.title(l10n),
-              onTap: () => onChanged(purpose, !(optional[purpose] ?? false)),
-              child: Container(
-                padding: AGQInsets.card,
-                decoration: BoxDecoration(
-                  color: AGQColors.surface2,
-                  borderRadius: BorderRadius.circular(AGQRadii.card),
-                  border: Border.all(
-                    color: (optional[purpose] ?? false)
-                        ? AGQColors.hairlineStrong
-                        : AGQColors.hairline,
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ScriptBody(
-                            text: purpose.title(l10n),
-                            compact: true,
-                            color: AGQColors.fg,
-                          ),
-                          const SizedBox(height: AGQSpacing.xs),
-                          ScriptBody(
-                            text: purpose.notice(l10n),
-                            compact: true,
-                            color: AGQColors.fgTertiary,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AGQSpacing.md),
-                    ExcludeSemantics(
-                      child: Switch(
-                        value: optional[purpose] ?? false,
-                        onChanged: (v) => onChanged(purpose, v),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
+        // The three withdrawable purposes are NOT asked here (client,
+        // 2026-08-25): push permission is the OS dialog on first entry to the
+        // shell (ADR-0021 D5), and gallery appearance / directory listing are
+        // decisions for Settings > Consent, where they stay defaulted OFF.
+        // Asking them on the application form put three switches between a
+        // member and a form they only wanted to submit.
         ScriptBody(
           text: l10n.consentWithdrawNote,
           compact: true,

@@ -78,6 +78,7 @@ stale, must remain deletable in a day)*
 **Platform:** `url_launcher` · `share_plus` · `image_picker` · `device_info_plus` ·
 `connectivity_plus` · `package_info_plus` · `permission_handler` · `timezone` · `hijri` ·
 `flutter_image_compress` · `qr_flutter` *(only if a QR must be generated rather than displayed)* ·
+`flutter_local_notifications` *(ADR-0021 D5 — draws the system notification for a push that arrives while the app is in the FOREGROUND, which FCM never does itself; same channel ids as NotificationChannels.kt)* ·
 `file_picker` *(ADR-0021 D4 — the Gallery's PDF documents; `FileType.custom` + `pdf` only, which
 routes through the Storage Access Framework and adds no storage permission to the merged manifest)*
 

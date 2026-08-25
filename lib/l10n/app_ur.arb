@@ -688,5 +688,9 @@
   "adminCommitteeCallFailed": "اس فون سے کال نہیں ہو سکی۔",
   "adminCommitteeRosterLoadFailed": "کمیٹی کی فہرست نہیں کھل سکی۔",
   "brandWordmark": "گلزارِ قاسمی",
-  "brandLogoLabel": "انجمن گلزارِ قاسمی کا نشان"
+  "brandLogoLabel": "انجمن گلزارِ قاسمی کا نشان",
+  "pushTestRow": "آزمائشی اطلاع بھیجیں",
+  "pushTestRowSubtitle": "جانچیں کہ اعلانات اس فون تک پہنچتے ہیں۔",
+  "pushTestSent": "بھیج دی گئی۔ چند سیکنڈ میں اس فون پر نظر آنی چاہیے۔",
+  "pushTestFailed": "بھیجی نہیں جا سکی۔ دیکھیں کہ اس ایپ کے لیے اطلاعات کی اجازت ہے، پھر دوبارہ کوشش کریں۔"
 }

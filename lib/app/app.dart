@@ -13,6 +13,7 @@ import '../core/motion/motion_scope.dart';
 import '../core/notifications/push_host.dart';
 import '../core/perf/perf.dart';
 import '../features/auth/data/auth_form_repository.dart';
+import '../features/consent/domain/consent_purpose.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/onboarding/presentation/onboarding_flow.dart';
 import '../features/shell/presentation/app_shell.dart';
@@ -67,6 +68,22 @@ class _AgqAppState extends ConsumerState<AgqApp> {
     );
   }
 
+  /// The OS notification dialog is the affirmative act; this is its DPDP
+  /// record (docs/12 §4), written with the same evidence text Settings uses.
+  Future<void> _recordPushConsent(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    const purpose = ConsentPurpose.pushNotifications;
+    await ref
+        .read(authRepositoryProvider)
+        .setConsent(
+          purpose: purpose.id,
+          granted: true,
+          locale: (ref.read(localeControllerProvider) ?? AppLanguage.en).name,
+          noticeText: purpose.evidenceText(l10n),
+          version: purpose.version,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final metrics = widget.metrics ?? AGQNastaliqMetrics.fallback;
@@ -105,7 +122,10 @@ class _AgqAppState extends ConsumerState<AgqApp> {
         // notification tap that arrived while the app was terminated is
         // already waiting on `pendingPushIntentProvider` by the time the shell
         // is built and can act on it.
-        final content = PushHost(child: child!);
+        final content = PushHost(
+          child: child!,
+          onPermissionGranted: () => _recordPushConsent(context),
+        );
         final tierListenable = widget.perf?.tier;
         if (tierListenable == null) {
           return MotionScope(

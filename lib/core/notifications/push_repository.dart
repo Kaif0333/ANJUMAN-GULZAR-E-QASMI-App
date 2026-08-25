@@ -21,6 +21,7 @@ library;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 // `services.dart` for the one platform channel this app has. Not routed
@@ -44,7 +45,7 @@ const String kOpenNotificationSettings = 'openNotificationSettings';
 /// worse trade than a constant. `test/push_token_test.dart` parses
 /// `pubspec.yaml` and fails the build if this drifts from it, which is the
 /// property that actually matters.
-const String kAppVersion = '1.1.1+3';
+const String kAppVersion = '1.1.2+4';
 
 /// Prefs keys. `lastSeenAt` is written at most once per 24 h (FR-042) — never
 /// on every launch, which would be one write per member per app open.
@@ -386,12 +387,24 @@ class PushRepository {
 
   /// A foreground message as a notice: the validated intent plus the
   /// server-localised title and body from the `notification` block.
+  /// Asks the server to push ONE notification to this member's own devices,
+  /// through exactly the pipeline announcements use. Nothing is written to
+  /// the feed. It exists so a member (or the committee) can prove the whole
+  /// chain on a phone in ten seconds instead of publishing a test
+  /// announcement to the entire community.
+  Future<void> sendTestNotification() =>
+      FirebaseFunctions.instanceFor(region: 'asia-south1')
+          .httpsCallable('sendTestNotification')
+          .call<void>()
+          .timeout(const Duration(seconds: 20));
+
   static PushNotice? noticeOf(RemoteMessage? message) {
     if (message == null) return null;
     return PushNotice.from(
       intent: intentOf(message),
       title: message.notification?.title,
       body: message.notification?.body,
+      channelId: message.notification?.android?.channelId,
     );
   }
 

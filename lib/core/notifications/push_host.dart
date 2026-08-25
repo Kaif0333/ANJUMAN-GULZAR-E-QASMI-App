@@ -37,7 +37,9 @@ import '../auth/auth_state.dart';
 import '../motion/pressable_scale.dart';
 import '../widgets/eyebrow.dart';
 import 'push_controller.dart';
+import 'local_notifier.dart';
 import 'push_intent.dart';
+import 'push_repository.dart';
 
 /// How long a foreground notice stays before it withdraws on its own. The
 /// ambient token is the one long duration the system defines; a notice that
@@ -65,9 +67,15 @@ final shellArrivalProvider = NotifierProvider<ShellArrival, int>(
 );
 
 class PushHost extends ConsumerStatefulWidget {
-  const PushHost({super.key, required this.child});
+  const PushHost({super.key, required this.child, this.onPermissionGranted});
 
   final Widget child;
+
+  /// Called once, right after the member grants the OS permission on first
+  /// entry (ADR-0021 D5). The composition root records the
+  /// `push_notifications` consent here — the OS dialog IS the affirmative
+  /// act DPDP asks for, and the registration form no longer asks it.
+  final Future<void> Function()? onPermissionGranted;
 
   @override
   ConsumerState<PushHost> createState() => _PushHostState();
@@ -122,6 +130,7 @@ class _PushHostState extends ConsumerState<PushHost>
     _opened ??= repo.openedIntents.listen(_offer);
     // Messages while the app is open.
     _foreground ??= repo.foregroundNotices.listen(_show);
+    unawaited(_local.init(onTap: _offer));
 
     unawaited(_checkInitial());
   }
@@ -143,8 +152,13 @@ class _PushHostState extends ConsumerState<PushHost>
 
   // ── the foreground notice ─────────────────────────────────────────────────
 
+  final LocalNotifier _local = LocalNotifier();
+
   void _show(PushNotice notice) {
     if (!mounted) return;
+    // The system banner, in the server's channel — the app is open, so FCM
+    // would otherwise show nothing on the phone at all.
+    unawaited(_local.show(notice));
     _noticeTimer?.cancel();
     setState(() => _notice = notice);
     _noticeTimer = Timer(kForegroundNoticeDwell, _dismiss);
@@ -178,7 +192,16 @@ class _PushHostState extends ConsumerState<PushHost>
     // token was revoked as it signed in). No session, no ask — the flag is
     // still unspent, so the next genuine entry gets it.
     if (ref.read(authTierProvider) == AppAuthState.unauthenticated) return;
-    await controller.askOnceAtFirstEntry();
+    final result = await controller.askOnceAtFirstEntry();
+    if (result == PushPermission.granted ||
+        result == PushPermission.provisional) {
+      try {
+        await widget.onPermissionGranted?.call();
+      } catch (_) {
+        // The consent record is reconciled from Settings if this write is
+        // lost; the permission itself is already granted.
+      }
+    }
   }
 
   @override

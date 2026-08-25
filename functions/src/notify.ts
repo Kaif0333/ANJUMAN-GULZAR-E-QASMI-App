@@ -28,6 +28,7 @@
  * Model: docs/04-DATA-MODEL.md §3.2 (tokens, notifications), §6 (events),
  * §7.3 (announcements), §7.7 (admin_notifications), §7.8 (notify_ledger).
  */
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import {
   onDocumentUpdated,
   onDocumentWritten,
@@ -43,7 +44,7 @@ import type {
   Transaction,
 } from 'firebase-admin/firestore';
 
-import { audit, db, FieldValue, Timestamp } from './shared';
+import { audit, db, FieldValue, Timestamp, REGION } from './shared';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -329,9 +330,13 @@ export function buildPushMessage(
       route: publication.route,
     },
     android: {
-      // Never `high`. docs/02 FR-311: priority is presentation only and
-      // must never bypass a member's own notification preferences.
-      priority: 'normal',
+      // FCM DELIVERY priority, not presentation: `high` is what wakes a phone
+      // in Doze so the banner appears when the committee publishes rather
+      // than at the next maintenance window (2026-08-25: "the notification
+      // should land on the device"). It cannot bypass a member's channel
+      // settings — FR-311 is about the announcement's own priority field,
+      // which is never mapped to this.
+      priority: 'high',
       notification: {
         // FR-043 — the category a member can switch off on its own. The app
         // creates every channel at launch (MainActivity.kt); a channel the
@@ -586,7 +591,7 @@ async function writeFeedRows(
   return written;
 }
 
-async function pushToTokens(
+export async function pushToTokens(
   publication: Publication,
   tokens: DeviceToken[],
   localeOf: Map<string, LocaleKey>,
@@ -959,5 +964,41 @@ export const onMemberDecided = onDocumentUpdated(
       asLocaleKey(after.localePref),
       liveDeps,
     );
+  },
+);
+
+/**
+ * One notification to the CALLER's own devices, through the same pipeline
+ * announcements use — no feed row, no ledger slot, nobody else. A member or
+ * a committee member can prove the whole chain on a phone in ten seconds
+ * instead of publishing a test announcement to the community.
+ */
+export const sendTestNotification = onCall(
+  { region: REGION, enforceAppCheck: false },
+  async (req) => {
+    const uid = req.auth?.uid;
+    if (!uid) throw new HttpsError('unauthenticated', 'sign_in_required');
+    const publication: Publication = {
+      type: 'announcement',
+      refId: `test-${uid}`,
+      route: '/notifications',
+      title: {
+        en: 'Notifications are working',
+        ur: 'اطلاعات کام کر رہی ہیں',
+        urLatn: 'Ittilaat kaam kar rahi hain',
+      },
+      body: {
+        en: 'This is a test from your own phone. Announcements will arrive like this.',
+        ur: 'یہ آپ کے اپنے فون سے ایک آزمائش ہے۔ اعلانات اسی طرح آئیں گے۔',
+        urLatn: 'Yeh aap ke apne phone se ek aazmaish hai. Elaanaat isi tarah aayenge.',
+      },
+      channelId: 'announcements',
+    };
+    const tokens = await tokensFor(new Set([uid]));
+    const localeOf = new Map<string, LocaleKey>();
+    const me = await db().doc(`users/${uid}`).get();
+    localeOf.set(uid, asLocaleKey(me.get('localePref')));
+    const { delivered } = await pushToTokens(publication, tokens, localeOf, liveDeps);
+    return { devices: tokens.length, delivered };
   },
 );
