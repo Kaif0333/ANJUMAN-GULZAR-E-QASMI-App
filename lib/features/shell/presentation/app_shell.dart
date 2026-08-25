@@ -9,7 +9,9 @@ import '../../../core/app_restart.dart';
 import '../../../core/auth/auth_state.dart';
 import '../../../core/brand/brand_wordmark.dart';
 import '../../../core/env/flavor.dart';
+import '../../../core/l10n/app_language.dart';
 import '../../../core/l10n/localized_text.dart';
+import '../../../core/notifications/push_host.dart';
 import '../../../core/prefs/prefs.dart';
 import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/pressable_scale.dart';
@@ -74,6 +76,16 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
+  @override
+  void initState() {
+    super.initState();
+    // Tell PushHost the member has ARRIVED (ADR-0021 D5) — after this frame,
+    // so the ask is never issued during the shell's own first build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(shellArrivalProvider.notifier).bump();
+    });
+  }
+
   final _bucket = PageStorageBucket();
   int _index = 0;
   bool _ceremony = false;
@@ -593,16 +605,21 @@ class _BannerCard extends StatelessWidget {
       child: Backdrop(
         kind: BackdropKind.flags,
         image: 'home_banner.jpg',
+        // ADR-0021 D6: Urdu script only for a member who chose Urdu. The
+        // Latin wordmark carries the same frame for everyone else.
         child: Center(
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: Text(
-              l10n.brandNameUrdu,
-              style: AGQTokens.of(
-                context,
-              ).typography.urTitle.copyWith(color: AGQColors.fg, fontSize: 26),
-            ),
-          ),
+          child: contentLanguageOf(context) == AppLanguage.ur
+              ? Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Text(
+                    l10n.brandNameUrdu,
+                    style: AGQTokens.of(context).typography.urTitle.copyWith(
+                      color: AGQColors.fg,
+                      fontSize: 26,
+                    ),
+                  ),
+                )
+              : const BrandWordmark.full(align: TextAlign.center),
         ),
       ),
     );

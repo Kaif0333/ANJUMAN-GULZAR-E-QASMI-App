@@ -193,7 +193,11 @@ class GalleryRepository {
     // what `04 §7.4` reads as its default — would make every album create
     // come back as a bare `permission-denied`. The reader treats empty as
     // absent, exactly as the committee reader does.
-    payload['coverUrl'] = AdminText.line(album.coverUrl);
+    // On CREATE only. The rules' unguarded `opt(d().coverUrl, 800)` reads the
+    // MERGED document on update, so the stored cover already satisfies it —
+    // and writing the editor's stale copy here wiped a cover that addPhoto
+    // had set moments earlier (review finding, 2026-08-23).
+    if (album.isNew) payload['coverUrl'] = AdminText.line(album.coverUrl);
 
     if (album.isNew) {
       // `itemCount` starts at 0 and is never rewritten wholesale afterwards —
@@ -319,7 +323,9 @@ class GalleryRepository {
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': uid,
       };
-      if (asCover) album['coverUrl'] = fullUrl;
+      // The 480 px derivative: a cover renders at card size, and docs/04 §7.4
+      // caps it at 800 px. The full image would be decoded for every card.
+      if (asCover) album['coverUrl'] = thumbUrl;
       final batch = _db.batch()
         ..set(_items(albumId).doc(itemId), <String, Object?>{
           'type': GalleryItemKind.photo.key,
@@ -377,6 +383,13 @@ class GalleryRepository {
       throw const PhotoPreparationException(GalleryUploadError.unreadable);
     }
     if (bytes.isEmpty) {
+      throw const PhotoPreparationException(GalleryUploadError.unreadable);
+    }
+    // The bytes must BE a PDF: the contentType is declared by this client,
+    // and the storage rule trusts it. `%PDF-` is the format's mandatory
+    // first line; anything else is refused before a byte leaves the phone.
+    if (bytes.lengthInBytes < 5 ||
+        String.fromCharCodes(bytes.sublist(0, 5)) != '%PDF-') {
       throw const PhotoPreparationException(GalleryUploadError.unreadable);
     }
     if (bytes.lengthInBytes >= documentMaxBytes) {

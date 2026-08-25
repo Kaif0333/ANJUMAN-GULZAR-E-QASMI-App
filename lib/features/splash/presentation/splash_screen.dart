@@ -62,6 +62,19 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _sheen;
   late final Animation<double> _text;
 
+  bool _precached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The logo is a 200 KB bitmap; decoded lazily it would flash the
+    // silhouette fallback for a frame or two on the very first launch.
+    if (!_precached) {
+      _precached = true;
+      precacheImage(const AssetImage(LogoMark.asset), context);
+    }
+  }
+
   @override
   void initState() {
     super.initState();

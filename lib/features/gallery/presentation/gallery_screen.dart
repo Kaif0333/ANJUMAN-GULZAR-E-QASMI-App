@@ -14,6 +14,7 @@ import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
+import '../../../core/time/venue_time.dart';
 import '../../../ui/ui.dart';
 import '../../admin/data/localized_draft.dart';
 import '../data/gallery_models.dart';
@@ -74,14 +75,17 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       searching: _searching,
       onSearch: _toggleSearch,
     );
+    // Nothing to search while loading or failed: the disc would latch its
+    // close glyph over a frame that never renders the field.
+    final quietHeader = _GalleryHeader(searching: false, onSearch: null);
 
     return SafeArea(
       bottom: false, // content rides beneath the floating nav
       child: albums.when(
         loading: () =>
-            _GalleryFrame(header: header, child: const _SkeletonRows()),
+            _GalleryFrame(header: quietHeader, child: const _SkeletonRows()),
         error: (error, _) => _GalleryFrame(
-          header: header,
+          header: quietHeader,
           child: galleryBackendMissing(error)
               ? _GalleryMessage(
                   icon: Icons.photo_library_outlined,
@@ -358,7 +362,7 @@ class _GalleryHeader extends StatelessWidget {
   const _GalleryHeader({required this.searching, required this.onSearch});
 
   final bool searching;
-  final VoidCallback onSearch;
+  final VoidCallback? onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -395,14 +399,15 @@ class _GalleryHeader extends StatelessWidget {
         // The same glass plate as the Home header actions, so the app's
         // round glyph controls are one component. The glyph cross-fades
         // between search and close inside the material (`06 §12`).
-        GlassGlyph(
-          key: const ValueKey('gallery-search-button'),
-          icon: searching ? Icons.close : Icons.search,
-          semanticLabel: searching
-              ? l10n.actionClear
-              : l10n.gallerySearchAction,
-          onTap: onSearch,
-        ),
+        if (onSearch != null)
+          GlassGlyph(
+            key: const ValueKey('gallery-search-button'),
+            icon: searching ? Icons.close : Icons.search,
+            semanticLabel: searching
+                ? l10n.actionClear
+                : l10n.gallerySearchAction,
+            onTap: onSearch!,
+          ),
       ],
     );
   }
@@ -605,7 +610,7 @@ class _EventCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final title = album.title.resolve(locale) ?? l10n.galleryUntitledAlbum;
-    final count = galleryPhotoCountLabel(l10n, album.photoCount);
+    final count = galleryAlbumCountLabel(l10n, album);
     final urdu = isArabicScript(title);
     final typography = AGQTokens.of(context).typography;
     return PressableScale(
@@ -762,7 +767,10 @@ class GalleryAlbumRow extends StatelessWidget {
                     const SizedBox(height: AGQSpacing.xs),
                     _MetaLine(
                       icon: Icons.calendar_today_outlined,
-                      text: galleryAlbumDate(l10n, created),
+                      text: galleryAlbumDate(
+                        l10n,
+                        VenueTime.wallClock(created),
+                      ),
                     ),
                   ],
                   const SizedBox(height: AGQSpacing.xs),
@@ -801,9 +809,11 @@ class _MetaLine extends StatelessWidget {
         Icon(icon, size: 14, color: AGQColors.fgTertiary),
         const SizedBox(width: AGQSpacing.xs),
         Expanded(
-          child: Text(
-            text,
-            style: AGQTypography.caption.copyWith(color: AGQColors.fgTertiary),
+          child: ScriptBody(
+            text: text,
+            compact: true,
+            latinStyle: AGQTypography.caption,
+            color: AGQColors.fgTertiary,
           ),
         ),
       ],

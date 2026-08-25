@@ -143,6 +143,7 @@ class MajalisRepository {
       latitude: geo is GeoPoint ? geo.latitude : null,
       longitude: geo is GeoPoint ? geo.longitude : null,
       imageUrl: _stringOrNull(d['imageUrl']),
+      thumbUrl: _stringOrNull(d['thumbUrl']),
       cancelled: d['status'] == 'cancelled',
     );
   }

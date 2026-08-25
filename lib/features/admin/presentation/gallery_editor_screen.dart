@@ -1521,7 +1521,13 @@ class _PhotoEditScreenState extends ConsumerState<PhotoEditScreen> {
     if (repo == null) return;
     setState(() => _busy = true);
     try {
-      final url = clear ? '' : widget.item.url;
+      // The 480 px derivative when there is one (docs/04 §7.4 caps covers at
+      // 800 px); a YouTube still has none and is already small.
+      final url = clear
+          ? ''
+          : (widget.item.thumbUrl.isNotEmpty
+                ? widget.item.thumbUrl
+                : widget.item.url);
       await repo.setCover(albumId: widget.albumId, url: url);
       if (!mounted) return;
       widget.onCoverChanged(url);

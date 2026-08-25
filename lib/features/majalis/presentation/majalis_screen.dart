@@ -831,7 +831,7 @@ class EventCard extends StatelessWidget {
                 if (showThumbnail) ...[
                   const SizedBox(width: AGQSpacing.md),
                   EventThumbnail(
-                    url: majlis.imageUrl,
+                    url: majlis.cardImage,
                     semanticLabel: l10n.eventsCoverSemantics,
                   ),
                 ],

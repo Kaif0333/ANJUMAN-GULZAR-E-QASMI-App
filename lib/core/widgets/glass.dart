@@ -27,6 +27,11 @@ import '../perf/perf.dart';
 /// under Urdu diacritics fails contrast fast, and a member who asked for
 /// less is owed less.
 ///
+/// **Budget (docs/07 §14): one live blur per screen** — the bottom navigation
+/// bar owns it; a sheet may take it while it is up (the bar sits behind the
+/// barrier). Every other surface passes `force: GlassLevel.tint`, and
+/// [GlassGlyph] enforces that itself.
+///
 /// **Glass over pure black is invisible** — the blur has nothing to blur.
 /// Use it where there is imagery or a gradient behind (the Home header
 /// plates over the shrine, the Events header, sheet chrome over a screen),
@@ -247,6 +252,10 @@ class GlassGlyph extends StatelessWidget {
                 shape: GlassShape.circle,
                 sigma: 12,
                 tint: 0.10,
+                // A glyph never spends the screen's one live blur (docs/07
+                // §14): several plates share a header, and the tint tier
+                // reads as glass at 44 dp anyway.
+                force: GlassLevel.tint,
                 child: Center(
                   child: AnimatedSwitcher(
                     duration: motion.fade(AGQDur.quick),

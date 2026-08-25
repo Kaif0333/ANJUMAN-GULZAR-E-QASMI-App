@@ -241,9 +241,13 @@ class AdminContentRepository {
     final previous = await _currentImageUrl(eventId);
 
     final Uint8List bytes;
+    final Uint8List thumb;
     try {
       final source = await (readFile ?? _readFile)(sourcePath);
-      bytes = (await GalleryPhotoPipeline.prepare(source)).full;
+      final prepared = await GalleryPhotoPipeline.prepare(source);
+      bytes = prepared.full;
+      // The 480 px derivative is what every 80 dp card decodes (FR-181).
+      thumb = prepared.thumb;
     } on PhotoPreparationException catch (e) {
       throw AdminImageFailure(switch (e.reason) {
         GalleryUploadError.tooLarge => AdminImageError.tooLarge,
@@ -258,8 +262,15 @@ class AdminContentRepository {
 
     final stamp = (now ?? DateTime.now).call().millisecondsSinceEpoch;
     final ref = _storage.ref('events/$eventId/cover_$stamp.jpg');
+    final thumbRef = _storage.ref('events/$eventId/cover_${stamp}_480.jpg');
     final String url;
+    final String thumbUrl;
     try {
+      await thumbRef.putData(
+        thumb,
+        SettableMetadata(contentType: GalleryPhotoPipeline.contentType),
+      );
+      thumbUrl = await thumbRef.getDownloadURL();
       await ref.putData(
         bytes,
         SettableMetadata(contentType: GalleryPhotoPipeline.contentType),
@@ -277,6 +288,7 @@ class AdminContentRepository {
       await _run(
         _db.collection('events').doc(eventId).update(<String, Object?>{
           'imageUrl': url,
+          'thumbUrl': thumbUrl,
           'updatedAt': FieldValue.serverTimestamp(),
           'updatedBy': uid,
         }),

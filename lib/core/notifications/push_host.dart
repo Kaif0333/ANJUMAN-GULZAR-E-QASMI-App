@@ -50,6 +50,20 @@ const Duration kForegroundNoticeDwell = AGQDur.ambient;
 /// left. The conventional "you arrived, then the app asked" order.
 const Duration kFirstEntryAskSettle = AGQDur.page;
 
+/// Bumped by the shell's initState each time a member lands in it. The
+/// value is a counter rather than a bool so a second arrival in one process
+/// (sign out, sign in again) is observable.
+class ShellArrival extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+final shellArrivalProvider = NotifierProvider<ShellArrival, int>(
+  ShellArrival.new,
+);
+
 class PushHost extends ConsumerStatefulWidget {
   const PushHost({super.key, required this.child});
 
@@ -174,11 +188,17 @@ class _PushHostState extends ConsumerState<PushHost>
       // Re-sync the registry whenever the tier changes: a member who has just
       // been approved should not wait 24 hours for their first heartbeat.
       unawaited(ref.read(pushTokenServiceProvider).syncNow(force: true));
-      // And on the way IN — never on pending → approved, which is the same
-      // session getting a wider view — the one ask.
-      final arriving =
-          previous == null || previous == AppAuthState.unauthenticated;
-      if (arriving) unawaited(_askOnFirstEntry());
+    });
+    // The one ask (ADR-0021 D5) is keyed to ARRIVING IN THE SHELL, which the
+    // shell announces from its initState — not to the tier flipping. The
+    // tier flips while the registration form is still on screen (the
+    // account exists before the application is filed) and on a cold start
+    // before the gate has decided where the member belongs; either would
+    // spend the once-per-install ask over the wrong screen.
+    ref.listen(shellArrivalProvider, (previous, next) {
+      if (next == previous) return;
+      if (ref.read(authTierProvider) == AppAuthState.unauthenticated) return;
+      unawaited(_askOnFirstEntry());
     });
 
     final notice = _notice;

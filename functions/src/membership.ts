@@ -289,6 +289,13 @@ export const deleteAccount = onCall(
   },
   async (req) => {
     const uid = requireSignedIn(req);
+    // An administrator is demoted first (setAdminRole, which enforces the
+    // two-admin floor), never deleted in place: otherwise the last admin
+    // can leave, and the first-admin door quietly reopens.
+    const role = await db().doc(`roles/${uid}`).get();
+    if (role.get('admin') === true) {
+      throw new HttpsError('failed-precondition', 'admin_must_be_demoted');
+    }
     const userSnap = await db().doc(`users/${uid}`).get();
     const email = (userSnap.get('email') as string | undefined)?.toLowerCase();
     const phone = userSnap.get('phoneE164') as string | undefined;

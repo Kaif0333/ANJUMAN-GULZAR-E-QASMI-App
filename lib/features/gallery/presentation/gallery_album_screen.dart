@@ -287,12 +287,18 @@ class _DocumentTile extends StatelessWidget {
     }
     var launched = false;
     try {
-      launched = await launchUrl(
-        Uri.parse(item.url),
-        // The system picks the viewer; a browser takes it when no PDF app
-        // is installed, which still opens the file.
-        mode: LaunchMode.externalApplication,
-      );
+      // Only an https URL leaves the app. Items are admin-written, but a
+      // stolen admin session must not be able to plant a custom-scheme
+      // launcher in a member's gallery.
+      final uri = Uri.tryParse(item.url);
+      if (uri != null && uri.scheme == 'https' && uri.host.isNotEmpty) {
+        launched = await launchUrl(
+          uri,
+          // The system picks the viewer; a browser takes it when no PDF
+          // app is installed, which still opens the file.
+          mode: LaunchMode.externalApplication,
+        );
+      }
     } catch (_) {
       // Android raises ACTIVITY_NOT_FOUND as a platform exception rather than
       // returning false, so both shapes of "nothing can open this" land here.

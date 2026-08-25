@@ -671,3 +671,20 @@ data-fiduciary identity in the same week ([12-PRIVACY-COMPLIANCE.md](12-PRIVACY-
 5. **Apple membership timing.** iOS is "ready", not shipped, in Phase 1. *Recommendation:* buy the $99
    membership only when an iOS release is scheduled — the App Store Connect API key cannot exist
    before it, and the download-once `.p8` makes early creation a liability.
+
+## Sideload releases (the live channel since 2026-08-21)
+
+The launched APKs carry `versionCode 1001` (armeabi-v7a) and `2001` (arm64)
+because they were built with `--split-per-abi`, which adds `abi × 1000` to the
+build number. **Every later sideload build must use the same recipe**, or the
+installer refuses it as a downgrade on every phone that has the app:
+
+```
+flutter build apk --release --flavor prod -t lib/main_prod.dart   --dart-define-from-file=config/prod.json --split-per-abi   --obfuscate --split-debug-info=build/symbols/$VERSION
+bash scripts/publish_apk.sh        # refuses unsigned or stale files
+firebase deploy --only hosting
+```
+
+Bump `version:` in `pubspec.yaml` (both halves) and `kAppVersion` in
+`lib/core/notifications/push_repository.dart` together; `test/push_token_test.dart`
+fails if they drift.

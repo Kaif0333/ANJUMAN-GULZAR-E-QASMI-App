@@ -357,6 +357,26 @@ describe('admin content writes use the payloads the editors send', () => {
     );
   });
 
+  // lib/features/admin/data/admin_content_repository.dart `saveMajlis` +
+  // `setMajlisImage` — the event image is optional and bounded.
+  it('an event with a cover image is accepted; an unbounded one is not', async () => {
+    const event = (extra) => ({
+      title: { en: 'Majlis-e-Aza' }, venueName: { en: 'Imambargah' },
+      startAt: new Date('2026-09-01T14:30:00Z'), endAt: new Date('2026-09-01T17:00:00Z'),
+      tzId: 'Asia/Kolkata', localDayKey: '2026-09-01', crossesMidnight: false,
+      hijri: { y: 1448, m: 3, d: 18, source: 'admin' }, status: 'published',
+      notifyOnPublish: true, searchTokens: ['majlis'], missingLocales: ['ur', 'urLatn'],
+      createdAt: stamp(), updatedAt: stamp(), updatedBy: 'u_admin', schemaVersion: 1,
+      ...extra,
+    });
+    await assertSucceeds(setDoc(asAdmin('events/e_img'), event({
+      imageUrl: 'https://firebasestorage.example/o/events%2Fe_img%2Fcover_1.jpg',
+      thumbUrl: 'https://firebasestorage.example/o/events%2Fe_img%2Fcover_1_480.jpg',
+    })));
+    await assertSucceeds(setDoc(asAdmin('events/e_plain'), event({})));
+    await assertFails(setDoc(asAdmin('events/e_bad'), event({ imageUrl: 'x'.repeat(801) })));
+  });
+
   it('an approved member still cannot write any of it', () =>
     assertFails(setDoc(doc(approvedByClaim(), 'gallery_albums/x'), videoAlbum())));
 });

@@ -259,6 +259,10 @@ class _Avatar extends StatelessWidget {
                 fit: BoxFit.cover,
                 width: AGQSpacing.xxxl,
                 height: AGQSpacing.xxxl,
+                // FR-181: decode at the rendered size, never the upload size.
+                cacheWidth:
+                    (AGQSpacing.xxxl * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
                 errorBuilder: (_, _, _) => monogram,
               ),
       ),

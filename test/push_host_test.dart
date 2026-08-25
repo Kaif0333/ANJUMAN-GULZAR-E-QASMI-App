@@ -161,7 +161,7 @@ void main() {
   }
 
   group('the one permission ask (ADR-0021 D5)', () {
-    testWidgets('fires once on the first signed-in transition', (tester) async {
+    testWidgets('fires once, on first ARRIVAL in the shell', (tester) async {
       final tier = tierProvider(AppAuthState.unauthenticated);
       await tester.pumpWidget(host(tier: tier));
       await settle(tester);
@@ -171,6 +171,13 @@ void main() {
         tester.element(find.byType(PushHost)),
       );
       container.read(tier.notifier).set(AppAuthState.applicationPending);
+      await settle(tester);
+      // The tier flips while the registration form is still on screen (the
+      // account exists before the application is filed). That is not
+      // arrival, and the once-per-install ask must not be spent there.
+      expect(repo.requests, 0, reason: 'a tier flip is not arrival');
+
+      container.read(shellArrivalProvider.notifier).bump();
       await settle(tester);
 
       expect(repo.requests, 1);
@@ -189,11 +196,13 @@ void main() {
       );
 
       container.read(tier.notifier).set(AppAuthState.applicationPending);
+      container.read(shellArrivalProvider.notifier).bump();
       await settle(tester);
       expect(repo.requests, 1);
 
       // pending → approved is the same session getting a wider view.
       container.read(tier.notifier).set(AppAuthState.approved);
+      container.read(shellArrivalProvider.notifier).bump();
       await settle(tester);
       expect(repo.requests, 1);
 
@@ -201,6 +210,7 @@ void main() {
       container.read(tier.notifier).set(AppAuthState.unauthenticated);
       await settle(tester);
       container.read(tier.notifier).set(AppAuthState.approved);
+      container.read(shellArrivalProvider.notifier).bump();
       await settle(tester);
       expect(repo.requests, 1);
     });
