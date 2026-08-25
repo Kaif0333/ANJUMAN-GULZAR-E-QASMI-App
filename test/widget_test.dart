@@ -1,4 +1,5 @@
 import 'package:anjuman_gulzar_e_qasmi/app/app.dart';
+import 'package:anjuman_gulzar_e_qasmi/core/brand/brand_wordmark.dart';
 import 'package:anjuman_gulzar_e_qasmi/core/env/flavor.dart';
 import 'package:anjuman_gulzar_e_qasmi/core/prefs/prefs.dart';
 import 'package:anjuman_gulzar_e_qasmi/l10n/generated/app_localizations.dart';
@@ -35,7 +36,10 @@ void main() {
     // splash lockup mirrors the logo plate: the Urdu name badge over the
     // identity line.
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    expect(find.text(l10n.brandNameUrdu), findsOneWidget);
+    // ADR-0021 D6: the Nastaliq wordmark renders only for `ur`; the
+    // default locale here is `en`, so the assertion is on the wordmark
+    // widget itself, not its Urdu text.
+    expect(find.byType(BrandWordmark), findsWidgets);
     expect(
       find.textContaining(l10n.establishedLine.toUpperCase()),
       findsOneWidget,
@@ -44,7 +48,10 @@ void main() {
     // Splash completes → onboardingSeen is false → the welcome page, whose
     // hero is the organisation's Urdu name with the app title as an eyebrow.
     await tester.pumpAndSettle();
-    expect(find.text(l10n.brandNameUrdu), findsOneWidget);
+    // ADR-0021 D6: the Nastaliq wordmark renders only for `ur`; the
+    // default locale here is `en`, so the assertion is on the wordmark
+    // widget itself, not its Urdu text.
+    expect(find.byType(BrandWordmark), findsWidgets);
     expect(find.text(l10n.alreadyHaveAccount), findsOneWidget);
   });
 

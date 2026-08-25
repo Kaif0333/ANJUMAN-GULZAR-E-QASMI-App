@@ -44,7 +44,7 @@ const String kOpenNotificationSettings = 'openNotificationSettings';
 /// worse trade than a constant. `test/push_token_test.dart` parses
 /// `pubspec.yaml` and fails the build if this drifts from it, which is the
 /// property that actually matters.
-const String kAppVersion = '0.1.0+1';
+const String kAppVersion = '1.1.0+2';
 
 /// Prefs keys. `lastSeenAt` is written at most once per 24 h (FR-042) — never
 /// on every launch, which would be one write per member per app open.
