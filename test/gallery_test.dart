@@ -232,26 +232,41 @@ void main() {
     });
 
     test('an album counts its documents as files beside its photographs', () {
+      // documentCount is explicit (ADR-0021 D4): `itemCount - photoCount`
+      // would have counted a video link as a file.
       final album = GalleryAlbum(
         id: 'a1',
         title: LocalizedDraft(en: 'Programme'),
-        itemCount: 5,
+        itemCount: 6,
         photoCount: 3,
+        documentCount: 2,
         status: GalleryStatus.published,
       );
       expect(album.otherCount, 2);
-      // A drifted counter never yields a negative file count.
-      expect(GalleryAlbum(id: 'a2', itemCount: 1, photoCount: 3).otherCount, 0);
+      // An album written before documentCount existed reads as zero files.
+      expect(GalleryAlbum(id: 'a2', itemCount: 1, photoCount: 0).otherCount, 0);
     });
 
-    test('a document-only album is still hidden from members (FR-180)', () {
-      // The album document cannot tell a document from a video link, so
-      // the photograph rule stands; the editor says so.
+    test('a document-only album IS visible; a video-only one is not', () {
+      // A programme PDF alone makes an album worth opening (ADR-0021 D4).
       expect(
         GalleryAlbum(
           id: 'a1',
           title: LocalizedDraft(en: 'Notices'),
           itemCount: 2,
+          photoCount: 0,
+          documentCount: 2,
+          status: GalleryStatus.published,
+        ).visibleToMembers,
+        isTrue,
+      );
+      // One album per published YouTube link: neither count moves, so it
+      // stays on the Videos screen and off the Gallery (FR-180).
+      expect(
+        GalleryAlbum(
+          id: 'v1',
+          title: LocalizedDraft(en: 'Noha'),
+          itemCount: 1,
           photoCount: 0,
           status: GalleryStatus.published,
         ).visibleToMembers,
