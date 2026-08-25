@@ -2861,5 +2861,13 @@
   "adminCommitteeRosterLoadFailed": "The committee list could not be loaded.",
   "@adminCommitteeRosterLoadFailed": {
     "description": "MEMBER-FACING: error panel on the committee roster"
+  },
+  "brandWordmark": "Gulzar E Qasimi",
+  "@brandWordmark": {
+    "description": "The short brand wordmark in the Home header (ADR-0021 D8): the organisation name without the word Anjuman, set as a lockup in the Gulzar face. The Urdu file carries the Nastaliq form with its izafat, as on the logo badge. The full name stays everywhere else."
+  },
+  "brandLogoLabel": "Anjuman Gulzar E Qasimi logo",
+  "@brandLogoLabel": {
+    "description": "Screen-reader label for the logo image (the client-supplied artwork in assets/brand/logo_mark.png) where it stands alone on onboarding and About."
   }
 }

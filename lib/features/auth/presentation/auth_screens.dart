@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../consent/domain/consent_purpose.dart';
 
 import '../../../core/auth/auth_state.dart';
-import '../../../core/brand/alam_mark.dart';
+import '../../../core/brand/logo_mark.dart';
 import '../../../core/l10n/app_language.dart';
 import '../../../core/l10n/bidi.dart';
 import '../../../core/motion/pressable_scale.dart';
@@ -16,7 +16,6 @@ import '../../../core/widgets/atmosphere.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
-import '../../../theme/tokens/gradients.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
@@ -101,41 +100,16 @@ class _AuthScaffold extends StatelessWidget {
   }
 }
 
-/// The Alam, small and still, at the head of the auth screens — the same mark
-/// the splash draws, here simply present. Flat silver ramp, no shader: this
-/// sits above a form on a budget phone and must cost nothing.
+/// The logo, small and still, at the head of the auth screens — the same
+/// artwork the splash opens on, here simply present (ADR-0021 D9). One
+/// bitmap decoded at its display size, no shader, no glow: this sits above a
+/// form on a budget phone and must cost nothing. Decorative here — the
+/// screen's own title names the Anjuman — so it is left out of semantics.
 class _AlamPlate extends StatelessWidget {
   const _AlamPlate();
 
   @override
-  Widget build(BuildContext context) => const ExcludeSemantics(
-    child: Center(
-      child: SizedBox(
-        width: 76,
-        height: 84,
-        child: CustomPaint(painter: _AlamPainter()),
-      ),
-    ),
-  );
-}
-
-class _AlamPainter extends CustomPainter {
-  const _AlamPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Physical, not directional: the mark is never mirrored (spec §3.1 RTL),
-    // so its light always falls the same way.
-    canvas.drawPath(
-      AlamMark.path(size),
-      Paint()
-        ..style = PaintingStyle.fill
-        ..shader = AGQGradients.alamSimple.createShader(Offset.zero & size),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_AlamPainter old) => false;
+  Widget build(BuildContext context) => const Center(child: LogoMark(size: 88));
 }
 
 /// The in-scroll editorial header: eyebrow, title, one line of orientation.

@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/brand/brand_wordmark.dart';
+import '../../../core/brand/logo_mark.dart';
 import '../../../core/l10n/localized_text.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/backdrops.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/sanad_frame.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../../theme/agq_tokens.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
@@ -71,9 +72,12 @@ class AboutScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AGQSpacing.lg),
 
-              // The identity plate: the mark, the name in both scripts, and
-              // the founding line. The same lockup the splash closes on, so
-              // the app introduces itself the way it opened.
+              // The identity plate: the client's own logo, the name as a
+              // wordmark in the member's language, and the founding line —
+              // the same lockup the splash closes on, so the app introduces
+              // itself the way it opened. The Urdu name appears on the badge
+              // as artwork; as text it is rendered only for `ur` (ADR-0021
+              // D6, D9).
               StaggerIn(
                 index: 1,
                 onceId: 'about-plate',
@@ -96,23 +100,12 @@ class AboutScreen extends ConsumerWidget {
                       padding: AGQInsets.cardHero,
                       child: Column(
                         children: [
-                          Directionality(
-                            textDirection: TextDirection.rtl,
-                            child: Text(
-                              l10n.brandNameUrdu,
-                              textAlign: TextAlign.center,
-                              style: AGQTokens.of(context).typography.urTitle
-                                  .copyWith(color: AGQColors.fg),
-                            ),
+                          LogoMark(
+                            size: 104,
+                            semanticLabel: l10n.brandLogoLabel,
                           ),
-                          const SizedBox(height: AGQSpacing.md),
-                          Text(
-                            l10n.appTitle,
-                            textAlign: TextAlign.center,
-                            style: AGQTypography.h2.copyWith(
-                              color: AGQColors.fg,
-                            ),
-                          ),
+                          const SizedBox(height: AGQSpacing.lg),
+                          const BrandWordmark.full(align: TextAlign.center),
                           const SizedBox(height: AGQSpacing.md),
                           Eyebrow(
                             text: l10n.establishedLine,

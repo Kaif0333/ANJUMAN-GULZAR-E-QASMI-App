@@ -686,5 +686,7 @@
   "adminCommitteePhoneHelper": "اختیاری۔ اراکین کو نام کے ساتھ کال کا بٹن نظر آئے گا۔",
   "adminCommitteeCall": "کال کریں",
   "adminCommitteeCallFailed": "اس فون سے کال نہیں ہو سکی۔",
-  "adminCommitteeRosterLoadFailed": "کمیٹی کی فہرست نہیں کھل سکی۔"
+  "adminCommitteeRosterLoadFailed": "کمیٹی کی فہرست نہیں کھل سکی۔",
+  "brandWordmark": "گلزارِ قاسمی",
+  "brandLogoLabel": "انجمن گلزارِ قاسمی کا نشان"
 }

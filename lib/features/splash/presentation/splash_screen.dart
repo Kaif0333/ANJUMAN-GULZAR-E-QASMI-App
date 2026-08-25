@@ -1,35 +1,34 @@
 import 'dart:ui' show FragmentShader;
 
-import '../../../core/brand/alam_mark.dart';
+import '../../../core/brand/brand_wordmark.dart';
+import '../../../core/brand/logo_mark.dart';
 import '../../../core/motion/motion_scope.dart';
-import '../../../core/widgets/eyebrow.dart';
 import '../../../core/perf/perf.dart';
 import '../../../core/shaders/shader_cache.dart';
 import '../../../core/widgets/backdrops.dart';
+import '../../../core/widgets/eyebrow.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/curves.dart';
 import '../../../theme/tokens/durations.dart';
-import '../../../theme/tokens/gradients.dart';
-import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
-import '../../../theme/tokens/type.dart';
 import '../../../ui/ui.dart';
 
-/// `SPL` — docs/02-SPECIFICATION.md §3.1.
+/// `SPL` — docs/02-SPECIFICATION.md §3.1, as amended by ADR-0021 D9.
 ///
-/// The mark draws itself along its own path over 1100 ms with a single silver
-/// sheen at t = 0.75, settles 1.04 → 1.00, and the wordmark + identity line
-/// fade up at +900 ms. Minimum 1400 ms, maximum 1800 ms (FR-061); no progress
-/// indicator, no percentage (AC-SPL-2: the mark never spins, never loops).
+/// The logo is the client's own artwork now, not a path, so the draw-on is
+/// re-thought for a bitmap and keeps the brief's restraint: the mark arrives
+/// on a composed fade while it settles 1.04 → 1.00, a single silver sheen
+/// crosses the standard at t = 0.75 of the arrival, and the wordmark with the
+/// identity line rise beneath it at +900 ms. Minimum 1400 ms, maximum 1800 ms
+/// (FR-061); no progress indicator, no percentage, and the mark never spins
+/// or loops (AC-SPL-2).
 ///
-/// Reduce-motion (07 §6): the path is drawn complete and fades in over
-/// 150 ms; the wordmark cross-fades; nothing is removed.
-///
-/// ⚠ INTERIM MARK. The path below is a deliberately abstract standard — a
-/// pole, finial and banner arcs — NOT the organisation's Alam. The real Alam
-/// is sacred iconography and is traced from the client's own vector when it
-/// arrives, never invented (contract §7). Tracked in docs/16 §K follow-ups.
+/// Cost on a budget phone: one image, one `ScaleTransition`, and — on tiers
+/// A/B only — one `ShaderMask` the size of the mark for the 425 ms the sheen
+/// is alive. Tier C gets fade and settle, nothing else. Reduce-motion
+/// (07 §6): the mark is simply there; the wordmark cross-fades in over
+/// 150 ms; nothing is removed.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.next});
 
@@ -45,36 +44,41 @@ class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   static const _total = Duration(milliseconds: 1800);
 
+  /// The mark's width on the splash; the welcome page receives it at 120.
+  static const _markSize = 200.0;
+
   late final AnimationController _c;
 
   // Phases, as fractions of the 1800 ms controller (spec §3.1).
-  static const _drawEnd = 1100 / 1800;
-  static const _sheenStart = 825 / 1800; // t = 0.75 of the draw
+  static const _fadeEnd = 700 / 1800; // the mark is fully present
+  static const _settleEnd = 1100 / 1800; // the old draw window: 1.04 → 1.00
+  static const _sheenStart = 825 / 1800; // t = 0.75 of the arrival
   static const _sheenEnd = 1250 / 1800;
-  static const _settleEnd = 1500 / 1800;
   static const _textStart = 900 / 1800;
   static const _textEnd = 1520 / 1800; // 620 ms fade
 
-  late final Animation<double> _draw;
+  late final Animation<double> _fade;
+  late final Animation<double> _scale;
   late final Animation<double> _sheen;
-  late final Animation<double> _settle;
   late final Animation<double> _text;
 
   @override
   void initState() {
     super.initState();
     _c = AnimationController(vsync: this, duration: _total);
-    _draw = CurvedAnimation(
+    _fade = CurvedAnimation(
       parent: _c,
-      curve: const Interval(0, _drawEnd, curve: AGQCurve.glide),
+      curve: const Interval(0, _fadeEnd, curve: AGQCurve.entrance),
+    );
+    _scale = Tween<double>(begin: 1.04, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _c,
+        curve: const Interval(0, _settleEnd, curve: AGQCurve.standard),
+      ),
     );
     _sheen = CurvedAnimation(
       parent: _c,
       curve: const Interval(_sheenStart, _sheenEnd, curve: AGQCurve.signature),
-    );
-    _settle = CurvedAnimation(
-      parent: _c,
-      curve: const Interval(_drawEnd, _settleEnd, curve: AGQCurve.standard),
     );
     _text = CurvedAnimation(
       parent: _c,
@@ -93,11 +97,12 @@ class _SplashScreenState extends State<SplashScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (MotionScope.of(context).reduced) {
-        // Drawn complete, faded in over 150 ms - then HELD: FR-061's
-        // 1400 ms minimum applies to every path, so the handoff beat is
-        // identical with and without motion.
+        // The mark is simply present (the sheen has already passed), the
+        // wordmark fades in over 150 ms - then HELD: FR-061's 1400 ms
+        // minimum applies to every path, so the handoff beat is identical
+        // with and without motion.
         _reduced = true;
-        _c.value = _settleEnd;
+        _c.value = _sheenEnd;
         _c.animateTo(_textEnd, duration: const Duration(milliseconds: 150));
         Future<void>.delayed(const Duration(milliseconds: 1400), () {
           if (mounted) _handoff();
@@ -116,7 +121,8 @@ class _SplashScreenState extends State<SplashScreen>
   void _handoff() {
     if (!mounted || _handedOff) return;
     _handedOff = true;
-    // FR-063 becomes a Hero flight once WEL exists; until then a 420 ms fade.
+    // FR-063: the mark flies to the welcome page as a Hero; the rest of the
+    // screen cross-fades over 420 ms.
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: AGQDur.reveal,
@@ -140,10 +146,12 @@ class _SplashScreenState extends State<SplashScreen>
     final l10n = AppLocalizations.of(context);
     // Tier via MotionScope, which always exists (installed in the MaterialApp
     // builder) — PerfScope is absent in widget tests.
-    final tier = MotionScope.of(context).tier;
+    final scope = MotionScope.of(context);
+    final tier = scope.tier;
     // The mark is never mirrored (spec §3.1 RTL); the sheen travels with the
     // reading direction instead (07 §8.1).
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final sheenAllowed = !scope.reduced && tier != DeviceTier.c;
 
     return Scaffold(
       backgroundColor: AGQColors.bgMarketing,
@@ -151,115 +159,79 @@ class _SplashScreenState extends State<SplashScreen>
         kind: BackdropKind.skyline,
         image: 'splash_bg.jpg',
         child: Center(
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) {
-              final scale = 1.04 - 0.04 * _settle.value;
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Transform.scale(
-                    scale: scale,
-                    child: Hero(
-                      tag: 'alam',
-                      child: SizedBox(
-                        width: 200,
-                        height: 220, // grain plate + mark, within budget
-                        child: CustomPaint(
-                          // The grain plate breathes life into the black behind
-                          // the mark — tier A only, bounded (07 §8.2).
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ScaleTransition(
+                scale: _scale,
+                child: FadeTransition(
+                  opacity: _fade,
+                  child: Hero(
+                    tag: 'alam',
+                    child: SizedBox(
+                      width: _markSize + 40,
+                      height: _markSize * LogoMark.aspect + 28,
+                      child: AnimatedBuilder(
+                        animation: _c,
+                        builder: (context, child) => CustomPaint(
+                          // The grain plate breathes life into the black
+                          // behind the mark — tier A only, bounded (07 §8.2).
                           painter: tier == DeviceTier.a
                               ? _GrainPlatePainter(
                                   shader: ShaderCache.grainVignette,
                                   time: _c.value * 1.8,
                                 )
                               : null,
-                          child: Padding(
-                            padding: const EdgeInsetsDirectional.symmetric(
-                              horizontal: 20,
-                              vertical: 14,
-                            ),
-                            child: CustomPaint(
-                              painter: _StandardMarkPainter(
-                                progress: _draw.value,
-                                sweep: -0.30 + 1.60 * _sheen.value,
-                                rtl: rtl,
-                                // Tier C: flat silver gradient (07 §7).
-                                shader: tier == DeviceTier.c
-                                    ? null
-                                    : ShaderCache.alamSheen,
-                              ),
-                            ),
+                          child: child,
+                        ),
+                        child: Center(
+                          child: _SheenMark(
+                            size: _markSize,
+                            sweep: sheenAllowed ? _sheen : null,
+                            rtl: rtl,
+                            glow: true,
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 36),
-                  Opacity(
-                    opacity: _text.value,
-                    child: Transform.translate(
-                      offset: Offset(0, 14 * (1 - _text.value)),
-                      child: ExcludeSemantics(
-                        // Animated copy is excluded; the static Semantics
-                        // sibling below speaks (06 §9.4 rule 9). The lockup
-                        // mirrors the logo plate: the red badge carrying the
-                        // white Urdu name, the identity line beneath.
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsetsDirectional.symmetric(
-                                horizontal: AGQSpacing.gutter,
-                                vertical: AGQSpacing.sm,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(
-                                  AGQRadii.chip,
-                                ),
-                                gradient: const LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [AGQColors.red500, AGQColors.red600],
-                                ),
-                                border: const Border(
-                                  top: BorderSide(
-                                    color: AGQColors.hairlineEmphasis,
-                                  ),
-                                ),
-                              ),
-                              child: Directionality(
-                                textDirection: TextDirection.rtl,
-                                child: Text(
-                                  l10n.brandNameUrdu,
-                                  style: TextStyle(
-                                    fontFamily: AGQFonts.naskh,
-                                    fontVariations: const [
-                                      FontVariation('wght', 700),
-                                    ],
-                                    fontSize: 19,
-                                    height: 1.6,
-                                    color: AGQColors.fg,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: AGQSpacing.md),
-                            Eyebrow(
-                              text: l10n.establishedLine,
-                              align: TextAlign.center,
-                            ),
-                          ],
+                ),
+              ),
+              const SizedBox(height: AGQSpacing.section),
+              AnimatedBuilder(
+                animation: _text,
+                builder: (context, child) => Opacity(
+                  opacity: _text.value,
+                  child: Transform.translate(
+                    offset: Offset(0, 14 * (1 - _text.value)),
+                    child: child,
+                  ),
+                ),
+                child: ExcludeSemantics(
+                  // Animated copy is excluded; the static Semantics sibling
+                  // below speaks (06 §9.4 rule 9). The badge on the logo
+                  // already carries the Urdu name as artwork, so beneath it
+                  // sits the full name in the member's own language and the
+                  // identity line — nothing the logo already says (D6).
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AGQSpacing.section,
+                    ),
+                    child: Column(
+                      children: [
+                        const BrandWordmark.full(align: TextAlign.center),
+                        const SizedBox(height: AGQSpacing.md),
+                        Eyebrow(
+                          text: l10n.establishedLine,
+                          align: TextAlign.center,
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                  Semantics(
-                    label: l10n.appTitle,
-                    child: const SizedBox.shrink(),
-                  ),
-                ],
-              );
-            },
+                ),
+              ),
+              Semantics(label: l10n.appTitle, child: const SizedBox.shrink()),
+            ],
           ),
         ),
       ),
@@ -267,73 +239,86 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// Draws the interim standard mark as a trim-path stroke, shaded by the
-/// alam_sheen fragment shader on tiers A/B and by a flat silver gradient on
-/// tier C. Dumb painter: every value arrives from the widget.
-class _StandardMarkPainter extends CustomPainter {
-  const _StandardMarkPainter({
-    required this.progress,
+/// The logo with the brief's silver sheen laid over it as a gradient mask —
+/// a band of light crossing the standard once, at the 110° lean the brief
+/// specifies (70° in RTL), clipped to the silver so the badge never flashes.
+///
+/// Built once; only the band's stops move, driven by [sweep]. Null [sweep]
+/// (tier C, reduce-motion) renders the plain mark with no mask at all.
+class _SheenMark extends StatelessWidget {
+  const _SheenMark({
+    required this.size,
     required this.sweep,
     required this.rtl,
-    required this.shader,
+    required this.glow,
   });
 
-  /// 0..1 portion of the path that is drawn.
-  final double progress;
-
-  /// Sheen head position, -0.30 .. 1.30.
-  final double sweep;
-
+  final double size;
+  final Animation<double>? sweep;
   final bool rtl;
-  final FragmentShader? shader;
-
-  static Path _mark(Size s) => AlamMark.path(s);
+  final bool glow;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..style = PaintingStyle.fill;
+  Widget build(BuildContext context) {
+    final mark = LogoMark(size: size, glow: glow);
+    final sweep = this.sweep;
+    if (sweep == null) return mark;
 
-    final s = shader;
-    if (s != null) {
-      s
-        ..setFloat(0, size.width)
-        ..setFloat(1, size.height)
-        ..setFloat(2, sweep)
-        ..setFloat(3, rtl ? 1.2217 : 1.9199) // 70 deg RTL / 110 deg LTR
-        ..setFloat(4, 1.0) // uMetalMix
-        ..setFloat(5, 0.0) // uMinLum - graphics, not text
-        ..setFloat(6, 1.0); // uOpacity
-      paint.shader = s;
-    } else {
-      // Physical, not Directional, deliberately: the mark itself is never
-      // mirrored (spec 3.1 RTL), so its light always falls the same way -
-      // and a raw Canvas has no Directionality to resolve against.
-      // The committed silver ramp (the brief's own stops) - physical
-      // alignment deliberately: the mark is never mirrored.
-      paint.shader = AGQGradients.alamSimple.createShader(Offset.zero & size);
-    }
-
-    // The standard RISES: a wipe reveal from the base upward, in step with
-    // the old draw-on timing. A filled silhouette cannot trim-path, and a
-    // half-drawn sacred mark must never look broken - the wipe keeps every
-    // revealed part whole.
-    final t = progress.clamp(0.0, 1.0);
-    canvas.save();
-    if (t < 1) {
-      canvas.clipRect(
-        Rect.fromLTWH(0, size.height * (1 - t), size.width, size.height * t),
-      );
-    }
-    canvas.drawPath(_mark(size), paint);
-    canvas.restore();
+    // The same mark again, masked to the band and laid over itself: srcIn
+    // keeps the band only where the bitmap has alpha, so the light falls on
+    // the metal and nothing else. A second small image layer beats a blur
+    // or a full-screen shader on every phone this ships to.
+    return Stack(
+      children: [
+        mark,
+        Positioned.fill(
+          child: ClipRect(
+            clipper: const _TopFractionClipper(LogoMark.alamExtent),
+            child: AnimatedBuilder(
+              animation: sweep,
+              builder: (context, child) {
+                // Head position −0.30 → 1.30 with a ±0.10 band: the brief's
+                // tight 40/50/60 % stops, parked off the mark at both ends.
+                final head = -0.30 + 1.60 * sweep.value;
+                double stop(double v) => v.clamp(0.0, 1.0);
+                return ShaderMask(
+                  blendMode: BlendMode.srcIn,
+                  shaderCallback: (bounds) => LinearGradient(
+                    // CSS 110°: left to right with a 20° lean. Mirrored for
+                    // RTL so the light travels with the reading direction.
+                    begin: Alignment(rtl ? 0.94 : -0.94, -0.34),
+                    end: Alignment(rtl ? -0.94 : 0.94, 0.34),
+                    colors: const [
+                      AGQColors.transparent,
+                      AGQColors.sheenHighlight,
+                      AGQColors.transparent,
+                    ],
+                    stops: [stop(head - 0.10), stop(head), stop(head + 0.10)],
+                  ).createShader(bounds),
+                  child: child,
+                );
+              },
+              child: LogoMark(size: size),
+            ),
+          ),
+        ),
+      ],
+    );
   }
+}
+
+/// Clips to the top [fraction] of the box.
+class _TopFractionClipper extends CustomClipper<Rect> {
+  const _TopFractionClipper(this.fraction);
+
+  final double fraction;
 
   @override
-  bool shouldRepaint(_StandardMarkPainter old) =>
-      old.progress != progress ||
-      old.sweep != sweep ||
-      old.rtl != rtl ||
-      old.shader != shader;
+  Rect getClip(Size size) =>
+      Rect.fromLTWH(0, 0, size.width, size.height * fraction);
+
+  @override
+  bool shouldReclip(_TopFractionClipper old) => old.fraction != fraction;
 }
 
 class _GrainPlatePainter extends CustomPainter {

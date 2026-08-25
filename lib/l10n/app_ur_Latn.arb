@@ -686,5 +686,7 @@
   "adminCommitteePhoneHelper": "Ikhtiyari. Arkaan ko naam ke saath call ka button nazar aayega.",
   "adminCommitteeCall": "Call karein",
   "adminCommitteeCallFailed": "Is phone se call nahin ho saki.",
-  "adminCommitteeRosterLoadFailed": "Committee ki fehrist nahin khul saki."
+  "adminCommitteeRosterLoadFailed": "Committee ki fehrist nahin khul saki.",
+  "brandWordmark": "Gulzar E Qasimi",
+  "brandLogoLabel": "Anjuman Gulzar E Qasimi ka nishaan"
 }

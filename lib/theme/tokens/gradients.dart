@@ -1,4 +1,5 @@
-import 'package:flutter/painting.dart' show Alignment, Color, LinearGradient;
+import 'package:flutter/painting.dart'
+    show Alignment, Color, LinearGradient, RadialGradient;
 
 /// AGQ gradient recipes — transcribed from `docs/06-DESIGN-SYSTEM.md` §7.
 ///
@@ -28,5 +29,17 @@ abstract final class AGQGradients {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight, // 135°
     colors: [Color(0xFFACAFBC), Color(0xFFFFFFFF)],
+  );
+
+  /// The ember behind the logo (brief §"Gradient recipes", *Ember*) without
+  /// its 75 px blur: a radial fall from deep crimson into nothing, painted as
+  /// a plain gradient so it costs a budget phone nothing. The stops are
+  /// `red700` at 24 % and `red900` at 10 % — the visible halo past the silver
+  /// sits well under the 16 % the brief allows the Alam's bloom.
+  static const logoEmber = RadialGradient(
+    center: Alignment(0, -0.10),
+    radius: 0.55,
+    stops: [0.0, 0.55, 1.0],
+    colors: [Color(0x3D7A0A1C), Color(0x1A3A0710), Color(0x00000000)],
   );
 }
