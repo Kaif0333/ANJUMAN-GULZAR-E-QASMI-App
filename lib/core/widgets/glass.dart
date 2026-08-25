@@ -1,8 +1,11 @@
 import 'dart:ui' as ui;
 
 import '../../theme/tokens/colors.dart';
+import '../../theme/tokens/durations.dart';
+import '../../theme/tokens/spacing.dart';
 import '../../ui/ui.dart';
 import '../motion/motion_scope.dart';
+import '../motion/pressable_scale.dart';
 import '../perf/perf.dart';
 
 /// Liquid glass — a translucent surface that refracts and blurs what lies
@@ -28,6 +31,11 @@ import '../perf/perf.dart';
 /// Use it where there is imagery or a gradient behind (the Home header
 /// plates over the shrine, the Events header, sheet chrome over a screen),
 /// and never on dense list rows or under Nastaliq body text.
+///
+/// Where it lives today: the floating nav bar (the one full-width blur a
+/// screen carries), the Home header plates, the Events segmented track over
+/// the band's lower edge, the Gallery search plate, every modal sheet
+/// through `showGlassSheet`, and the photo viewer's caption strip.
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
@@ -35,6 +43,7 @@ class GlassSurface extends StatelessWidget {
     this.radius = 20,
     this.sigma = 10,
     this.tint = 0.08,
+    this.shade = 0,
     this.shape = GlassShape.rounded,
     this.padding,
     this.hairline = true,
@@ -50,6 +59,13 @@ class GlassSurface extends StatelessWidget {
 
   /// Strength of the white→grey tint ramp, 0–1. Keep low on dark themes.
   final double tint;
+
+  /// Extra dark under-plate, 0–1, added to the plate's base alpha on the
+  /// blur and tint tiers. Zero for chrome over the app's own dark surfaces;
+  /// raise it where the backdrop is a bright photograph (the viewer's
+  /// caption), because the white [tint] ramp alone lifts the backdrop and
+  /// takes the text's contrast with it.
+  final double shade;
   final GlassShape shape;
   final EdgeInsetsGeometry? padding;
 
@@ -72,9 +88,19 @@ class GlassSurface extends StatelessWidget {
 
   BorderRadius get _radius => switch (shape) {
     GlassShape.rounded => BorderRadius.circular(radius),
-    GlassShape.pill => BorderRadius.circular(999),
-    GlassShape.circle => BorderRadius.circular(999),
+    GlassShape.pill || GlassShape.circle => BorderRadius.circular(999),
+    GlassShape.sheet => BorderRadius.vertical(top: Radius.circular(radius)),
   };
+
+  /// A sheet is flush with the screen's bottom edge, so its rim is the top
+  /// edge only — a full ring would draw a line along the home indicator.
+  BoxBorder? _border(Color color) {
+    if (!hairline) return null;
+    final side = BorderSide(color: color);
+    return shape == GlassShape.sheet
+        ? Border(top: side)
+        : Border.fromBorderSide(side);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +115,7 @@ class GlassSurface extends StatelessWidget {
         decoration: BoxDecoration(
           color: AGQColors.surface3,
           borderRadius: r,
-          border: hairline ? Border.all(color: AGQColors.hairline) : null,
+          border: _border(AGQColors.hairline),
         ),
         child: content,
       );
@@ -104,9 +130,12 @@ class GlassSurface extends StatelessWidget {
         borderRadius: r,
         // On the tint tier there is no blur to darken through, so a touch
         // of surface colour keeps text legible over a bright photograph.
-        color: level == GlassLevel.tint
-            ? AGQColors.surface2.withValues(alpha: 0.55)
-            : AGQColors.surface2.withValues(alpha: 0.28),
+        color: AGQColors.surface2.withValues(
+          alpha: ((level == GlassLevel.tint ? 0.55 : 0.28) + shade).clamp(
+            0.0,
+            1.0,
+          ),
+        ),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -130,9 +159,7 @@ class GlassSurface extends StatelessWidget {
               AGQColors.bg.withValues(alpha: 0.24),
             ],
           ),
-          border: hairline
-              ? Border.all(color: AGQColors.fg.withValues(alpha: 0.12))
-              : null,
+          border: _border(AGQColors.fg.withValues(alpha: 0.12)),
         ),
         child: content,
       ),
@@ -159,19 +186,33 @@ class GlassSurface extends StatelessWidget {
   }
 }
 
-enum GlassShape { rounded, pill, circle }
+enum GlassShape {
+  rounded,
+  pill,
+  circle,
+
+  /// A bottom sheet: top corners only, rim on the top edge only.
+  sheet,
+}
 
 enum GlassLevel { blur, tint, flat }
 
-/// A round glass plate for a single glyph — the Home header actions, a
-/// search button. 44 dp by default (the touch-target floor).
+/// A round glass plate for a single glyph — the Home header actions, the
+/// Gallery search. 48 dp by default (the touch floor, 06 §12); a smaller
+/// [size] still answers to a 48 dp thumb because the press response is the
+/// app's own [PressableScale], which owns the floor.
+///
+/// A change of [icon] cross-fades (06 §12 — icon state changes cross-fade,
+/// never hard-swap), clamped to the fade budget under reduce-motion.
 class GlassGlyph extends StatelessWidget {
   const GlassGlyph({
     super.key,
     required this.icon,
     required this.semanticLabel,
     required this.onTap,
-    this.size = 44,
+    this.size = AGQSpacing.tapTarget,
+    this.iconSize = 20,
+    this.iconColor,
     this.badge,
   });
 
@@ -179,51 +220,60 @@ class GlassGlyph extends StatelessWidget {
   final String semanticLabel;
   final VoidCallback onTap;
   final double size;
+  final double iconSize;
+
+  /// Defaults to [AGQColors.fg]. A locked destination dims the glyph, never
+  /// the plate — the glass is the same everywhere.
+  final Color? iconColor;
 
   /// A small filled dot at the top-end — an unread count's presence, never
-  /// its number.
+  /// its number (FR-243).
   final bool? badge;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: GlassSurface(
-                  shape: GlassShape.circle,
-                  sigma: 12,
-                  tint: 0.10,
-                  child: Center(
-                    child: Icon(icon, size: 20, color: AGQColors.fg),
-                  ),
-                ),
-              ),
-              if (badge == true)
-                PositionedDirectional(
-                  top: 2,
-                  end: 2,
-                  child: Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: AGQColors.red500,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AGQColors.bg, width: 1.5),
+    final motion = MotionScope.of(context);
+    return PressableScale(
+      semanticLabel: semanticLabel,
+      onTap: onTap,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: GlassSurface(
+                shape: GlassShape.circle,
+                sigma: 12,
+                tint: 0.10,
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: motion.fade(AGQDur.quick),
+                    child: Icon(
+                      icon,
+                      key: ValueKey(icon),
+                      size: iconSize,
+                      color: iconColor ?? AGQColors.fg,
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+            ),
+            if (badge == true)
+              PositionedDirectional(
+                top: AGQSpacing.md,
+                end: AGQSpacing.md,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AGQColors.red400,
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

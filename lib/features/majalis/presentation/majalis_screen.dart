@@ -6,6 +6,7 @@ import '../../../core/motion/motion_scope.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/glass.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/agq_tokens.dart';
 import '../../../theme/tokens/colors.dart';
@@ -88,11 +89,36 @@ class _MajalisScreenState extends ConsumerState<MajalisScreen> {
       controller: _scroll,
       key: const PageStorageKey('majalis'),
       slivers: [
+        // The segmented control straddles the band's lower edge — half
+        // over the photograph, half over the page — so its glass has
+        // something to refract, and the parallax carries the picture
+        // under it as the member scrolls. Bottom-anchored: at 200 % text
+        // scale a taller control grows up into the band, never down into
+        // the list.
         SliverToBoxAdapter(
-          child: EventsHeader(
-            scroll: _scroll,
-            title: l10n.eventsTitle,
-            subtitle: l10n.eventsSubtitle,
+          child: Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  EventsHeader(
+                    scroll: _scroll,
+                    title: l10n.eventsTitle,
+                    subtitle: l10n.eventsSubtitle,
+                  ),
+                  const SizedBox(height: EventsSegmentedControl.height / 2),
+                ],
+              ),
+              PositionedDirectional(
+                start: AGQSpacing.gutter,
+                end: AGQSpacing.gutter,
+                bottom: 0,
+                child: EventsSegmentedControl(
+                  past: _past,
+                  onSelect: (past) => setState(() => _past = past),
+                ),
+              ),
+            ],
           ),
         ),
         SliverPadding(
@@ -101,10 +127,6 @@ class _MajalisScreenState extends ConsumerState<MajalisScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                EventsSegmentedControl(
-                  past: _past,
-                  onSelect: (past) => setState(() => _past = past),
-                ),
                 if (feed?.fromCache ?? false) ...[
                   const SizedBox(height: AGQSpacing.lg),
                   _Notice(message: l10n.offlineNotice),
@@ -303,15 +325,22 @@ class EventsHeader extends StatelessWidget {
               ),
             ),
           ),
-          // The foot of the band dissolves into the page so the segmented
-          // control below sits on clean ground, never on a seam.
+          // The foot of the band dissolves into the page so it lands
+          // without a seam — solid only at the very edge, so the strip the
+          // segmented control straddles keeps ~40 % of the photograph for
+          // its glass to refract.
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.bottomCenter,
                   end: const Alignment(0, 0.3),
-                  colors: [AGQColors.bg, AGQColors.transparent],
+                  stops: const [0.0, 0.12, 1.0],
+                  colors: [
+                    AGQColors.bg,
+                    AGQColors.bg.withValues(alpha: 0.6),
+                    AGQColors.transparent,
+                  ],
                 ),
               ),
             ),
@@ -449,10 +478,12 @@ class _HeroTitle extends StatelessWidget {
 
 // ── segmented control ───────────────────────────────────────────────────────
 
-/// Upcoming · Past as one full-width pill: a dark track with a hairline, and
-/// a crimson pill that SLIDES between the two halves — `AGQDur.standard` on
-/// the signature curve, no overshoot (the restraint rule). Not a Material
-/// `SegmentedButton`: its fixed height clips Naskh (ADR-0010).
+/// Upcoming · Past as one full-width pill: a glass track (sigma 10, tint
+/// 0.08) over the band's lower edge, and a crimson pill that SLIDES between
+/// the two halves — `AGQDur.standard` on the signature curve, no overshoot
+/// (the restraint rule). The state is carried by the fill, never by the
+/// glass. Not a Material `SegmentedButton`: its fixed height clips Naskh
+/// (ADR-0010).
 class EventsSegmentedControl extends StatelessWidget {
   const EventsSegmentedControl({
     super.key,
@@ -469,14 +500,13 @@ class EventsSegmentedControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final motion = MotionScope.of(context);
-    return Container(
-      constraints: const BoxConstraints(minHeight: height),
+    // Each half carries the [height] floor itself (see `_Segment`), so the
+    // track needs no minimum of its own.
+    return GlassSurface(
+      shape: GlassShape.pill,
+      sigma: 10,
+      tint: 0.08,
       padding: const EdgeInsetsDirectional.all(AGQSpacing.xs),
-      decoration: BoxDecoration(
-        color: AGQColors.surface2,
-        borderRadius: BorderRadius.circular(AGQRadii.pill),
-        border: Border.all(color: AGQColors.hairline),
-      ),
       child: Stack(
         children: [
           Positioned.fill(

@@ -7,6 +7,7 @@ import '../../../core/widgets/agq_button.dart';
 import '../../../core/widgets/agq_field.dart';
 import '../../../core/widgets/backdrops.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/glass_sheet.dart';
 import '../../../core/widgets/sanad_frame.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
@@ -678,7 +679,7 @@ class _QuietAction extends StatelessWidget {
 /// Returns true when the session actually ended.
 Future<bool> confirmSignOut(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context);
-  final go = await showModalBottomSheet<bool>(
+  final go = await showGlassSheet<bool>(
     context: context,
     builder: (sheet) => SafeArea(
       child: Padding(

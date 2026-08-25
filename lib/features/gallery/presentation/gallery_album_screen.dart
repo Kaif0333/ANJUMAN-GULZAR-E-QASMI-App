@@ -9,6 +9,7 @@ import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/agq_button.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/glass.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/curves.dart';
@@ -566,16 +567,31 @@ class _ViewerChrome extends StatelessWidget {
             start: 0,
             end: 0,
             bottom: 0,
-            child: SafeArea(
-              child: Container(
-                width: double.infinity,
-                padding: AGQInsets.cardCompact,
-                color: AGQColors.navScrimFlat,
-                child: ScriptBody(
-                  text: text,
-                  latinStyle: AGQTypography.bodySm,
-                  color: AGQColors.fgSecondary,
-                  align: TextAlign.start,
+            // The caption strip is glass over the photograph itself — the
+            // one place a heavier white tint is right, because the backdrop
+            // is a bright picture rather than the app's black. The dark
+            // under-plate (`shade`) keeps the caption legible over a pale
+            // sky; the safe area sits INSIDE the glass so the plate runs to
+            // the screen's edge.
+            child: GlassSurface(
+              radius: 0,
+              sigma: 10,
+              tint: 0.12,
+              shade: 0.35,
+              hairline: false,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: AGQInsets.cardCompact,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ScriptBody(
+                      text: text,
+                      latinStyle: AGQTypography.bodySm,
+                      color: AGQColors.fgSecondary,
+                      align: TextAlign.start,
+                    ),
+                  ),
                 ),
               ),
             ),
