@@ -189,7 +189,9 @@ class _GalleryContent extends ConsumerWidget {
     // photoCount, NOT itemCount: a video-only album (one is created per
     // YouTube link) has itemCount 1 and no photographs, so filtering on
     // itemCount drew a Gallery card that opened to "no photographs yet".
-    final visible = state.items.where((a) => a.photoCount > 0).toList();
+    final visible = state.items
+        .where((a) => a.photoCount > 0 || a.documentCount > 0)
+        .toList();
 
     if (visible.isEmpty) {
       return _GalleryFrame(

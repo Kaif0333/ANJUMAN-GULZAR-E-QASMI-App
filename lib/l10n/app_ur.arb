@@ -628,5 +628,5 @@
   "adminGalleryErrName": "دستاویز کو زیادہ سے زیادہ 160 حروف کا نام دیں۔",
   "adminGalleryDeleteDocumentExplains": "دستاویز کو البم اور اسٹوریج سے ہٹا دیتا ہے۔ اراکین کی رسائی فوراً ختم ہو جاتی ہے۔",
   "adminGalleryDeleteDocumentAction": "یہ دستاویز حذف کریں",
-  "adminGalleryHiddenNoPhotos": "شائع شدہ، مگر کم از کم ایک تصویر آنے تک اراکین سے پوشیدہ۔ صرف دستاویزات سے البم نظر نہیں آتا۔"
+  "adminGalleryHiddenNoPhotos": "شائع ہو چکا ہے، مگر جب تک اس میں کم از کم ایک تصویر یا دستاویز نہ ہو، ارکان کو نظر نہیں آئے گا۔"
 }

@@ -150,6 +150,7 @@ class GalleryRepository {
       coverUrl: d['coverUrl'] is String ? d['coverUrl'] as String : '',
       itemCount: _intOf(d['itemCount'], 0),
       photoCount: _intOf(d['photoCount'], 0),
+      documentCount: _intOf(d['documentCount'], 0),
       eventId: d['eventId'] is String ? d['eventId'] as String : null,
       status: GalleryStatus.fromKey(d['status'] as String?),
       createdAt: _dateOf(d['createdAt']),
@@ -199,6 +200,7 @@ class GalleryRepository {
       // every later change is an increment inside the item's own batch.
       payload['itemCount'] = 0;
       payload['photoCount'] = 0;
+      payload['documentCount'] = 0;
       payload['createdAt'] = FieldValue.serverTimestamp();
       final ref = _albums.doc();
       await _run(ref.set(payload));
@@ -398,6 +400,7 @@ class GalleryRepository {
         })
         ..update(_albums.doc(albumId), <String, Object?>{
           'itemCount': FieldValue.increment(1),
+          'documentCount': FieldValue.increment(1),
           'updatedAt': FieldValue.serverTimestamp(),
           'updatedBy': uid,
         });
@@ -469,7 +472,11 @@ class GalleryRepository {
       'updatedAt': FieldValue.serverTimestamp(),
       'updatedBy': uid,
     };
-    if (!item.isDocument) {
+    if (item.isDocument) {
+      album['documentCount'] = knownItemCount > 0
+          ? FieldValue.increment(-1)
+          : 0;
+    } else {
       album['photoCount'] = knownItemCount > 0 ? FieldValue.increment(-1) : 0;
     }
     // A cover pointing at a deleted photograph would paint the broken tile on

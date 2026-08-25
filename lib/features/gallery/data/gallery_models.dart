@@ -73,6 +73,7 @@ class GalleryAlbum {
     this.coverUrl = '',
     this.itemCount = 0,
     this.photoCount = 0,
+    this.documentCount = 0,
     this.eventId,
     this.status = GalleryStatus.draft,
     this.createdAt,
@@ -107,6 +108,10 @@ class GalleryAlbum {
   /// same batch as [itemCount].
   final int photoCount;
 
+  /// `type == 'document'` items (ADR-0021 D4). Same writer and same batch as
+  /// [itemCount]; absent on albums written before it existed, read as 0.
+  final int documentCount;
+
   /// Optional link to `events/{id}`. Not authored yet; carried through
   /// untouched on edit so a future editor can set it without this file
   /// silently dropping it.
@@ -117,23 +122,21 @@ class GalleryAlbum {
 
   bool get isNew => id == null;
 
-  /// Items that are not photographs — documents, or a video filed into this
-  /// album. The album document carries no per-kind count beyond [photoCount]
-  /// (the rules' `hasOnly` fixes its shape), so this is the only number the
-  /// member list can show beside the photographs: "2 files".
-  int get otherCount => itemCount > photoCount ? itemCount - photoCount : 0;
+  /// Documents in this album — the number the member list shows beside the
+  /// photographs ("2 files").
+  int get otherCount => documentCount;
 
-  /// **FR-180** — an album with no photographs is hidden from members. An
+  /// **FR-180** — an album with nothing a member can open is hidden. An
   /// album is created before its items are uploaded, so a freshly published
   /// empty album would otherwise be an empty room with a door.
   ///
-  /// Still `photoCount`, not `itemCount`, after ADR-0021 D4: the album
-  /// document cannot tell a document from a video link, and a video-only
-  /// album (one per published YouTube link) must stay off the Gallery. A
-  /// document therefore reaches members inside an album that also holds a
-  /// photograph; the editor says so where it matters.
+  /// Photographs OR documents count (ADR-0021 D4): a committee circulating a
+  /// majlis programme as a PDF gets an album members can see. A video-only
+  /// album (one per published YouTube link) still stays off the Gallery —
+  /// it lives on the Videos screen — because neither count moves for it.
   bool get visibleToMembers =>
-      status == GalleryStatus.published && photoCount > 0;
+      status == GalleryStatus.published &&
+      (photoCount > 0 || documentCount > 0);
 
   Set<GalleryProblem> validate() {
     final problems = <GalleryProblem>{};

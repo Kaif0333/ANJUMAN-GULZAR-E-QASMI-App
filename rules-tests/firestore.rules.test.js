@@ -346,6 +346,17 @@ describe('admin content writes use the payloads the editors send', () => {
     );
   });
 
+  // ADR-0021 D4 — documentCount, so a programme PDF alone makes an album
+  // visible; bounded by itemCount together with photoCount.
+  it('documentCount is accepted when bounded, refused when it exceeds the items', async () => {
+    await assertSucceeds(
+      setDoc(asAdmin('gallery_albums/dc1'), { ...videoAlbum(), itemCount: 1, photoCount: 0, documentCount: 1 }),
+    );
+    await assertFails(
+      setDoc(asAdmin('gallery_albums/dc2'), { ...videoAlbum(), itemCount: 1, photoCount: 1, documentCount: 1 }),
+    );
+  });
+
   it('an approved member still cannot write any of it', () =>
     assertFails(setDoc(doc(approvedByClaim(), 'gallery_albums/x'), videoAlbum())));
 });

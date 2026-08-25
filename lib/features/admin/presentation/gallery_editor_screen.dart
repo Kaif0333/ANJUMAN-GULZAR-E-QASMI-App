@@ -219,7 +219,9 @@ class _AlbumRow extends StatelessWidget {
                 // PHOTOGRAPH is invisible to members — documents alone do
                 // not show it — and an admin who does not know that reports
                 // it as a bug.
-                if (published && album.photoCount == 0) ...[
+                if (published &&
+                    album.photoCount == 0 &&
+                    album.documentCount == 0) ...[
                   const SizedBox(height: AGQSpacing.xs),
                   ScriptBody(
                     text: album.itemCount == 0
@@ -437,6 +439,7 @@ class _AlbumEditScreenState extends ConsumerState<AlbumEditScreen> {
           coverUrl: _album.coverUrl,
           itemCount: _album.itemCount,
           photoCount: _album.photoCount,
+          documentCount: _album.documentCount,
           eventId: _album.eventId,
           status: _album.status,
           createdAt: _album.createdAt,
@@ -840,6 +843,9 @@ class _AlbumEditScreenState extends ConsumerState<AlbumEditScreen> {
     final photoCount =
         stored?.photoCount ??
         existing.where((i) => i.kind == GalleryItemKind.photo).length;
+    final documentCount =
+        stored?.documentCount ??
+        existing.where((i) => i.kind == GalleryItemKind.document).length;
     final coverUrl = stored?.coverUrl ?? _album.coverUrl;
 
     return PopScope(
@@ -1039,7 +1045,7 @@ class _AlbumEditScreenState extends ConsumerState<AlbumEditScreen> {
             const SizedBox(height: AGQSpacing.lg),
 
             if (!published) ...[
-              if (photoCount == 0) ...[
+              if (photoCount == 0 && documentCount == 0) ...[
                 AdminNotice(
                   icon: Icons.visibility_off_outlined,
                   message: l10n.adminPublishEmptyAlbum,

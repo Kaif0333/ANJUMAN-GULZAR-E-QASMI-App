@@ -144,8 +144,8 @@ service cloud.firestore {
       allow create, update: if t3()
         && d().keys().hasAll(['title','itemCount','photoCount','status','searchTokens',
              'missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
-        && d().keys().hasOnly(['title','coverUrl','itemCount','photoCount','eventId','status',
-             'searchTokens','missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
+        && d().keys().hasOnly(['title','coverUrl','itemCount','photoCount','documentCount','eventId',
+             'status','searchTokens','missingLocales','createdAt','updatedAt','updatedBy','schemaVersion'])
         && i18n(d().title, 120) && opt(d().coverUrl, 800)
         && d().itemCount is int && d().itemCount >= 0
         // photoCount counts ONLY type == 'photo' items. The Gallery grid
@@ -155,6 +155,11 @@ service cloud.firestore {
         // it counts youtube and link items too, which is exactly the bug.
         && d().photoCount is int && d().photoCount >= 0
         && d().photoCount <= d().itemCount
+        // documentCount (ADR-0021 D4) counts `type == 'document'` items, so the
+        // member Gallery can show an album that holds a programme PDF and no
+        // photograph. Optional: albums written before it existed stay valid.
+        && (!has('documentCount') || (d().documentCount is int && d().documentCount >= 0
+             && d().documentCount + d().photoCount <= d().itemCount))
         && (!has('eventId') || str(d().eventId, 64))
         && d().status in ['draft','published'] && toks(d().searchTokens)
         && d().missingLocales is list && d().createdAt is timestamp

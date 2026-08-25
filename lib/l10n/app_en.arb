@@ -2626,7 +2626,7 @@
   "@adminGalleryDeleteDocumentAction": {
     "description": "Hold-to-confirm label that deletes one document."
   },
-  "adminGalleryHiddenNoPhotos": "Published, but hidden from members until it holds at least one photograph. Documents alone do not make an album visible.",
+  "adminGalleryHiddenNoPhotos": "Published, but hidden from members until it holds at least one photograph or document.",
   "@adminGalleryHiddenNoPhotos": {
     "description": "Under a published album in the admin list whose photoCount is 0 (FR-180 after ADR-0021 D4)."
   }

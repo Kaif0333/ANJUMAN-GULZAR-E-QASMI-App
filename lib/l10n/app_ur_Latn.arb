@@ -628,5 +628,5 @@
   "adminGalleryErrName": "Dastawez ko zyada se zyada 160 huroof ka naam dein.",
   "adminGalleryDeleteDocumentExplains": "Dastawez ko album aur storage se hata deta hai. Arkaan ki rasai foran khatam ho jati hai.",
   "adminGalleryDeleteDocumentAction": "Yeh dastawez hazf karein",
-  "adminGalleryHiddenNoPhotos": "Shaya shuda, magar kam az kam ek tasveer aane tak arkaan se posheeda. Sirf dastawezaat se album nazar nahin aata."
+  "adminGalleryHiddenNoPhotos": "Shaya ho chuka hai, magar jab tak is mein kam az kam ek tasveer ya dastavez na ho, arkaan ko nazar nahin aayega."
 }
