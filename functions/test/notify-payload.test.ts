@@ -57,11 +57,14 @@ describe('buildPushMessage', () => {
     }
   });
 
-  it('addresses the FR-043 channel and never raises the priority', () => {
+  it('addresses the FR-043 channel at high DELIVERY priority', () => {
     const message = buildPushMessage(ANNOUNCEMENT, 'en', ['tok-1']);
 
     expect(message?.android?.notification?.channelId).toBe('announcements');
-    expect(message?.android?.priority).toBe('normal');
+    // FCM delivery priority: high wakes a Doze'd phone so the banner lands
+    // when the committee publishes. It cannot bypass channel settings; FR-311
+    // is about the announcement's own priority field, which is never mapped.
+    expect(message?.android?.priority).toBe('high');
     // Collapse key per entry: a redelivered trigger replaces its own banner.
     expect(message?.android?.notification?.tag).toBe('announcement:An1');
 

@@ -93,18 +93,23 @@ describe('deleteAccount', () => {
     });
   });
 
-  it('deletes only the caller, even when an admin names somebody else', async () => {
+  it('refuses an administrator, and never touches the account they name', async () => {
     const admin = await seedMember({ approved: true, admin: true });
     const victim = await seedMember({ approved: true });
     await seedMemberData(victim.uid);
 
     // The callable takes no target uid, by design: deletion is the member's
-    // own action and an admin can never perform it for somebody else.
-    await callAsAdmin(fns.deleteAccount, admin.uid, { uid: victim.uid });
+    // own action and an admin can never perform it for somebody else. And an
+    // administrator is demoted first (setAdminRole keeps the two-admin
+    // floor), never deleted in place — otherwise the last admin can leave
+    // and the first-admin door quietly reopens (2026-08-23 review).
+    await expect(
+      callAsAdmin(fns.deleteAccount, admin.uid, { uid: victim.uid }),
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
 
     expect((await db.doc(`users/${victim.uid}`).get()).exists).toBe(true);
     expect((await adminAuth.getUser(victim.uid)).uid).toBe(victim.uid);
-    expect((await db.doc(`users/${admin.uid}`).get()).exists).toBe(false);
+    expect((await db.doc(`users/${admin.uid}`).get()).exists).toBe(true);
   });
 
   it('succeeds for an account that never completed registration', async () => {

@@ -341,8 +341,8 @@ describe('publishNotification', () => {
       refId: 'An1',
       route: '/announcements/An1',
     });
-    // FR-311 — priority never bypasses a member preference.
-    expect(sent[0].android?.priority).toBe('normal');
+    // High DELIVERY priority (Doze); channel settings still govern display.
+    expect(sent[0].android?.priority).toBe('high');
   });
 
   it('consumes notifyOnPublish so a re-publish cannot re-notify', async () => {
