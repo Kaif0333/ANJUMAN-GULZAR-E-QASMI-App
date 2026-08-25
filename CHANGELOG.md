@@ -45,6 +45,48 @@ Each released version gets its own `## [x.y.z] — YYYY-MM-DD` section, newest f
 
 ## [Unreleased]
 
+### Fixed (2026-08-23) — announcements now reach phones (ADR-0021 D1, D2, D5)
+
+- **`functions/src/notify.ts`** — `onAnnouncementPublished` and `onEventPublished` are
+  `onDocumentWritten` triggers, no longer `onDocumentUpdated`. The editors' one-tap Publish creates a
+  NEW entry with `status: 'published'` in a single `add()`, and an update trigger never fires for a
+  create — so no notification ever left the server for an announcement published that way.
+  `isPublishTransition` now treats "created already published" as the transition; `archived →
+  published` and `cancelled → published` still never notify (FR-301). The wire message is built by a
+  pure `buildPushMessage` (notification block + FR-044 data block + FR-043 channel), covered by the new
+  emulator-free `functions/test/notify-payload.test.ts`. **Must be redeployed.**
+- **Android display chain** — the manifest carried no FCM defaults and nothing created the
+  channels the server addresses, so a push would have landed on FCM's "Miscellaneous" fallback
+  with the launcher icon drawn as a white square (the SDK refuses adaptive icons — verified against
+  firebase-messaging 25.1.1 bytecode, docs/16 §H). Added `@drawable/ic_notification` (the Alam as
+  an alpha-only silhouette, all five densities), `@color/notification_accent`, the three
+  `default_notification_*` meta-data entries, `NotificationChannels.kt` (creates `majlis_reminders`,
+  `announcements`, `application_updates` at IMPORTANCE_DEFAULT on every launch, names in
+  `values/strings.xml` + `values-ur/`), and a `MethodChannel` in `MainActivity.kt` that opens the
+  app's system notification page. **Kotlin not compile-verified in this session** (no Gradle build
+  was run); verify on the next `flutter build`.
+- **Foreground messages** — neither platform draws a notification while the app is open. `PushHost`
+  now draws a quiet in-app notice (server title/body, tap opens via `pendingPushIntentProvider`,
+  swipe up or six seconds dismisses). No new dependency.
+
+### Changed (2026-08-23)
+
+- **Notification permission (D5)** — the custom pre-permission sheet is retired;
+  `lib/core/notifications/push_permission_sheet.dart` is a no-op shim until the shell's two call sites
+  are removed. `PushHost` asks with the SYSTEM dialog once per install, one route transition after the
+  first transition into a signed-in tier, guarded by the `askedNotificationPermission` pref. Never
+  re-asked. Settings gains a single "Notifications" row (state + system page; FR-072).
+- **Announcements editor (D3)** — Publish is the primary one-tap action, "Save as draft" secondary,
+  "Notify members" on by default and disabled once published. Toast says whether members are being
+  notified.
+- **Committee editor (D1, D2)** — name, designation, one optional phone. WhatsApp and Order fields
+  removed; `sortOrder` assigned by the repository (`now.millisecondsSinceEpoch` on create, kept on
+  edit); `whatsappE164` never written and deleted on the next edit.
+- **Committee roster (member-facing)** — now reads the published `committee` collection through a
+  new `lib/features/committee/data/committee_repository.dart` (was an empty placeholder with no-op
+  buttons). One `tel:` call button when a number was published; no WhatsApp affordance.
+- ARB: 18 keys appended (`push*`, `adminAnnouncement*`, `adminCommittee*`), all three locales.
+
 Work completed on **Day 0 (2026-08-10)** — see [`docs/08-ROADMAP.md`](docs/08-ROADMAP.md) for where
 this sits in the plan. **No release has been made. No build has been uploaded to any store track.**
 

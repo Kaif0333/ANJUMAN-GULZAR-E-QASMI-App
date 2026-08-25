@@ -14,11 +14,16 @@ import '../data/localized_draft.dart';
 import 'admin_widgets.dart';
 import 'editor_kit.dart';
 
-/// `ADN` — the announcements editor (`02-SPECIFICATION.md` §6.6).
+/// `ADN` — the announcements editor (`02-SPECIFICATION.md` §6.6, as amended
+/// by ADR-0021 D3).
 ///
 /// An announcement is the one piece of content that reaches every member at
 /// once, so the two consequential controls — publish and notify — are the
-/// most explicit things on the screen.
+/// most explicit things on the screen. **Publish** is the primary action and
+/// **Notify members** is on by default: a new entry published in one tap is
+/// created already published, and `onAnnouncementPublished` (a write
+/// trigger, not an update trigger) fans it out to every approved member's
+/// phone.
 class AnnouncementsEditorScreen extends ConsumerWidget {
   const AnnouncementsEditorScreen({super.key});
 
@@ -219,12 +224,27 @@ class _AnnouncementEditScreenState
       editorMessage(context, l10n.adminBackendUnavailable, failed: true);
       return;
     }
+    // What the admin is told afterwards depends on what just happened: a
+    // first publish with the switch on has put a notification in flight, and
+    // the message should say so rather than a bare "Saved".
+    final wentLive =
+        becomes == AnnouncementStatus.published &&
+        previous != AnnouncementStatus.published;
+    final notifying = wentLive && _draft.notifyOnPublish;
+
     setState(() => _busy = true);
     try {
       await repo.saveAnnouncement(_draft);
       if (!mounted) return;
       _dirty = false;
-      editorMessage(context, l10n.adminSaved);
+      editorMessage(
+        context,
+        notifying
+            ? l10n.adminAnnouncementPublishedNotifying
+            : wentLive
+            ? l10n.adminAnnouncementPublishedQuietly
+            : l10n.adminSaved,
+      );
       Navigator.of(context).pop();
     } on AdminFailure catch (failure) {
       if (!mounted) return;
@@ -330,15 +350,17 @@ class _AnnouncementEditScreenState
             ),
           ),
 
+          // ON by default (`04 §7.3`): the point of an announcement is that
+          // phones ring. The switch is the visible way to publish quietly.
           EditorField(
-            label: l10n.adminNotifyLabel,
+            label: l10n.adminAnnouncementNotifyMembers,
             helper: _draft.notifyOnPublish
                 ? l10n.adminNotifyOnExplains
                 : l10n.adminNotifyOffExplains,
             child: EditorSwitchRow(
-              label: l10n.adminNotifyLabel,
+              label: l10n.adminAnnouncementNotifyMembers,
               value: _draft.notifyOnPublish,
-              enabled: !_busy,
+              enabled: !_busy && !published,
               onChanged: (value) => setState(() {
                 _draft.notifyOnPublish = value;
                 _touch();
@@ -351,37 +373,45 @@ class _AnnouncementEditScreenState
           // the same moment is caught too. The rule is stated here rather than
           // only after a refusal: an admin should know the limit before they
           // publish, not learn it from a notification that never arrived.
-          if (_draft.notifyOnPublish) ...[
+          if (_draft.notifyOnPublish && !published) ...[
             const SizedBox(height: AGQSpacing.md),
             AdminNotice(
               icon: Icons.schedule_outlined,
               message: l10n.adminNotifyMuharramCaveat,
             ),
+            const SizedBox(height: AGQSpacing.md),
           ],
 
-          EditorGate(
-            enabled: !locked,
-            child: AgqButton.primary(
-              label: published ? l10n.adminSaveChanges : l10n.adminSaveDraft,
-              onTap: _save,
-            ),
-          ),
-          const SizedBox(height: AGQSpacing.xl),
-
-          if (!published) ...[
-            AdminNotice(
-              icon: Icons.campaign_outlined,
-              message: l10n.adminPublishExplains,
+          // ADR-0021 D3 — Publish is the primary action, one tap. "Save as
+          // draft" is the quiet alternative. A published entry's primary
+          // action is simply to save the edit; editing never re-notifies
+          // (FR-301).
+          if (published)
+            EditorGate(
+              enabled: !locked,
+              child: AgqButton.primary(
+                label: l10n.adminSaveChanges,
+                onTap: _save,
+              ),
+            )
+          else ...[
+            EditorGate(
+              enabled: !locked,
+              child: AgqButton.primary(
+                label: l10n.adminAnnouncementPublish,
+                onTap: () => _save(becomes: AnnouncementStatus.published),
+              ),
             ),
             const SizedBox(height: AGQSpacing.md),
-            AdminHoldToConfirm(
-              label: l10n.adminPublishAction,
-              primary: true,
+            EditorGate(
               enabled: !locked,
-              onConfirmed: () => _save(becomes: AnnouncementStatus.published),
+              child: AgqButton.secondary(
+                label: l10n.adminSaveDraft,
+                onTap: () => _save(becomes: AnnouncementStatus.draft),
+              ),
             ),
-            const SizedBox(height: AGQSpacing.xl),
           ],
+          const SizedBox(height: AGQSpacing.xl),
 
           if (published) ...[
             AdminNotice(

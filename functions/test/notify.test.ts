@@ -181,13 +181,32 @@ describe('pickLocale', () => {
 // ── the publish transition ──────────────────────────────────────────────────
 
 describe('isPublishTransition', () => {
-  it('is only draft to published (FR-301)', () => {
+  it('is draft to published (FR-301)', () => {
     expect(isPublishTransition({ status: 'draft' }, { status: 'published' })).toBe(true);
+  });
+
+  it('counts an entry CREATED already published (ADR-0021 D3)', () => {
+    // The one-tap Publish path: a new announcement is `add()`ed with
+    // `status: 'published'`, so there is no `before` at all. This was the
+    // missing link in the first device round — `onDocumentUpdated` never
+    // fires for a create, and nobody's phone rang.
+    expect(isPublishTransition(undefined, { status: 'published' })).toBe(true);
+  });
+
+  it('ignores a draft that is created as a draft', () => {
+    expect(isPublishTransition(undefined, { status: 'draft' })).toBe(false);
+  });
+
+  it('ignores a delete', () => {
+    expect(isPublishTransition({ status: 'published' }, undefined)).toBe(false);
   });
 
   it('never re-notifies a re-publish or an edit', () => {
     expect(
       isPublishTransition({ status: 'published' }, { status: 'published' }),
+    ).toBe(false);
+    expect(
+      isPublishTransition({ status: 'archived' }, { status: 'published' }),
     ).toBe(false);
   });
 

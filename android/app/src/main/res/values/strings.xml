@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification channel names and descriptions (FR-043). These appear ONLY
+     in the Android system settings page for the app, so they follow the
+     DEVICE locale, not the in-app language choice — a member who set the
+     phone to Urdu reads the system page in Urdu (values-ur). `app_name` is
+     a per-flavor resValue in build.gradle.kts and is deliberately not here. -->
+<resources>
+    <string name="notification_channel_majlis">Majalis</string>
+    <string name="notification_channel_majlis_description">A majlis or programme the committee has announced.</string>
+    <string name="notification_channel_announcements">Announcements</string>
+    <string name="notification_channel_announcements_description">Notices from the Anjuman to all members.</string>
+    <string name="notification_channel_application">Membership updates</string>
+    <string name="notification_channel_application_description">The committee decision on your own application.</string>
+</resources>

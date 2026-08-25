@@ -282,10 +282,19 @@ class AdminContentRepository {
 
   // ── committee ────────────────────────────────────────────────────────────
 
-  Future<void> saveCommitteeMember(CommitteeDraft draft) async {
+  /// ADR-0021 D1/D2. `sortOrder` is assigned here, never typed: a new entry
+  /// takes the clock so it appends after everything already entered, and an
+  /// edit keeps the value it was loaded with. `whatsappE164` is never written
+  /// and is DELETED on edit, so a document from before D2 loses the number
+  /// the first time the committee touches it.
+  Future<void> saveCommitteeMember(
+    CommitteeDraft draft, {
+    DateTime? now,
+  }) async {
     final uid = _requireUid();
     _requireValid(draft.validate());
 
+    draft.sortOrder = committeeSortOrderFor(draft, now ?? DateTime.now());
     final payload = _committeePayload(draft, uid);
     if (draft.isNew) {
       await _run(_db.collection('committee').add(payload));
@@ -293,6 +302,11 @@ class AdminContentRepository {
       await _run(_db.collection('committee').doc(draft.id).update(payload));
     }
   }
+
+  /// ADR-0021 D1 — the order of entry. Pure, so the rule is testable: a new
+  /// entry takes the clock and appends; an edit keeps what it was loaded with.
+  static int committeeSortOrderFor(CommitteeDraft draft, DateTime now) =>
+      draft.isNew ? now.millisecondsSinceEpoch : draft.sortOrder;
 
   Future<void> deleteCommitteeMember(String id) async {
     _requireUid();
@@ -322,12 +336,10 @@ class AdminContentRepository {
     // report note against `04 §7.5`, whose own example document agrees with
     // the rules.
     _putOrDelete(payload, 'phoneE164', draft.phoneE164, isCreate: draft.isNew);
-    _putOrDelete(
-      payload,
-      'whatsappE164',
-      draft.whatsappE164,
-      isCreate: draft.isNew,
-    );
+    // ADR-0021 D2 — withdrawn. Never written; removed from an existing
+    // document on its next edit. The rules still list the key, so the delete
+    // is accepted and nothing else has to change.
+    _putOrDelete(payload, 'whatsappE164', null, isCreate: draft.isNew);
     return payload;
   }
 
@@ -340,9 +352,6 @@ class AdminContentRepository {
       name: LocalizedDraft.fromMap(d['name']),
       designation: LocalizedDraft.fromMap(d['designation']),
       phoneInput: d['phoneE164'] is String ? d['phoneE164'] as String : '',
-      whatsappInput: d['whatsappE164'] is String
-          ? d['whatsappE164'] as String
-          : '',
       photoUrl: d['photoUrl'] is String ? d['photoUrl'] as String : '',
       sortOrder: _intOf(d['sortOrder'], 1000),
       status: CommitteeStatus.fromKey(d['status'] as String?),

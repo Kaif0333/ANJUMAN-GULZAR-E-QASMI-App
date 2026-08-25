@@ -5,6 +5,8 @@ import '../../../core/env/flavor.dart';
 import '../../../core/l10n/bidi.dart';
 import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
+import '../../../core/notifications/push_controller.dart';
+import '../../../core/notifications/push_repository.dart';
 import '../../../core/widgets/backdrops.dart';
 import '../../../core/widgets/eyebrow.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -112,6 +114,12 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: AGQSpacing.section),
 
               if (signedIn) ...[
+                // ADR-0021 D5 / FR-072 — one row. The app asked once, with the
+                // system dialog; from here on this row shows the answer and
+                // opens the system page where it can be changed. It never
+                // re-asks, except while the platform has genuinely never been
+                // asked (a fresh iOS install, say), where the tap IS the ask.
+                const StaggerIn(index: 6, child: _NotificationsRow()),
                 StaggerIn(
                   index: 6,
                   child: _Section(title: l10n.settingsSectionPrivacy),
@@ -247,6 +255,59 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The notifications section: a heading and ONE row, rendered only where
+/// there is a messaging platform to report on (never on a desktop dev
+/// build). Lays out to nothing while the platform answer is still loading
+/// so the list never jumps.
+class _NotificationsRow extends ConsumerWidget {
+  const _NotificationsRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final permission = ref.watch(pushPermissionProvider).value;
+    if (permission == null || permission == PushPermission.unavailable) {
+      return const SizedBox.shrink();
+    }
+
+    final subtitle = switch (permission) {
+      PushPermission.granted ||
+      PushPermission.provisional => l10n.pushSettingsOn,
+      PushPermission.denied => l10n.pushSettingsOff,
+      PushPermission.notAsked => l10n.pushSettingsAsk,
+      PushPermission.unavailable => '',
+    };
+
+    Future<void> tap() async {
+      final controller = ref.read(pushPermissionProvider.notifier);
+      if (permission == PushPermission.notAsked && controller.canAsk) {
+        await controller.request();
+        return;
+      }
+      final opened = await controller.openSystemSettings();
+      if (opened || !context.mounted) return;
+      showPrivacyMessage(context, l10n.pushSettingsOpenFailed);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Section(title: l10n.pushSettingsSection),
+        const SizedBox(height: AGQSpacing.md),
+        _SettingsRow(
+          icon: permission.canReceive
+              ? Icons.notifications_active_outlined
+              : Icons.notifications_off_outlined,
+          label: l10n.pushSettingsRow,
+          subtitle: subtitle,
+          onTap: tap,
+        ),
+        const SizedBox(height: AGQSpacing.section),
+      ],
     );
   }
 }

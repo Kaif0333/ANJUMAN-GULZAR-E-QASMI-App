@@ -5,9 +5,10 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 
-    <!-- Android 13+ runtime notification permission. We request it at a moment of
-         value, never at first launch — after a refusal the system never re-prompts.
-         See docs/16-RESEARCH-FINDINGS.md §C (Permissions). -->
+    <!-- Android 13+ runtime notification permission. Asked ONCE, with the system
+         dialog, the first time a signed-in member reaches the shell (ADR-0021 D5);
+         after a refusal the system never re-prompts, so Settings deep-links to
+         the app's notification page instead. See docs/16-RESEARCH-FINDINGS.md §C. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <!-- DELIBERATELY ABSENT: READ_MEDIA_IMAGES / READ_MEDIA_VIDEO /
@@ -76,6 +77,29 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2"/>
+
+        <!-- FCM display defaults, read by the Firebase Messaging SDK when it draws
+             a `notification` message itself (app backgrounded or killed — no Dart
+             runs). Verified against firebase-messaging 25.1.1 bytecode
+             (CommonNotificationBuilder):
+               * icon — must be a plain alpha drawable. The SDK REFUSES an adaptive
+                 icon ("Adaptive icons cannot be used in notifications") and falls
+                 back to the launcher icon, which Android then draws as a white
+                 square. ic_notification is the Alam as a white silhouette.
+               * color — tints the icon and the app-name line.
+               * channel — used when a push names a channel the app never created;
+                 NotificationChannels.kt creates all three at every launch, so this
+                 is belt-and-braces, and it names a real channel, never FCM's
+                 "Miscellaneous" fallback. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification"/>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_accent"/>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="announcements"/>
     </application>
 
     <!-- Package visibility (Android 11+ / API 30+). Without these, canLaunchUrl

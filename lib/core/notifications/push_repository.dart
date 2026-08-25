@@ -4,10 +4,11 @@
 /// Firebase exists.
 ///
 /// Nothing here asks for permission by itself. `requestPermission()` is called
-/// exactly once, from the sheet the member chose to act on, because Android 13+
-/// never shows the runtime dialog again after a refusal (docs/16 §C) and the
-/// first launch is the worst possible moment to spend that single chance
-/// (docs/02 FR-041).
+/// exactly once, by [PushHost], the first time a signed-in member reaches the
+/// shell — the system dialog, and only the system dialog (ADR-0021 D5).
+/// Android 13+ never shows it again after a refusal (docs/16 §C), so the
+/// flag that records the ask lives in prefs and Settings opens the system
+/// page from then on.
 ///
 /// **No background isolate handler is registered, deliberately.** The server
 /// sends a `notification` payload, so Android and iOS display it from the
@@ -22,8 +23,18 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+// `services.dart` for the one platform channel this app has. Not routed
+// through `ui/ui.dart`: that barrel is the Material seam (ADR-0010), and this
+// file is already the app's messaging-platform seam.
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
+import 'package:url_launcher/url_launcher.dart';
 
 import 'push_intent.dart';
+
+/// `MainActivity.kt` — opens this app's page in the system notification
+/// settings. The one way back after a refusal on Android 13+.
+const String kPushPlatformChannel = 'org.anjumangulzareqasmi.app/notifications';
+const String kOpenNotificationSettings = 'openNotificationSettings';
 
 /// The build identity written to `users/{uid}/tokens/{token}.appVersion`,
 /// so a per-version push failure is diagnosable (docs/04 §3.2).
@@ -37,7 +48,16 @@ const String kAppVersion = '0.1.0+1';
 
 /// Prefs keys. `lastSeenAt` is written at most once per 24 h (FR-042) — never
 /// on every launch, which would be one write per member per app open.
+///
+/// Two flags record two different facts. [kPushAskedPref] says the OS dialog
+/// has been put to the member (so `notDetermined` afterwards reads as a
+/// refusal). [kPushFirstEntryAskedPref] says the ONE automatic ask of
+/// ADR-0021 D5 has been spent on this install, whether or not the OS ever
+/// answered. Kept separate so a tester who declined the old custom sheet —
+/// which set the first flag without ever reaching the OS — still gets the
+/// system dialog once, exactly like a fresh install.
 const String kPushAskedPref = 'pushPermissionAsked';
+const String kPushFirstEntryAskedPref = 'askedNotificationPermission';
 const String kPushTokenPref = 'pushRegisteredToken';
 const String kPushSeenAtPref = 'pushTokenLastSeenAtMs';
 
@@ -157,8 +177,9 @@ class PushRepository {
     }
   }
 
-  /// Shows the OS dialog. Call this ONCE, and only from a control the member
-  /// deliberately tapped.
+  /// Shows the OS dialog. Call this ONCE — [PushHost] does, on the member's
+  /// first entry to the shell (ADR-0021 D5); Settings may call it again only
+  /// while the platform still reports `notDetermined`.
   Future<PushPermission> requestPermission() async {
     final messaging = _messaging;
     if (messaging == null) return PushPermission.unavailable;
@@ -189,6 +210,27 @@ class PushRepository {
     AuthorizationStatus.notDetermined =>
       asked ? PushPermission.denied : PushPermission.notAsked,
   };
+
+  /// FR-072 — the system page where a refusal can be reversed. Android opens
+  /// the app's own notification settings through `MainActivity.kt`; iOS opens
+  /// the app's page in Settings. Returns false when the platform could not
+  /// open it, so the caller can say so instead of appearing to do nothing.
+  Future<bool> openSystemNotificationSettings() async {
+    if (!_platformSupportsPush) return false;
+    try {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        final result = await const MethodChannel(
+          kPushPlatformChannel,
+        ).invokeMethod<bool>(kOpenNotificationSettings);
+        return result ?? false;
+      }
+      return await launchUrl(Uri.parse('app-settings:'));
+    } on PlatformException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   // ── the token registry ────────────────────────────────────────────────────
 
@@ -312,20 +354,21 @@ class PushRepository {
     }
   }
 
-  /// Messages arriving while the app is in the foreground. Android does not
-  /// draw a system notification in this state and we do not draw one either —
-  /// the feed row is already written, the bell already carries its dot, and an
-  /// interruption over content the member is currently reading is exactly the
-  /// disrespect docs/14 §6.2 is written about.
-  Stream<PushIntent> get foregroundIntents {
-    if (_messaging == null) return const Stream<PushIntent>.empty();
+  /// Messages arriving while the app is in the FOREGROUND. Neither platform
+  /// draws a system notification in this state, so [PushHost] draws a quiet
+  /// in-app notice from this stream (ADR-0021 D5) — the feed row is already
+  /// written by the Function and the Home bell already carries its dot, but a
+  /// member looking at the app when the committee publishes should still see
+  /// that something arrived.
+  Stream<PushNotice> get foregroundNotices {
+    if (_messaging == null) return const Stream<PushNotice>.empty();
     try {
       return FirebaseMessaging.onMessage
-          .map(intentOf)
-          .where((i) => i != null)
-          .cast<PushIntent>();
+          .map(noticeOf)
+          .where((n) => n != null)
+          .cast<PushNotice>();
     } catch (_) {
-      return const Stream<PushIntent>.empty();
+      return const Stream<PushNotice>.empty();
     }
   }
 
@@ -338,6 +381,17 @@ class PushRepository {
       type: _string(data['type']),
       refId: _string(data['refId']),
       route: _string(data['route']),
+    );
+  }
+
+  /// A foreground message as a notice: the validated intent plus the
+  /// server-localised title and body from the `notification` block.
+  static PushNotice? noticeOf(RemoteMessage? message) {
+    if (message == null) return null;
+    return PushNotice.from(
+      intent: intentOf(message),
+      title: message.notification?.title,
+      body: message.notification?.body,
     );
   }
 

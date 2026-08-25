@@ -2430,5 +2430,77 @@
   "errBackendDown": "The Anjuman service is temporarily unavailable. This is not a problem with your account or your phone. Please try again later.",
   "@errBackendDown": {
     "description": "Shown when the backend refuses every request - a suspended project, an outage, or rules that deny everyone. It must NOT read as a problem with the member: on 2026-08-15 a backend outage was rendered as errAccessRevoked, which tells a member their membership was withdrawn."
+  },
+  "pushSettingsSection": "Notifications",
+  "@pushSettingsSection": {
+    "description": "Settings section heading above the single notifications row (ADR-0021 D5, FR-072)"
+  },
+  "pushSettingsRow": "Notifications on this phone",
+  "@pushSettingsRow": {
+    "description": "Label of the Settings row that reports the OS notification permission and opens the system page"
+  },
+  "pushSettingsOn": "On · Manage in your phone settings",
+  "@pushSettingsOn": {
+    "description": "Settings row subtitle when the OS permission is granted (or provisional on iOS)"
+  },
+  "pushSettingsOff": "Off · Open your phone settings to turn them on",
+  "@pushSettingsOff": {
+    "description": "Settings row subtitle after a refusal. Android never re-asks, so the row opens the system page"
+  },
+  "pushSettingsAsk": "Tap to allow notifications on this phone",
+  "@pushSettingsAsk": {
+    "description": "Settings row subtitle while the platform has genuinely never been asked; the tap shows the OS dialog"
+  },
+  "pushSettingsOpenFailed": "Your phone settings could not be opened. Look under Apps, then this app, then Notifications.",
+  "@pushSettingsOpenFailed": {
+    "description": "Toast when the system notification settings page could not be opened"
+  },
+  "pushNoticeSemantics": "New notification",
+  "@pushNoticeSemantics": {
+    "description": "Screen-reader label prefix for the in-app notice drawn when a push arrives while the app is open"
+  },
+  "pushNoticeOpenHint": "Double-tap to open. Swipe up to dismiss.",
+  "@pushNoticeOpenHint": {
+    "description": "Screen-reader hint on the in-app foreground notice"
+  },
+  "adminAnnouncementNotifyMembers": "Notify members",
+  "@adminAnnouncementNotifyMembers": {
+    "description": "Label of the notify-on-publish switch in the announcement editor. On by default (ADR-0021 D3)"
+  },
+  "adminAnnouncementPublish": "Publish",
+  "@adminAnnouncementPublish": {
+    "description": "Primary action of the announcement editor for a new or draft entry (ADR-0021 D3). One tap, no hold"
+  },
+  "adminAnnouncementPublishedNotifying": "Published. Members are being notified.",
+  "@adminAnnouncementPublishedNotifying": {
+    "description": "Toast after publishing an announcement with the notify switch on"
+  },
+  "adminAnnouncementPublishedQuietly": "Published quietly. No notification was sent.",
+  "@adminAnnouncementPublishedQuietly": {
+    "description": "Toast after publishing an announcement with the notify switch off"
+  },
+  "adminCommitteePublish": "Publish",
+  "@adminCommitteePublish": {
+    "description": "Primary action of the committee editor for a new or draft entry (ADR-0021 D3). One tap, no hold"
+  },
+  "adminCommitteePublished": "Published. Members can see this entry now.",
+  "@adminCommitteePublished": {
+    "description": "Toast after publishing a committee entry"
+  },
+  "adminCommitteePhoneHelper": "Optional. Members see a call button beside the name.",
+  "@adminCommitteePhoneHelper": {
+    "description": "Helper under the single phone field of the committee editor (ADR-0021 D2: one number, no WhatsApp)"
+  },
+  "adminCommitteeCall": "Call",
+  "@adminCommitteeCall": {
+    "description": "MEMBER-FACING: screen-reader label of the call button on a committee roster row (prefixed adminCommittee for key-namespace reasons only)"
+  },
+  "adminCommitteeCallFailed": "This phone could not place the call.",
+  "@adminCommitteeCallFailed": {
+    "description": "MEMBER-FACING: toast when the dialler could not be opened from the committee roster"
+  },
+  "adminCommitteeRosterLoadFailed": "The committee list could not be loaded.",
+  "@adminCommitteeRosterLoadFailed": {
+    "description": "MEMBER-FACING: error panel on the committee roster"
   }
 }
