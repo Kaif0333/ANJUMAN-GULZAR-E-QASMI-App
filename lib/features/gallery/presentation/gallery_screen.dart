@@ -6,10 +6,11 @@ import '../../../core/motion/pressable_scale.dart';
 import '../../../core/motion/stagger_in.dart';
 import '../../../core/widgets/agq_button.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/glass.dart';
+import '../../../core/widgets/glass_sheet.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/agq_tokens.dart';
 import '../../../theme/tokens/colors.dart';
-import '../../../theme/tokens/durations.dart';
 import '../../../theme/tokens/radii.dart';
 import '../../../theme/tokens/spacing.dart';
 import '../../../theme/tokens/type.dart';
@@ -391,7 +392,10 @@ class _GalleryHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AGQSpacing.lg),
-        _RoundButton(
+        // The same glass plate as the Home header actions, so the app's
+        // round glyph controls are one component. The glyph cross-fades
+        // between search and close inside the material (`06 §12`).
+        GlassGlyph(
           key: const ValueKey('gallery-search-button'),
           icon: searching ? Icons.close : Icons.search,
           semanticLabel: searching
@@ -400,48 +404,6 @@ class _GalleryHeader extends StatelessWidget {
           onTap: onSearch,
         ),
       ],
-    );
-  }
-}
-
-/// A 48 dp disc on `surface2` with the house hairline. The glyph cross-fades
-/// between search and close (`06 §12` — icon state changes cross-fade, never
-/// hard-swap).
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
-    super.key,
-    required this.icon,
-    required this.semanticLabel,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String semanticLabel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return PressableScale(
-      semanticLabel: semanticLabel,
-      onTap: onTap,
-      child: Container(
-        width: AGQSpacing.tapTarget,
-        height: AGQSpacing.tapTarget,
-        decoration: const BoxDecoration(
-          color: AGQColors.surface2,
-          shape: BoxShape.circle,
-          border: Border.fromBorderSide(BorderSide(color: AGQColors.hairline)),
-        ),
-        child: AnimatedSwitcher(
-          duration: AGQDur.quick,
-          child: Icon(
-            icon,
-            key: ValueKey(icon),
-            size: 22,
-            color: AGQColors.fgSecondary,
-          ),
-        ),
-      ),
     );
   }
 }
@@ -921,7 +883,7 @@ class GalleryEventAlbumsScreen extends ConsumerWidget {
 void showGallerySortSheet(BuildContext context, WidgetRef ref) {
   final l10n = AppLocalizations.of(context);
   final current = ref.read(gallerySortProvider);
-  showModalBottomSheet<void>(
+  showGlassSheet<void>(
     context: context,
     builder: (sheet) {
       final accent = AGQTokens.of(sheet).accentOnCard;

@@ -21,6 +21,7 @@ import '../../../core/shaders/shader_cache.dart';
 import '../../../core/widgets/agq_button.dart';
 import '../../../core/widgets/atmosphere.dart';
 import '../../../core/widgets/eyebrow.dart';
+import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/locked_feature_sheet.dart';
 import '../../../core/widgets/sanad_frame.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -323,20 +324,22 @@ class _FloatingNav extends StatelessWidget {
         right: AGQSpacing.md,
         bottom: AGQSpacing.md,
       ),
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: AGQColors.navScrimFlat,
+      // Liquid glass: the ONE full-width live blur a screen carries, so
+      // the content is seen through the bar as it scrolls beneath
+      // (`extendBody: true`). Tier-gated inside the material — real blur
+      // on tier A, tint and rim on B, the flat scrim on C and under reduce
+      // motion. The lit top edge and the hairline ring ARE the glass rim;
+      // the plate is never tinted red — the selected tab carries the
+      // accent alone. The inner clip keeps the destinations' ink inside
+      // the pill on the flat tier, where the material draws no clip.
+      child: GlassSurface(
+        radius: AGQRadii.sheet,
+        sigma: 14,
+        tint: 0.06,
+        child: ClipRRect(
           borderRadius: BorderRadius.circular(AGQRadii.sheet),
-          border: Border.all(color: AGQColors.hairline),
+          child: child,
         ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AGQRadii.sheet),
-          border: const Border(
-            top: BorderSide(color: AGQColors.hairlineStrong),
-          ),
-        ),
-        child: child,
       ),
     );
   }
@@ -682,66 +685,17 @@ class _HomeActions extends ConsumerWidget {
     // the product. No count, anywhere.
     final unread = ref.watch(hasUnreadNotificationsProvider).value ?? false;
 
-    Widget plate({
-      required IconData icon,
-      required String label,
-      required VoidCallback onTap,
-      bool isLocked = false,
-      bool dot = false,
-    }) {
-      return PressableScale(
-        semanticLabel: label,
-        onTap: onTap,
-        child: SizedBox(
-          width: AGQSpacing.tapTarget,
-          height: AGQSpacing.tapTarget,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Container(
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AGQColors.surface2,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isLocked
-                          ? AGQColors.hairline
-                          : AGQColors.hairlineStrong,
-                    ),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 20,
-                    color: isLocked ? AGQColors.fgTertiary : AGQColors.fg,
-                  ),
-                ),
-              ),
-              if (dot)
-                PositionedDirectional(
-                  top: AGQSpacing.md,
-                  end: AGQSpacing.md,
-                  child: Container(
-                    width: 7,
-                    height: 7,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AGQColors.red400,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-
+    // Glass plates over the shrine imagery — the one place on Home where a
+    // blur has a photograph to work with. The material carries the press
+    // response and the 48 dp floor; the dot stays the product's only unread
+    // indicator (FR-243).
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        plate(
+        GlassGlyph(
           icon: Icons.notifications_none,
-          label: l10n.notificationsTitle,
-          dot: unread,
+          semanticLabel: l10n.notificationsTitle,
+          badge: unread,
           onTap: () {
             final shell = context.findAncestorStateOfType<_AppShellState>()!;
             Navigator.of(context).push(
@@ -769,10 +723,12 @@ class _HomeActions extends ConsumerWidget {
           },
         ),
         const SizedBox(width: AGQSpacing.sm),
-        plate(
+        GlassGlyph(
           icon: Icons.volunteer_activism_outlined,
-          label: l10n.moreDonation,
-          isLocked: locked,
+          semanticLabel: l10n.moreDonation,
+          // The lock reads in the glyph, not the plate: a dimmed icon on the
+          // same glass, never a greyed-out disc.
+          iconColor: locked ? AGQColors.fgTertiary : AGQColors.fg,
           onTap: () => locked
               ? context
                     .findAncestorStateOfType<_AppShellState>()!

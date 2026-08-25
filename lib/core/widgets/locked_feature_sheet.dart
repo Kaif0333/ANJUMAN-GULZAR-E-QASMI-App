@@ -4,6 +4,7 @@ import '../../theme/tokens/spacing.dart';
 import '../../theme/tokens/type.dart';
 import '../../ui/ui.dart';
 import 'eyebrow.dart';
+import 'glass_sheet.dart';
 
 /// `LFS` — the locked-feature sheet (spec §4.6, ADR-0001).
 ///
@@ -19,7 +20,7 @@ import 'eyebrow.dart';
 /// feature's `presentation/` (`docs/03 §1`), so the shared door lives here.
 Future<void> showLockedFeatureSheet(BuildContext context) {
   final l10n = AppLocalizations.of(context);
-  return showModalBottomSheet<void>(
+  return showGlassSheet<void>(
     context: context,
     builder: (context) => Padding(
       padding: AGQInsets.cardHero,

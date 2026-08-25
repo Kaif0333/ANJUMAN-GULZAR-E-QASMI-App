@@ -23,4 +23,10 @@ abstract final class AGQDur {
   static const ambient = Duration(milliseconds: 6000); // the only infinite loop
   static const staggerStep = Duration(milliseconds: 40);
   static const staggerCap = Duration(milliseconds: 320); // items 9…n together
+
+  /// Glass sheet chrome (`core/widgets/glass_sheet.dart`). The blur rides
+  /// the sheet's own route animation, so these are the sheet's slide
+  /// durations too: in on `standard`, out faster — the asymmetry rule.
+  static const glassIn = Duration(milliseconds: 260);
+  static const glassOut = Duration(milliseconds: 200);
 }

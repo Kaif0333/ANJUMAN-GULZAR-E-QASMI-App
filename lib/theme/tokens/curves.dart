@@ -20,4 +20,9 @@ abstract final class AGQCurve {
   static const depart = Easing.emphasizedAccelerate; // (0.3,0,0.8,0.15)
   static const ceremony = Curves.easeOutExpo; // the 900 ms moments
   static const scrub = Curves.linear; // anything the finger drives
+
+  /// Glass sheet blur in / out — ease-out-cubic (0.215, 0.61, 0.355, 1)
+  /// rising, ease-in-cubic leaving (`core/widgets/glass_sheet.dart`).
+  static const glassIn = Curves.easeOutCubic;
+  static const glassOut = Curves.easeInCubic;
 }

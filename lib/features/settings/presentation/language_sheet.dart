@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_language.dart';
+import '../../../core/widgets/glass_sheet.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/tokens/colors.dart';
 import '../../../theme/tokens/spacing.dart';
@@ -24,7 +25,7 @@ import '../../profile/data/profile_repository.dart';
 /// member on bad wifi must not be told their language did not take.
 void showLanguageSheet(BuildContext context, WidgetRef ref) {
   final l10n = AppLocalizations.of(context);
-  showModalBottomSheet<void>(
+  showGlassSheet<void>(
     context: context,
     builder: (sheet) => SafeArea(
       child: Padding(

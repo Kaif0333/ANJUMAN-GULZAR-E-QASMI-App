@@ -45,6 +45,56 @@ Each released version gets its own `## [x.y.z] — YYYY-MM-DD` section, newest f
 
 ## [Unreleased]
 
+### Added (2026-08-25) — liquid glass across the chrome (client request)
+
+- **`lib/core/widgets/glass_sheet.dart`** — `showGlassSheet(...)`, the one door for a modal sheet:
+  `backgroundColor: transparent`, `barrierColor: scrimModal`, wrapping
+  `GlassSurface(shape: sheet, radius: 28, sigma: 18, tint: 0.10)`. The blur rides the sheet's own
+  route animation — sigma 0 → 18 over `AGQDur.glassIn` (260 ms, `AGQCurve.glassIn` = ease-out-cubic),
+  back to 0 over `glassOut` (200 ms, ease-in-cubic) — so an interrupted or dragged dismiss reverses
+  cleanly. Flat and static under reduce-motion and on tier C; tint on tier B. Routed through it: the
+  language sheet, `confirmSignOut`, the locked-feature sheet, the Gallery sort sheet.
+- **`GlassSurface`** gains `GlassShape.sheet` (top corners, rim on the top edge only) and `shade`
+  (an extra dark under-plate for glass over a bright photograph). **`GlassGlyph`** now presses
+  through `PressableScale` (48 dp floor, `semanticLabel`), cross-fades an icon change (06 §12), and
+  takes `iconColor` / `iconSize`.
+- **Tokens** — `AGQDur.glassIn` / `glassOut`, `AGQCurve.glassIn` / `glassOut`.
+- **`test/glass_test.dart`** — tier A renders a `BackdropFilter`, tier B none; reduce-motion and
+  tier C collapse to one flat `surface3` `DecoratedBox`; the glyph meets 44 dp and announces its
+  label; the sheet opens as glass on tier A, flat under reduce-motion, and dismisses on the barrier.
+
+### Changed (2026-08-25) — where the glass went, and where it deliberately did not
+
+- **Bottom nav** (`app_shell.dart` `_FloatingNav`) — the floating pill is
+  `GlassSurface(radius: 28, sigma: 14, tint: 0.06)`, content scrolling under it (`extendBody` was
+  already on). The floating-pill geometry is kept rather than a full-width bar; the glass is never
+  tinted red — the selected tab carries the accent alone.
+- **Home header plates** (`_HomeActions`) → `GlassGlyph` over the shrine imagery. The unread dot
+  stays the product's only unread indicator (FR-243); a locked Donation dims the glyph, not the plate.
+- **Events** — `EventsSegmentedControl` is a pill `GlassSurface(sigma: 10, tint: 0.08)` and now
+  straddles the header band's lower edge (bottom-anchored in a `Stack`, half over the photograph, so
+  the parallax carries the picture under it). The band's foot fade is solid only at its edge
+  (stops 0 / 0.12 / 1: `bg` → `bg` @ 0.6 → transparent) so the glass has ~40 % of the picture to
+  refract. The selected half stays the crimson fill.
+- **Gallery** — the search/close control is the same `GlassGlyph` as Home (one component family).
+  It sits over plain `bg`, so its blur has nothing to sample; kept for consistency, noted honestly.
+  The sort sheet is glass.
+- **Photo viewer caption** (`gallery_album_screen.dart` `_ViewerChrome`) —
+  `GlassSurface(radius: 0, sigma: 10, tint: 0.12, shade: 0.35)`, with the safe-area inset inside the
+  glass so the plate runs to the screen edge. Replaces the flat `navScrimFlat` strip.
+- **Left flat on purpose** — the Home application-status card (it carries Nastaliq body copy in the
+  Urdu locale and hosts the ember shader; the material's own contract forbids blur under Nastaliq),
+  the Noha reader and list rows, committee rows, admin editors and the applications-queue reason
+  sheet, profile and settings rows, form fields, the consent sheet, notice chips, and the dev-only
+  demo sheet. The splash → welcome full-bleed blur was **not** added: it would blur the Alam, which
+  the brief's restraint rules forbid outright.
+
+### Known gaps at the end of this session
+
+- Glass was **not run on a device**. On tier A, Home carries the nav blur plus two 48 dp glyph
+  plates (three small `BackdropFilter`s); profile on the budget phone before the next release and
+  drop the glyphs to `force: GlassLevel.tint` if the raster track objects.
+
 ### Fixed (2026-08-23) — announcements now reach phones (ADR-0021 D1, D2, D5)
 
 - **`functions/src/notify.ts`** — `onAnnouncementPublished` and `onEventPublished` are
