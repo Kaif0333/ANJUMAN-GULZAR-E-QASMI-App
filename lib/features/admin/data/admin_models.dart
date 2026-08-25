@@ -109,6 +109,7 @@ class MajlisDraft {
     this.hijriDay = 1,
     LocalizedDraft? hijriLabel,
     this.mapUrl = '',
+    this.imageUrl,
     this.status = MajlisStatus.draft,
     this.notifyOnPublish = true,
     this.createdAt,
@@ -149,6 +150,18 @@ class MajlisDraft {
   final LocalizedDraft hijriLabel;
 
   String mapUrl;
+
+  /// `events.imageUrl` — the venue / cover photograph (ADR-0021 D11), a
+  /// Storage download URL under `events/{eventId}/`. Null when there is
+  /// none. Loaded from the document and updated by the editor the moment an
+  /// upload lands, so a later plain save never wipes it.
+  String? imageUrl;
+
+  /// A photograph chosen for a majlis that has no document yet, held as the
+  /// picker's file path until the first save creates the id the Storage
+  /// path needs. Never written to Firestore.
+  String? pendingImagePath;
+
   MajlisStatus status;
   bool notifyOnPublish;
 

@@ -185,10 +185,17 @@ Duration? _noAutoRetry(int retryCount, Object error) => null;
 class MajalisPageLimit extends Notifier<int> {
   static const page = 20;
 
+  /// "View all" on the Events screen. Still a bound (EC-077 — no listener is
+  /// ever unbounded): ten pages is more than a season's programme, and a
+  /// committee that exceeds it still has "Show more" underneath.
+  static const all = page * 10;
+
   @override
   int build() => page;
 
   void showMore() => state = state + page;
+
+  void showAll() => state = state < all ? all : state + page;
 }
 
 final upcomingMajalisLimitProvider = NotifierProvider<MajalisPageLimit, int>(

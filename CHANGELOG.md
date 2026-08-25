@@ -50,6 +50,45 @@ this sits in the plan. **No release has been made. No build has been uploaded to
 
 ### Added
 
+**The Events screen rebuilt to the client's reference, and the event image — ADR-0021 D11 / D3 (2026-08-23)**
+
+- `lib/features/majalis/presentation/majalis_screen.dart` — rewritten to the reference layout:
+  `EventsHeader` (the `majalis_hero.jpg` minbar photograph anchored to the end edge, fading to `bg`
+  toward the start edge, the display title "Events" in Gulzar's Latin at 40 sp over the dark half with
+  the two-line subtitle beneath; mirrored and photo-flipped for `ur`; 40 % parallax, off under reduced
+  motion), `EventsSegmentedControl` (52 dp pill, the crimson pill slides at `AGQDur.standard` on the
+  signature curve), the "Upcoming Events / View all ›" section row, and `EventCard` rows — `EventDateBlock`
+  (`JUN · 05 · THU`, venue date, Latin digits), red seal + 12-hour venue clock, title, pin + venue, and
+  `EventThumbnail` (80 dp, `imageUrl` decoded at tile size, the supplied logo mark as the placeholder —
+  never a broken-image box). The Hijri month group headers and the scroll-scrubbed hero are gone; the
+  Hijri date stays on the detail screen. "View all" appears only while the server holds more than the
+  page and raises the page limit to `MajalisPageLimit.all` (200). At text scale ≥ 1.5 the thumbnail
+  yields its column to the text; the header text column widens with the scale.
+- `lib/features/majalis/presentation/majlis_widgets.dart` — `CountdownBoard`, `MajlisCoverFlow` and
+  `MajlisStateChip` moved here; `majalis_screen.dart` re-exports the first two so the shell is untouched.
+- `lib/features/majalis/presentation/majlis_format.dart` — `clock12` / `timeRange(l10n, …)` (the 12-hour
+  venue clock the reference shows; the AM/PM marker is an ARB string kept Latin in all three locales),
+  `monthShort`, `weekdayShort`, `dayOfMonth`. The detail screen and its share text use the same clock.
+- `lib/features/admin/presentation/majalis_editor_screen.dart` — the **Event image** section: 16:9
+  preview plate, Choose / Replace / Remove via the Android Photo Picker (`GalleryPhotoPipeline.pick`,
+  no permission). On a saved event the image is stored the moment it is chosen; on a new event it is
+  held as `MajlisDraft.pendingImagePath` and uploaded after the first save (a failure there says
+  `adminEventImageSavedWithoutImage`). **Publish is now the primary action** and "Save as draft" the
+  secondary one (D3). No sort-order field existed in this editor (D1 — nothing to remove).
+- `lib/features/admin/data/admin_content_repository.dart` — `saveMajlis` returns the document id
+  (creates with `doc().set()` instead of `add()`), carries `imageUrl` through `_putOrDelete`, and parses
+  it; `setMajlisImage` (prepare → `events/{eventId}/cover_{millis}.jpg` → write `imageUrl` +
+  `updatedAt` + `updatedBy` → delete the old object, FR-233's order) and `removeMajlisImage`;
+  `AdminImageFailure` / `AdminImageError`. `FirebaseStorage` is resolved lazily.
+- `lib/features/admin/data/admin_models.dart` — `MajlisDraft.imageUrl`, `MajlisDraft.pendingImagePath`.
+- ARB (all three files, appended): `eventsTitle`, `eventsSubtitle`, `eventsSectionUpcoming`,
+  `eventsSectionPast`, `eventsMeridiemAm/Pm`, `eventsMonthShort1…12`, `eventsWeekday1…7`,
+  `eventsCoverSemantics`, `eventsViewAllSemantics`, `adminEventImageLabel/Helper/PendingHelper/Choose/
+  Replace/Remove/Uploading/Saved/Removed/Unreadable/TooLarge/Failed/SavedWithoutImage`.
+  `navMajalis` now reads **Events / تقریبات / Events** (key unchanged).
+- `test/majalis_screen_test.dart` — 11 tests: both empty states, the date block and 12-hour clock,
+  the offline banner, the segment switch, View all, the cancelled chip, and all three locales at 200 %.
+
 **Admin portal entry and the membership applications queue — `ADA` (docs/02 §6.1, §6.3; docs/14 §4)**
 
 - `lib/features/admin/data/admin_repository.dart` — the applications repository. Streams
